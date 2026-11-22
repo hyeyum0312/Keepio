@@ -5,6 +5,20 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-11-22 | feat(web): 브랜드 토큰을 초록으로, 글꼴 SUIT, 로고 교체
+
+- Feature: spec 07-BRAND v0.5
+- 목적: 문서로 정한 브랜드 변경(대표색 초록 #B4E1A5, 레드는 오류 전용, 글꼴 SUIT, 바탕색)을 코드에 옮긴다.
+- 변경:
+  - `globals.css` 라이트: `--accent` 레드 → `#b4e1a5`, `--accent-weak #e8f5e2`·`--accent-strong #3f7a2e` 추가. `--logo-mark` → `#3f7a2e`, `--logo-mark-on-tile` → `#b4e1a5`.
+  - `globals.css` 다크(두 블록): `--background #141722 → #111111`, `--surface #191c27 → #222222`, `--muted → #1a1a1a`, `--border → #2e2e2e`, `--border-subtle → #222222`, `--primary-foreground → #111111`, `--accent`·`--logo-mark` → `#b4e1a5`.
+  - `@theme inline`에 `--color-accent-weak`·`--color-accent-strong` 추가.
+  - `--font-sans` 맨 앞에 `"SUIT"`. 웹폰트는 `layout.tsx`의 `<link>`(preconnect + jsDelivr). 받지 못해도 대체 글꼴로 읽힌다.
+  - `KeepioWordmark`: Young Serif(next/font/google) 제거하고 본문과 같은 SUIT + `font-bold`. 북마크 모양을 시안 값(viewBox 11×13, top -0.05em, 0.23em)으로. 로고가 글꼴을 따로 받지 않아 늦게 뜨지 않는다.
+  - `AccountHeader`가 쓰던 옛 캐릭터 로고(`shared/ui/Logo.tsx` → `/svg/keepio-logo.svg`)를 `KeepioWordmark`로 바꾸고 `Logo.tsx` 삭제.
+- 검증: `tsc --noEmit` 통과(앱 폴더에서 직접 실행). vitest·eslint·build는 이 VM에 SWC/rolldown 네이티브 바인딩이 없어 실행하지 못했다 — 맥에서 `npm run -w apps/web test`·`lint`·`build` 확인 필요.
+- 남은 것: 인증 화면의 레드 캐릭터 에셋 제거(`--symbol-*`, `keepio-*-symbol-*.svg`), `AppShell` 상단 헤더 전환, 홈 섹션 재구성.
+
 ## 2026-11-22 | docs(brand): 대표색을 초록 #B4E1A5로, 레드는 오류 전용 · 글꼴 SUIT
 
 - Feature: spec 07-BRAND (v0.5 후보)

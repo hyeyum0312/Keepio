@@ -26,11 +26,16 @@
   --input: #8a8d99;
   --primary: #20212a;
   --primary-foreground: #ffffff;
-  --accent: #e8392b;
-  /* 로고(ADR-016): 워드마크 북마크, 작은 마크 타일·북마크 */
-  --logo-mark: #ee5041;
+  /* 대표색 초록(07-BRAND v0.5, 2026-11-22). 라이트에서 accent는 면·굵은 밑줄에만 쓴다
+     (흰 배경 대비 1.47:1). 초록 글자·가는 선이 필요하면 accent-strong(5.5:1) */
+  --accent: #b4e1a5;
+  --accent-weak: #e8f5e2;
+  --accent-strong: #3f7a2e;
+  /* 로고(ADR-016 개정, 2026-11-22): 글자는 foreground, 북마크만 초록.
+     흰 배경에서는 진한 초록, 어두운 타일 안에서는 맑은 초록(10.9:1) */
+  --logo-mark: #3f7a2e;
   --logo-tile: #20212a;
-  --logo-mark-on-tile: #fb8070;
+  --logo-mark-on-tile: #b4e1a5;
   --destructive: #c62828;
   --success: #1e7d3a;
   --warning: #8f5200;
@@ -83,23 +88,26 @@
 /* 다크 토큰: 시스템 설정을 따르되, 화면 테마 버튼으로 고른 값(html[data-theme])이 우선 */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #141722;
+  --background: #111111;
   --foreground: #f3f3f7;
-  --surface: #191c27;
-  --muted: #20232f;
-  --muted-foreground: #9da1b0;
-  --border: #303440;
+  --surface: #222222;
+  --muted: #1a1a1a;
+  --muted-foreground: #9a9da8;
+  --border: #2e2e2e;
   --input: #6e7383;
   --primary: #f3f3f7;
-  --primary-foreground: #20212a;
-  --accent: #fb8070;
-  --logo-mark: #fb8070;
+  --primary-foreground: #111111;
+  /* 다크에서는 초록을 글자로도 쓴다(#111111 위 10.9:1) */
+  --accent: #b4e1a5;
+  --accent-weak: #222222;
+  --accent-strong: #b4e1a5;
+  --logo-mark: #b4e1a5;
   --destructive: #ff8a80;
   --success: #6fd08c;
   --warning: #f5b54a;
   --focus-ring: #f3f3f7;
   --ai: #a9a3f0;
-  --border-subtle: #2a2e3a;
+  --border-subtle: #222222;
   --shadow-soft: rgba(0, 0, 0, 0.35);
   --face-yellow: #3a3322;
   --face-blue: #1f2a48;
@@ -120,23 +128,26 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --background: #141722;
+    --background: #111111;
     --foreground: #f3f3f7;
-    --surface: #191c27;
-    --muted: #20232f;
-    --muted-foreground: #9da1b0;
-    --border: #303440;
+    --surface: #222222;
+    --muted: #1a1a1a;
+    --muted-foreground: #9a9da8;
+    --border: #2e2e2e;
     --input: #6e7383;
     --primary: #f3f3f7;
-    --primary-foreground: #20212a;
-    --accent: #fb8070;
-    --logo-mark: #fb8070;
+    --primary-foreground: #111111;
+    /* 다크에서는 초록을 글자로도 쓴다(#111111 위 10.9:1) */
+    --accent: #b4e1a5;
+    --accent-weak: #222222;
+    --accent-strong: #b4e1a5;
+    --logo-mark: #b4e1a5;
     --destructive: #ff8a80;
     --success: #6fd08c;
     --warning: #f5b54a;
     --focus-ring: #f3f3f7;
     --ai: #a9a3f0;
-    --border-subtle: #2a2e3a;
+    --border-subtle: #222222;
     --shadow-soft: rgba(0, 0, 0, 0.35);
     --face-yellow: #3a3322;
     --face-blue: #1f2a48;
@@ -173,6 +184,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
+  --color-accent-weak: var(--accent-weak);
+  --color-accent-strong: var(--accent-strong);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-on-art: var(--on-art);
@@ -190,9 +203,11 @@
   --text-title: 1.75rem;
   --text-headline: 2.25rem;
   --text-display: 2.5rem;
+  /* SUIT(SIL OFL, 07-BRAND §5, 2026-11-22). UI 본문용이라 숫자·영문 폭이 한글과 맞는다.
+     웹폰트는 layout.tsx의 <link>로 받는다(실패해도 아래 대체 글꼴로 읽힌다) */
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    "SUIT", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Apple SD Gothic Neo", sans-serif;
 }
 
 body {

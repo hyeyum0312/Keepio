@@ -5,7 +5,7 @@ import { useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { serverMessage, submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
-import { Logo } from "@/shared/ui/Logo";
+import { KeepioWordmark } from "@/shared/ui/KeepioWordmark";
 import { clearSession } from "../model/session-store";
 
 const ERROR_ID = "account-error";
@@ -45,7 +45,7 @@ export function AccountHeader() {
   return (
     <header className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-4">
-        <Logo />
+        <KeepioWordmark size={24} />
         <div className="flex items-center gap-3">
           <p className="font-semibold">
             {profile ? displayName(profile) : "불러오는 중이에요…"}

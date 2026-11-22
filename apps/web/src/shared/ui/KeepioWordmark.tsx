@@ -1,12 +1,8 @@
-import { Young_Serif } from "next/font/google";
-
-// 로고 워드마크(ADR-016): Young Serif "keepio", i 점 자리에 레드 북마크. 마침표 없음.
-// 글자는 currentColor(라이트 잉크·다크 밝은 글자), 북마크는 --logo-mark(라이트 #EE5041·다크 #FB8070)
-const youngSerif = Young_Serif({
-  weight: "400",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
+// 로고 워드마크(ADR-016, 2026-11-22 개정): 본문과 같은 SUIT "keepıo",
+// 점 없는 ı 위에 북마크. 마침표 없음. 글꼴을 따로 받지 않아 로고가 늦게 뜨지 않는다.
+// 글자는 currentColor(라이트 잉크·다크 밝은 글자),
+// 북마크는 --logo-mark(라이트 #3F7A2E 진한 초록·다크 #B4E1A5 맑은 초록).
+// 맑은 초록을 흰 배경에 쓰면 1.47:1이라 거의 보이지 않아 모드별로 농도를 나눈다.
 
 export function KeepioWordmark({
   size = 24,
@@ -20,22 +16,21 @@ export function KeepioWordmark({
     <span
       role="img"
       aria-label="keepio"
-      className={`${youngSerif.className} inline-flex items-baseline leading-none ${className}`}
+      className={`inline-flex items-baseline leading-none font-bold ${className}`}
       style={{ fontSize: size, letterSpacing: "-0.02em" }}
     >
       <span aria-hidden="true">keep</span>
       <span aria-hidden="true" className="relative inline-block">
         ı
         <svg
-          viewBox="0 0 12 16"
+          viewBox="0 0 11 13"
           className="absolute left-1/2 -translate-x-1/2"
-          style={{ top: "0.04em", width: "0.15em", height: "0.2em" }}
+          // 점 자리에 앉도록 ı 머리 바로 위. 글자 크기를 바꿔도 비율이 따라가게 em으로 잡는다
+          style={{ top: "-0.05em", width: "0.23em", height: "0.26em" }}
         >
           <path
-            d="M1 1h10v14l-5-3.4-5 3.4z"
-            style={{ fill: "var(--logo-mark)", stroke: "var(--logo-mark)" }}
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+            d="M0 0h11v13L5.5 9.2 0 13z"
+            style={{ fill: "var(--logo-mark)" }}
           />
         </svg>
       </span>
@@ -44,7 +39,7 @@ export function KeepioWordmark({
   );
 }
 
-// 작은 마크(사이드바 접힘·파비콘과 같은 모양): 잉크 바탕 + 레드 북마크
+// 작은 마크(사이드바 접힘·파비콘과 같은 모양): 잉크 타일 + 맑은 초록 북마크(어두운 면 위라 10.9:1)
 export function KeepioIcon({
   size = 24,
   className = "",
