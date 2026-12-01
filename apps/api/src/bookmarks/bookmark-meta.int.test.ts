@@ -27,6 +27,8 @@ const OG_PAGE = `<html><head>
   <meta property="og:title" content="Studio on Instagram: &quot;motion&quot;">
   <meta property="og:image" content="https://cdn.example.com/a.png">
 </head></html>`;
+const NAVER_PAGE = `<head><meta property="og:title" content="네이버 블로그 글">
+  <meta property="og:image" content="https://blogthumb.pstatic.net/a.png"></head>`;
 
 const fetcher = {
   fetchPage: vi.fn<LinkPreviewFetcher["fetchPage"]>(),
@@ -306,6 +308,53 @@ describe("링크 저장 시 제목·태그와 썸네일 (실제 PostgreSQL, FEAT
     expect(item.displayTitle).toBe("diaday · 스마트스토어");
     expect(item.url).toBe("https://naver.me/5CCVAoip");
     expect((item.thumbnail as { status: string }).status).toBe("failed");
+  });
+
+  it("AC-20: 네이버는 모바일 페이지(m.)로 제목·이미지를 읽고, 저장 주소는 그대로 둔다", async () => {
+    fetcher.fetchPage.mockImplementation(async (url) => {
+      if (url.startsWith("https://m.blog.naver.com/")) {
+        return { html: NAVER_PAGE, finalUrl: url };
+      }
+      throw new LinkPreviewHttpError(403);
+    });
+    fetcher.fetchImage.mockResolvedValue(PNG);
+    const userId = await newUser();
+
+    await save(userId, { url: "https://blog.naver.com/writer/223456" });
+    await thumbnails.drain();
+    const [item] = await list(userId);
+
+    expect(fetcher.fetchPage).toHaveBeenCalledWith(
+      "https://m.blog.naver.com/writer/223456",
+    );
+    expect(item.url).toBe("https://blog.naver.com/writer/223456");
+    expect(item.displayTitle).toBe("네이버 블로그 글");
+    expect((item.thumbnail as { status: string }).status).toBe("ready");
+  });
+
+  it("AC-19·20: 짧은 주소가 PC 스마트스토어로 가서 막히면 그 모바일 페이지를 한 번 더 읽는다", async () => {
+    fetcher.fetchPage.mockImplementation(async (url) => {
+      if (url.startsWith("https://m.smartstore.naver.com/")) {
+        return { html: NAVER_PAGE, finalUrl: url };
+      }
+      throw new LinkPreviewHttpError(
+        429,
+        "https://smartstore.naver.com/diaday/products/1",
+      );
+    });
+    fetcher.fetchImage.mockResolvedValue(PNG);
+    const userId = await newUser();
+
+    await save(userId, { url: "https://naver.me/short1" });
+    await thumbnails.drain();
+    const [item] = await list(userId);
+
+    expect(fetcher.fetchPage).toHaveBeenCalledWith(
+      "https://m.smartstore.naver.com/diaday/products/1",
+    );
+    expect(item.url).toBe("https://naver.me/short1");
+    expect(item.displayTitle).toBe("네이버 블로그 글");
+    expect((item.thumbnail as { status: string }).status).toBe("ready");
   });
 
   it("AC-15: 대표 이미지가 없어도 페이지가 알려 준 아이콘 주소(apple-touch-icon 우선)를 남기고, 서버는 아이콘을 받지 않는다", async () => {
