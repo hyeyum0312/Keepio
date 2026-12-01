@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat(web): 내 링크 저장 카드는 [+ 링크 저장]으로 펼치기, ⌘V로 바로 열기
+
+- Feature: N/A(LINK-01 화면, FEAT-001 저장 흐름)
+- 목적: 내 링크는 찾고 정리하는 화면인데 저장 카드가 늘 맨 위를 차지해 목록이 밀렸다. 저장은 필요할 때만 펼친다(사용자 결정).
+- 변경: `AllLinks`에 화면 제목 "내 링크" + [+ 링크 저장](펼침 상태 `aria-expanded`). 누르면 저장 카드를 목록 위에 펼치고 링크 칸에 커서, ✕·Esc·저장 성공이면 접고 버튼으로 포커스. 입력칸 밖에서 http(s) 주소를 붙여 넣으면 그 주소로 카드가 열린다. `SaveLinkCard`에 `onClose`·`onSaved`·`autoFocus`·`defaultUrl`, `SaveBookmarkForm`에 `autoFocus`·`defaultUrl`. 화면 제목을 페이지에서 `AllLinks`로 옮김. 문서 LINK-01.
+- 영향: 내 링크 화면만. 홈 저장 카드는 그대로(늘 펼침).
+- 검증: apps/web `vitest run` PASS(24 파일, 132건, 새 3건) · `tsc --noEmit` · eslint(bookmarks·app) PASS · prettier PASS. 리눅스 VM 사본. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
 ## 2026-12-01 | feat: 링크 저장하면서 카테고리 고르기 (FEAT-008 AC-18)
 
 - Feature: FEAT-008 AC-18(새로), 화면 HOME-02·LINK-01
