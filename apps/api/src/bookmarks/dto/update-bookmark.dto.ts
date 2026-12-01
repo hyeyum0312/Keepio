@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsOptional,
   IsString,
   IsUUID,
@@ -49,4 +50,13 @@ export class UpdateBookmarkDto {
   @ArrayMaxSize(50)
   @IsString({ each: true })
   tags?: string[];
+
+  // FEAT-015 AC-01. 목록 줄·카드의 ★ 버튼
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: "즐겨찾기 켜기(true)·끄기(false). 보내지 않으면 그대로",
+  })
+  @IsOptional()
+  @IsBoolean()
+  favorite?: boolean;
 }

@@ -19,4 +19,6 @@ export interface UpdateBookmarkDto {
   categoryId?: string | null;
   /** 태그 전체를 이 목록으로 바꾼다. 빈 배열이면 모두 뗀다. 보내지 않으면 그대로 */
   tags?: string[];
+  /** 즐겨찾기 켜기(true)·끄기(false). 보내지 않으면 그대로 */
+  favorite?: boolean;
 }

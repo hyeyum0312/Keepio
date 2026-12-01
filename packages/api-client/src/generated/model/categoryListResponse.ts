@@ -13,4 +13,6 @@ export interface CategoryListResponse {
   totalCount: number;
   /** 카테고리가 없는 활성 링크 수(D-02) */
   uncategorizedCount: number;
+  /** 즐겨찾기한 활성 링크 수 */
+  favoriteCount: number;
 }

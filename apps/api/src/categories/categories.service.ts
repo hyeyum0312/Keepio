@@ -30,6 +30,7 @@ export class CategoriesService {
     items: CategoryRecord[];
     totalCount: number;
     uncategorizedCount: number;
+    favoriteCount: number;
   }> {
     const [items, counts] = await Promise.all([
       this.categories.list(userId),

@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat: 즐겨찾기(★)·홈 미리보기, ⋯ 메뉴 공유 (FEAT-015)
+
+- Feature: FEAT-015, 화면 LINK-01·HOME-02
+- 목적: 자주 여는 링크를 모아 홈에서 바로 열고, 링크를 바로 공유한다(사용자 요청). ★은 메뉴 안이 아니라 한 번에 누른다(사용자 결정).
+- 변경: DB `bookmarks.favorited_at` + 부분 인덱스(마이그레이션 20261201010000). API `PATCH { favorite }`, 목록 `favorite=true`, 응답 `favorite`, 카테고리 목록 `favoriteCount`. 웹: 줄·카드 ★ 버튼(낙관적), 칩 줄 맨 앞 "★ 즐겨찾기", 홈 저장 카드 아래 즐겨찾기 썸네일 카드(최대 6), `/links?chip=favorite`, ⋯ 메뉴 공유(모바일 공유 시트 / PC 복사 알림), 토큰 `--favorite`. api-client 재생성. 문서 FEAT-015·LINK-01·HOME-02.
+- 영향: 링크 응답에 필드 추가(호환). 목록 줄 오른쪽 버튼이 하나 늘었다. 순서는 저장 순(★한 순서 아님).
+- 검증: apps/api 단위 `vitest run` PASS(179) · 통합 `test:integration` 140건 중 139 PASS(새 3건 포함, 1건은 VM 임베디드 Postgres에 `_prisma_migrations`가 없어 실패하는 기존 baseline 검사) · `tsc --noEmit` PASS. apps/web `vitest run` PASS · `tsc --noEmit` · eslint PASS · prettier PASS. 리눅스 VM 사본. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(열은 남아도 무해). 배포 시 마이그레이션 필요.
+
 ## 2026-12-01 | feat(web): 내 링크 저장 카드는 [+ 링크 저장]으로 펼치기, ⌘V로 바로 열기
 
 - Feature: N/A(LINK-01 화면, FEAT-001 저장 흐름)

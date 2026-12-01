@@ -6,7 +6,8 @@ import { LinkIcon } from "./LinkIcons";
 const ITEM =
   "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm hover:bg-muted focus-visible:focus-ring disabled:opacity-50";
 
-// 링크 한 줄의 ⋯ 메뉴(LINK-01 시안, FEAT-011 AC-01·05). 수정 → 이미지 바꾸기 → (구분선) → 삭제.
+// 링크 한 줄의 ⋯ 메뉴(LINK-01 시안, FEAT-011 AC-01·05). 수정 → 공유 → 이미지 바꾸기 → (구분선) → 삭제.
+// 공유(2026-12-01): 모바일은 OS 공유 시트, PC는 주소 복사(부른 쪽이 처리).
 // 바깥을 누르거나 Esc를 누르면 닫는다. 리스너는 열려 있을 때만 붙이고 닫히면 뗀다.
 // triggerId: 수정을 마친 뒤 포커스를 이 버튼으로 돌리려고 쓴다
 export function RowMenu({
@@ -15,6 +16,7 @@ export function RowMenu({
   disabled,
   imageLabel = "이미지 바꾸기",
   onEdit,
+  onShare,
   onReplaceImage,
   onDelete,
 }: {
@@ -24,6 +26,7 @@ export function RowMenu({
   disabled: boolean;
   imageLabel?: string;
   onEdit?: () => void;
+  onShare?: () => void;
   onReplaceImage?: () => void;
   onDelete: () => void;
 }) {
@@ -90,6 +93,17 @@ export function RowMenu({
               수정
             </button>
           )}
+          {onShare && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => choose(onShare)}
+              className={`${ITEM} text-foreground`}
+            >
+              <LinkIcon name="share" size={16} />
+              공유
+            </button>
+          )}
           {onReplaceImage && (
             <button
               type="button"
@@ -102,7 +116,7 @@ export function RowMenu({
               {imageLabel}
             </button>
           )}
-          {(onEdit || onReplaceImage) && (
+          {(onEdit || onShare || onReplaceImage) && (
             <div role="separator" className="mx-2 my-1 h-px bg-border-subtle" />
           )}
           <button

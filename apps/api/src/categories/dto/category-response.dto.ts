@@ -29,6 +29,10 @@ export class CategoryListResponse {
 
   @ApiProperty({ description: "카테고리가 없는 활성 링크 수(D-02)" })
   uncategorizedCount!: number;
+
+  // FEAT-015 AC-04. 내 링크 "★ 즐겨찾기" 칩의 수
+  @ApiProperty({ description: "즐겨찾기한 활성 링크 수" })
+  favoriteCount!: number;
 }
 
 // 409 CATEGORY_DUPLICATE: 이미 있는 카테고리 ID. 화면은 오류로 보여 주지 않고 이 카테고리를 쓴다(AC-02·13)

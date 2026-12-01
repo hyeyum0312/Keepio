@@ -1,0 +1,77 @@
+"use client";
+
+import { useBookmarksControllerUpdate } from "@keepio/api-client";
+import { useState } from "react";
+import { submit } from "@/shared/lib/server-message";
+import { useInvalidateBookmarkLists } from "../model/useBookmarkPages";
+
+export const STAR_PATH =
+  "M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z";
+
+export function StarIcon({ on, size = 20 }: { on: boolean; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={on ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      className="shrink-0"
+    >
+      <path d={STAR_PATH} />
+    </svg>
+  );
+}
+
+// FEAT-015 AC-01. 목록 줄·카드의 ★(메뉴 안에 넣지 않고 한 번에 켜고 끈다, 2026-12-01 사용자 결정).
+// 누르면 바로 모양을 바꾸고(낙관적), 실패하면 되돌리고 서버 문구를 알린다. 성공하면 목록·칩 수를 다시 받는다
+export function FavoriteButton({
+  id,
+  label,
+  favorite,
+  onError,
+}: {
+  id: string;
+  // 스크린 리더용 대상 이름(링크 제목)
+  label: string;
+  favorite: boolean;
+  onError: (message: string) => void;
+}) {
+  const update = useBookmarksControllerUpdate();
+  const invalidate = useInvalidateBookmarkLists();
+  const [shown, setShown] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const on = shown ?? favorite;
+
+  async function toggle() {
+    if (busy) return;
+    const next = !on;
+    setShown(next);
+    setBusy(true);
+    const r = await submit(
+      () => update.mutateAsync({ id, data: { favorite: next } }),
+      (res) => res.status === 200,
+    );
+    if (r.ok) await invalidate();
+    else onError(r.message);
+    setShown(null);
+    setBusy(false);
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`즐겨찾기: ${label}`}
+      onClick={() => void toggle()}
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:focus-ring ${
+        on ? "text-favorite" : "text-muted-foreground hover:text-favorite"
+      }`}
+    >
+      <StarIcon on={on} />
+    </button>
+  );
+}

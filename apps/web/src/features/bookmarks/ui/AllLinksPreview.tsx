@@ -27,6 +27,8 @@ function sample(
     categoryId: null,
     category: null,
     tags: tags.map((name) => ({ id: `${n}-${name}`, name })),
+    // 첫 줄만 즐겨찾기(★ 켜진 모양 확인용)
+    favorite: n === 1,
     thumbnail: {
       status: "ready" as const,
       url: `/bucket-art/${art}.webp`,

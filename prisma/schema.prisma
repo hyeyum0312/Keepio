@@ -110,6 +110,8 @@ model Bookmark {
   resolvedUrl        String?          @map("resolved_url") @db.VarChar(2048)
   // FEAT-008. 링크당 0~1개(ADR-015). NULL = 미분류. 카테고리를 지우면 링크는 남고 미분류가 된다
   categoryId         String?          @map("category_id") @db.Uuid
+  // FEAT-015 즐겨찾기. ★을 켠 시각, NULL = 즐겨찾기 아님
+  favoritedAt        DateTime?        @map("favorited_at") @db.Timestamptz(3)
   user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   category           Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags               BookmarkTag[]
@@ -124,6 +126,8 @@ model Bookmark {
   @@index([userId, categoryId, createdAt(sort: Desc), id(sort: Desc)], map: "bookmarks_active_category_idx", where: raw("deleted_at IS NULL"))
   // 카테고리 삭제 시 FK ON DELETE SET NULL이 이 컬럼으로 찾는다(휴지통 포함, FEAT-008 AC-04). 없으면 표 전체를 훑는다
   @@index([categoryId])
+  // FEAT-015 즐겨찾기 목록(홈 섹션·내 링크 칩, 저장 순 키셋)과 개수
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "bookmarks_active_favorite_idx", where: raw("deleted_at IS NULL AND favorited_at IS NOT NULL"))
   @@map("bookmarks")
 }
 

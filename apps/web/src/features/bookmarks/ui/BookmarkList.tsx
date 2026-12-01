@@ -5,7 +5,7 @@ import {
   useBookmarksControllerRemove,
   useBookmarksControllerRestore,
 } from "@keepio/api-client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
@@ -16,7 +16,9 @@ import {
   useBookmarkPages,
   useInvalidateBookmarkLists,
 } from "../model/useBookmarkPages";
+import { shareLink } from "../lib/share-link";
 import { BookmarkThumb } from "./BookmarkThumb";
+import { FavoriteButton } from "./FavoriteButton";
 import { LinkEditModal } from "./LinkEditModal";
 import { LinkIcon } from "./LinkIcons";
 import { RowMenu } from "./RowMenu";
@@ -37,7 +39,7 @@ export type ListSelection = {
   always: boolean;
 };
 
-// FEAT-002 AC-10~13. 내 링크는 ⋯ 메뉴(수정·삭제), 휴지통은 [복구]. 성공하면 두 목록만 다시 받는다.
+// FEAT-002 AC-10~13. 내 링크는 ★(FEAT-015)과 ⋯ 메뉴(수정·공유·삭제), 휴지통은 [복구]. 성공하면 두 목록만 다시 받는다.
 // FEAT-010: 썸네일·표시 제목·도메인·태그. LINK-01 시안: 목록형은 한 판 안에 줄을 나누고, 카드형은 썸네일이 위에 오는 격자.
 // FEAT-011: 썸네일 안 체크박스(selection이 있을 때). LINK-03(2026-12-01): "수정"·"제목 넣기"는 수정 모달을 연다
 // (이미지 바꾸기도 모달 안으로 옮겼다). 어느 링크를 여는지는 부모가 갖는다(주소 ?edit=)
@@ -68,6 +70,20 @@ export function BookmarkList({
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [ownEditId, setOwnEditId] = useState<string | null>(null);
+  // 공유로 주소를 복사했을 때 잠깐 띄우는 알림(PC)
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  async function share(b: BookmarkResponse) {
+    const result = await shareLink(b.url, b.displayTitle);
+    if (result === "copied") setNotice("링크를 복사했어요.");
+    else if (result === "failed")
+      setActionError("링크를 복사하지 못했어요. 다시 시도해 주세요.");
+  }
   const editId = editIdProp !== undefined ? editIdProp : ownEditId;
   const setEditId = onEditChange ?? setOwnEditId;
   const active = status === "active";
@@ -116,13 +132,23 @@ export function BookmarkList({
 
   function action(b: BookmarkResponse) {
     return active ? (
-      <RowMenu
-        label={b.displayTitle}
-        triggerId={menuId(b.id)}
-        disabled={pendingId === b.id}
-        onEdit={() => setEditId(b.id)}
-        onDelete={() => act(b.id)}
-      />
+      // FEAT-015: ★은 메뉴 밖에서 한 번에 켜고 끈다. ⋯ 메뉴 = 수정 · 공유 | 삭제
+      <div className="flex shrink-0 items-center">
+        <FavoriteButton
+          id={b.id}
+          label={b.displayTitle}
+          favorite={b.favorite}
+          onError={setActionError}
+        />
+        <RowMenu
+          label={b.displayTitle}
+          triggerId={menuId(b.id)}
+          disabled={pendingId === b.id}
+          onEdit={() => setEditId(b.id)}
+          onShare={() => void share(b)}
+          onDelete={() => act(b.id)}
+        />
+      </div>
     ) : (
       <button
         type="button"
@@ -220,6 +246,17 @@ export function BookmarkList({
           onClose={(saved) => void finishEdit(editing.id, saved)}
         />
       )}
+      {/* 알림 자리는 늘 두어 스크린 리더가 바뀐 글을 읽게 한다 */}
+      <p
+        role="status"
+        className="pointer-events-none fixed bottom-6 left-1/2 z-30 -translate-x-1/2"
+      >
+        {notice && (
+          <span className="inline-flex rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-[0_8px_24px_var(--shadow-soft)]">
+            {notice}
+          </span>
+        )}
+      </p>
     </div>
   );
 }

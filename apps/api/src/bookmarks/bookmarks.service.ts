@@ -192,6 +192,7 @@ export class BookmarksService {
       title?: string | null;
       categoryId?: string | null;
       tags?: string[];
+      favorite?: boolean;
     },
   ): Promise<BookmarkRecord> {
     if (!isUuid(id)) throw notFound();
@@ -199,7 +200,8 @@ export class BookmarksService {
     if (
       input.title === undefined &&
       input.categoryId === undefined &&
-      input.tags === undefined
+      input.tags === undefined &&
+      input.favorite === undefined
     ) {
       throw new ApiException(
         HttpStatus.BAD_REQUEST,
@@ -207,7 +209,16 @@ export class BookmarksService {
         NOTHING_TO_UPDATE_MESSAGE,
       );
     }
-    const data: { title?: string | null; categoryId?: string | null } = {};
+    const data: {
+      title?: string | null;
+      categoryId?: string | null;
+      favoritedAt?: Date | null;
+    } = {};
+
+    // FEAT-015 AC-01. 켜면 지금 시각, 끄면 null(이미 같은 상태여도 오류 없이 그 상태로)
+    if (input.favorite !== undefined) {
+      data.favoritedAt = input.favorite ? new Date() : null;
+    }
 
     if (input.title !== undefined) {
       const title = normalizeTitle(input.title);
