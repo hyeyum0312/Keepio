@@ -217,11 +217,16 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: "여행 삭제" }),
     );
-    expect(dialog).toHaveTextContent(
-      "'여행'을(를) 삭제할까요? 링크 1개는 지워지지 않고 미분류가 돼요.",
+    const confirm = screen.getByRole("dialog", {
+      name: "카테고리를 삭제할까요?",
+    });
+    expect(confirm).toHaveTextContent(
+      "링크 1개는 지워지지 않고 미분류가 돼요.",
     );
     expect(deleted).toEqual([]);
-    await userEvent.click(within(dialog).getByRole("button", { name: "삭제" }));
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "삭제" }),
+    );
 
     await vi.waitFor(() => expect(deleted).toEqual(["c-travel"]));
     expect(
@@ -242,7 +247,11 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: "디자인 삭제" }),
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "카테고리를 삭제할까요?" }),
+      ).getByRole("button", { name: "취소" }),
+    );
     expect(
       within(dialog).getByRole("button", { name: "디자인 삭제" }),
     ).toBeInTheDocument();
@@ -259,7 +268,7 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     expect(deleted).toEqual([]);
   });
 
-  it("[관리]: 링크가 0개인 카테고리는 확인 없이 바로 지운다", async () => {
+  it("[관리]: 링크가 0개인 카테고리도 확인 뒤 지운다", async () => {
     const { deleted } = setup();
     // 0개짜리를 하나 만든다
     await userEvent.click(
@@ -276,8 +285,13 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: "빈 칸 삭제" }),
     );
+    expect(deleted).toEqual([]);
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "카테고리를 삭제할까요?" }),
+      ).getByRole("button", { name: "삭제" }),
+    );
     await vi.waitFor(() => expect(deleted).toEqual(["c-new"]));
-    expect(dialog).not.toHaveTextContent("삭제할까요?");
   });
 
   it("[관리]: 삭제에 실패하면 서버 문구를 보여 주고 카테고리는 그대로다", async () => {
@@ -287,7 +301,11 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: "여행 삭제" }),
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "삭제" }));
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "카테고리를 삭제할까요?" }),
+      ).getByRole("button", { name: "삭제" }),
+    );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "잠시 후 다시 시도해 주세요.",
     );
