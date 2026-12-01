@@ -4,7 +4,13 @@ import {
   useBookmarksControllerRestore,
   useBookmarksControllerSave,
 } from "@keepio/api-client";
-import { useState } from "react";
+import { useId, useState } from "react";
+import {
+  CategoryPicker,
+  useCategories,
+  useCreateCategory,
+  useSetCategoryPinned,
+} from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
 import {
   fieldValue,
@@ -25,7 +31,7 @@ type Failure = { message: string; deletedId?: string };
 // FEAT-010 AC-01: 제목(선택)과 태그(선택)를 함께 보낸다. 입력 중인 태그 글자도 저장할 때 태그로 넣는다.
 // LINK-01 시안: 제목·태그는 "추가 정보 입력하기"로 펼친다. 접어도 입력한 값은 남고 함께 저장된다.
 // onSaved: 저장(또는 복구)에 성공한 뒤 부르는 콜백(예: 모바일 시트 닫기)
-// large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 14px·52px, 포커스면 초록 테두리) +
+// large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 16px·56px·글자 17px, 포커스면 초록 테두리) +
 // 같은 높이의 둥근 [저장](PC 옆, 모바일 아래 전체 폭). 2026-12-01 사용자 요청(높이 줄이기·토스처럼)
 export function SaveBookmarkForm({
   onSaved,
@@ -38,6 +44,8 @@ export function SaveBookmarkForm({
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
+  // FEAT-008 AC-18: 저장하면서 넣을 카테고리(large 폼만). 없으면 미분류
+  const [categoryId, setCategoryId] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +63,7 @@ export function SaveBookmarkForm({
             url: fieldValue(data, "url"),
             ...(title ? { title } : {}),
             ...(allTags.length > 0 ? { tags: allTags } : {}),
+            ...(large && categoryId ? { categoryId } : {}),
           },
         }),
       (res) => res.status === 201 || res.status === 200,
@@ -62,6 +71,9 @@ export function SaveBookmarkForm({
     if (r.ok) {
       form.reset();
       setTags([]);
+      setCategoryId(null);
+      // 저장 카드는 다시 접어 다음 링크를 바로 붙여 넣게 한다
+      if (large) setExtraOpen(false);
       await invalidate();
       onSaved?.();
       return;
@@ -93,7 +105,8 @@ export function SaveBookmarkForm({
       <div
         className={
           large
-            ? "flex flex-col gap-2.5 md:max-w-[880px] md:flex-row md:items-center md:gap-2"
+            ? // 모바일은 줄을 풀어(contents) [저장]을 폼 맨 아래로 보낸다(추가 정보를 펼친 채 저장하기 쉽게, 2026-12-01)
+              "contents md:flex md:max-w-[880px] md:flex-row md:items-center md:gap-2"
             : "flex items-center gap-2"
         }
       >
@@ -120,7 +133,7 @@ export function SaveBookmarkForm({
             aria-describedby={failure ? ERROR_ID : undefined}
             className={
               large
-                ? `block h-[52px] w-full rounded-[14px] border-2 bg-field-muted pr-4 pl-11 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface ${
+                ? `block h-14 w-full rounded-2xl border-2 bg-field-muted pr-4 pl-11 text-[17px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface ${
                     failure ? "border-destructive" : "border-transparent"
                   }`
                 : `h-12 w-full kp-field pr-4 pl-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm ${
@@ -134,7 +147,7 @@ export function SaveBookmarkForm({
           pending={save.isPending}
           className={
             large
-              ? "h-[52px]! rounded-[14px]! text-[15px]! font-bold! md:w-auto! md:shrink-0 md:px-7"
+              ? "h-14! rounded-2xl! text-[17px]! font-bold! max-md:order-last md:w-auto! md:shrink-0 md:px-8"
               : "w-auto! shrink-0 px-5 md:px-7 md:text-sm"
           }
         >
@@ -157,18 +170,46 @@ export function SaveBookmarkForm({
       </button>
       {/* 접어도 DOM에 남겨 입력값을 지킨다(hidden이라 화면·보조기기에서는 빠진다) */}
       <div id={EXTRA_ID} hidden={!extraOpen} className="flex flex-col gap-3">
-        <TextField
-          label="제목 (선택)"
-          compact
-          name="title"
-          hasError={false}
-          helpText="비워 두면 링크의 제목을 써요"
-        />
+        {large ? (
+          // 토스 느낌의 채운 칸(2026-12-01): 링크 칸과 같은 회색 둥근 칸, 라벨은 위에 작게
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="field-title"
+              className="text-sm font-medium text-muted-foreground"
+            >
+              제목{" "}
+              <span className="font-normal text-muted-foreground">(선택)</span>
+            </label>
+            <input
+              id="field-title"
+              name="title"
+              type="text"
+              aria-describedby="field-title-help"
+              placeholder="비워 두면 링크의 제목을 써요"
+              className="block h-14 w-full rounded-2xl border-2 border-transparent bg-field-muted px-4 text-[17px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface"
+            />
+            <p id="field-title-help" className="sr-only">
+              비워 두면 링크의 제목을 써요
+            </p>
+          </div>
+        ) : (
+          <TextField
+            label="제목 (선택)"
+            compact
+            name="title"
+            hasError={false}
+            helpText="비워 두면 링크의 제목을 써요"
+          />
+        )}
+        {large && (
+          <SaveCategoryField value={categoryId} onChange={setCategoryId} />
+        )}
         <TagInput
           value={tags}
           onChange={setTags}
           draft={tagDraft}
           onDraftChange={setTagDraft}
+          filled={large}
         />
       </div>
       <FormError message={failure?.message ?? null} id={ERROR_ID} />
@@ -183,5 +224,36 @@ export function SaveBookmarkForm({
         </button>
       )}
     </form>
+  );
+}
+
+// FEAT-008 AC-18. 저장 폼의 카테고리 칸(토스 느낌 채운 칸). 카테고리 목록은 이 칸이 있을 때만 받는다
+function SaveCategoryField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (categoryId: string | null) => void;
+}) {
+  const categories = useCategories();
+  const createCategory = useCreateCategory();
+  const setPinned = useSetCategoryPinned();
+  const labelId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="text-sm font-medium text-muted-foreground">
+        카테고리 <span className="font-normal">(선택)</span>
+      </span>
+      <CategoryPicker
+        variant="filled"
+        labelledBy={labelId}
+        value={value}
+        categories={categories.data?.items ?? []}
+        onSelect={onChange}
+        onClear={() => onChange(null)}
+        onCreate={createCategory}
+        onPin={(id, pinned) => void setPinned(id, pinned)}
+      />
+    </div>
   );
 }

@@ -131,12 +131,16 @@ export class BookmarksRepository {
     userId: string,
     originalUrl: string,
     normalizedUrl: string,
-    meta: { title: string | null; tags: TagName[] } = { title: null, tags: [] },
+    meta: {
+      title: string | null;
+      tags: TagName[];
+      categoryId?: string | null;
+    } = { title: null, tags: [] },
   ): Promise<BookmarkRecord | null> {
     const id = await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ id: string }[]>`
-        INSERT INTO bookmarks (user_id, original_url, normalized_url, title, thumbnail_status)
-        VALUES (${userId}::uuid, ${originalUrl}, ${normalizedUrl}, ${meta.title}, 'pending')
+        INSERT INTO bookmarks (user_id, original_url, normalized_url, title, category_id, thumbnail_status)
+        VALUES (${userId}::uuid, ${originalUrl}, ${normalizedUrl}, ${meta.title}, ${meta.categoryId ?? null}::uuid, 'pending')
         ON CONFLICT (user_id, normalized_url) WHERE deleted_at IS NULL DO NOTHING
         RETURNING id`;
       const inserted = rows[0]?.id;

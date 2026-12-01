@@ -1396,6 +1396,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "저장하면서 넣을 카테고리. 보내지 않으면 미분류"
           }
         },
         "required": ["url"]

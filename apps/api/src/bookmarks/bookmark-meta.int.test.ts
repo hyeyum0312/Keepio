@@ -203,6 +203,56 @@ describe("링크 저장 시 제목·태그와 썸네일 (실제 PostgreSQL, FEAT
     expect(await prisma.tag.count({ where: { userId } })).toBe(499);
   });
 
+  it("FEAT-008 AC-18: 저장하면서 카테고리를 정한다. 남의 카테고리는 404이고 저장하지 않는다. 이미 저장된 링크는 바꾸지 않는다", async () => {
+    const userId = await newUser();
+    const other = await newUser();
+    const mine = await prisma.category.create({
+      data: { userId, name: "디자인", normalizedName: "디자인" },
+    });
+    const theirs = await prisma.category.create({
+      data: { userId: other, name: "남의 것", normalizedName: "남의 것" },
+    });
+
+    const res = await save(userId, {
+      url: "https://example.com/with-category",
+      categoryId: mine.id,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      categoryId: mine.id,
+      category: { id: mine.id, name: "디자인" },
+    });
+
+    const foreign = await save(userId, {
+      url: "https://example.com/foreign-category",
+      categoryId: theirs.id,
+    });
+    expect(foreign.status).toBe(404);
+    expect(
+      await prisma.bookmark.count({
+        where: {
+          userId,
+          normalizedUrl: "https://example.com/foreign-category",
+        },
+      }),
+    ).toBe(0);
+
+    const plain = await save(userId, { url: "https://example.com/plain" });
+    const again = await save(userId, {
+      url: "https://example.com/plain",
+      categoryId: mine.id,
+    });
+    expect(again.status).toBe(200);
+    expect(again.body.id).toBe(plain.body.id);
+    expect(again.body.categoryId).toBeNull();
+
+    const bad = await save(userId, {
+      url: "https://example.com/bad",
+      categoryId: "not-a-uuid",
+    });
+    expect(bad.status).toBe(400);
+  });
+
   it("AC-03: 이미 저장된 링크는 200으로 돌려주고 제목·태그를 덮어쓰지 않는다", async () => {
     const userId = await newUser();
     await save(userId, {

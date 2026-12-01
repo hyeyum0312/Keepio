@@ -26,6 +26,9 @@ export function CategoryPicker({
   onSelect,
   onCreate,
   onPin,
+  onClear,
+  variant = "default",
+  labelledBy,
 }: {
   // 지금 정해진 카테고리 id(없으면 null)
   value: string | null;
@@ -35,6 +38,12 @@ export function CategoryPicker({
   // 없으면(카테고리 서버 전) 맨 아래 만들기 줄을 그리지 않는다
   onCreate?: (name: string) => Promise<CreateCategoryResult>;
   onPin?: (categoryId: string, pinned: boolean) => void;
+  // 고른 것을 풀어 미분류로 되돌린다. 있으면 목록 맨 위에 "선택 안 함"(골라 둔 것이 있을 때만)
+  onClear?: () => void;
+  // filled: 저장 폼의 토스 느낌 칸(56px 회색 둥근 칸, 폭 100%, 2026-12-01). 기본은 작은 테두리 버튼
+  variant?: "default" | "filled";
+  // 화면 읽기용 이름을 바깥 라벨과 잇는다(filled 칸 위 "카테고리 (선택)")
+  labelledBy?: string;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -47,6 +56,7 @@ export function CategoryPicker({
   const trigger = useRef<HTMLButtonElement>(null);
 
   const current = categories.find((c) => c.id === value) ?? null;
+  const filled = variant === "filled";
   const found = query
     ? categories.filter((c) => matches(c.name, query))
     : categories;
@@ -126,24 +136,42 @@ export function CategoryPicker({
   }
 
   return (
-    <div className="relative inline-flex" ref={box}>
+    <div
+      className={filled ? "relative flex w-full" : "relative inline-flex"}
+      ref={box}
+    >
       <button
         ref={trigger}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-labelledby={labelledBy ? `${labelledBy} ${id}-v` : undefined}
         onClick={() => (open ? close() : openPanel())}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 text-sm font-medium focus-visible:focus-ring"
+        className={
+          filled
+            ? `flex h-14 w-full items-center gap-2.5 rounded-2xl border-2 px-4 text-left text-[17px] font-medium outline-none focus-visible:border-save-line ${
+                open
+                  ? "border-save-line bg-surface"
+                  : "border-transparent bg-field-muted"
+              }`
+            : "inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 text-sm font-medium focus-visible:focus-ring"
+        }
       >
-        <CatIcon name="folder" />
-        {current ? (
-          current.name
-        ) : (
-          <span className="font-normal text-muted-foreground">
-            카테고리 선택
-          </span>
-        )}
-        <CatIcon name="chevron" size={16} />
+        <span className="text-muted-foreground">
+          <CatIcon name="folder" size={filled ? 20 : undefined} />
+        </span>
+        <span id={`${id}-v`} className={filled ? "flex-1 truncate" : ""}>
+          {current ? (
+            current.name
+          ) : (
+            <span className="font-normal text-muted-foreground">
+              카테고리 선택
+            </span>
+          )}
+        </span>
+        <span className={filled ? "text-muted-foreground" : ""}>
+          <CatIcon name="chevron" size={filled ? 18 : 16} />
+        </span>
       </button>
 
       {open && (
@@ -151,7 +179,7 @@ export function CategoryPicker({
           role="dialog"
           aria-label="카테고리 고르기"
           onKeyDown={onKeyDown}
-          className="absolute top-[calc(100%+6px)] left-0 z-20 w-70 rounded-2xl border border-border-subtle bg-surface p-2 shadow-[0_8px_24px_var(--shadow-soft)] max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-auto max-md:rounded-b-none"
+          className={`absolute top-[calc(100%+6px)] left-0 z-20 ${filled ? "right-0" : "w-70"} rounded-2xl border border-border-subtle bg-surface p-2 shadow-[0_8px_24px_var(--shadow-soft)] max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-auto max-md:rounded-b-none`}
         >
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
@@ -177,6 +205,18 @@ export function CategoryPicker({
             />
           </div>
 
+          {onClear && value && !query && (
+            <button
+              type="button"
+              onClick={() => {
+                onClear();
+                close();
+              }}
+              className="mt-1.5 flex min-h-10 w-full items-center rounded-lg px-2.5 text-left text-sm text-muted-foreground hover:bg-muted focus-visible:focus-ring"
+            >
+              선택 안 함(미분류)
+            </button>
+          )}
           {found.length > 0 ? (
             <ul
               role="listbox"

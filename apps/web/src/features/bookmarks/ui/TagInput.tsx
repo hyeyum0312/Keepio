@@ -5,12 +5,14 @@ import { useId, useState } from "react";
 // FEAT-010 AC-01·02. Enter·쉼표로 칩을 만들고, 빈 입력에서 Backspace로 마지막 칩을 지운다.
 // 개수·길이 판정은 서버가 한다(ADR-009). 여기서는 화면에서 같은 이름(대소문자·공백 차이)만 하나로 보인다.
 // compact: LINK-03 모달용. 라벨 "태그", 아래 안내 줄 없이 입력칸 안내 글만(2026-12-01 안내 줄이기)
+// filled: 저장 폼(토스 느낌, 2026-12-01) — 회색으로 채운 둥근 상자 안에 칩 → 입력칸 순서, 포커스면 초록 테두리
 export function TagInput({
   value,
   onChange,
   draft,
   onDraftChange,
   compact = false,
+  filled = false,
 }: {
   value: string[];
   onChange: (tags: string[]) => void;
@@ -18,6 +20,7 @@ export function TagInput({
   draft: string;
   onDraftChange: (draft: string) => void;
   compact?: boolean;
+  filled?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   // 한 화면에 저장 폼과 수정 모달이 함께 있을 수 있어 id를 나눈다
@@ -39,6 +42,71 @@ export function TagInput({
     } else if (event.key === "Backspace" && draft === "" && value.length > 0) {
       onChange(value.slice(0, -1));
     }
+  }
+
+  function onInputChange(v: string) {
+    // 붙여넣기로 쉼표가 들어오면 앞부분을 태그로 만든다
+    if (v.includes(",")) {
+      const parts = v.split(",");
+      let next = value;
+      for (const part of parts.slice(0, -1)) next = addTag(next, part);
+      if (next !== value) onChange(next);
+      onDraftChange(parts.at(-1) ?? "");
+    } else onDraftChange(v);
+  }
+
+  if (filled) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor={inputId}
+          className="text-sm font-medium text-muted-foreground"
+        >
+          태그 <span className="font-normal text-muted-foreground">(선택)</span>
+        </label>
+        <div
+          className={`flex min-h-14 flex-wrap items-center gap-1.5 rounded-2xl border-2 px-3 py-2 ${
+            focused
+              ? "border-save-line bg-surface"
+              : "border-transparent bg-field-muted"
+          }`}
+        >
+          <ul aria-label="추가한 태그" className="contents">
+            {value.map((tag) => (
+              <li
+                key={tag}
+                className="inline-flex h-8 items-center gap-1 rounded-[10px] border border-border-subtle bg-surface pr-1 pl-3 text-sm font-medium"
+              >
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((t) => t !== tag))}
+                  aria-label={`태그 ${tag} 삭제`}
+                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:focus-ring"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <input
+            id={inputId}
+            type="text"
+            value={draft}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            aria-describedby={helpId}
+            placeholder={value.length === 0 ? "태그를 입력하고 Enter" : ""}
+            className="h-8 min-w-24 flex-1 bg-transparent px-1 text-[17px] font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground"
+          />
+        </div>
+        <p id={helpId} className="text-caption text-muted-foreground">
+          Enter나 쉼표로 추가 · 최대 10개, 한 개에 30자까지
+        </p>
+      </div>
+    );
   }
 
   return (

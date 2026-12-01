@@ -39,6 +39,7 @@ export type SaveBookmarkInput = {
   url: string;
   title?: string;
   tags?: string[];
+  categoryId?: string;
 };
 
 export type SaveBookmarkResult = { bookmark: BookmarkRecord; created: boolean };
@@ -80,13 +81,18 @@ export class BookmarksService {
     if (latest) await this.purgeTrashed(userId, normalizedUrl);
 
     const meta = parseMeta(input);
+    // FEAT-008 AC-18. 남의·없는 카테고리는 저장 전에 404(AC-07)
+    if (input.categoryId) {
+      await this.categories.requireOwned(userId, input.categoryId);
+    }
+    const insertMeta = { ...meta, categoryId: input.categoryId ?? null };
     let inserted: BookmarkRecord | null;
     try {
       inserted = await this.bookmarks.insertIfAbsent(
         userId,
         url,
         normalizedUrl,
-        meta,
+        insertMeta,
       );
     } catch (error) {
       if (error instanceof TagLimitExceededError) {
@@ -112,7 +118,7 @@ export class BookmarksService {
       userId,
       url,
       normalizedUrl,
-      meta,
+      insertMeta,
     );
     if (retried) {
       this.thumbnails.enqueue(retried.id, normalizedUrl);
