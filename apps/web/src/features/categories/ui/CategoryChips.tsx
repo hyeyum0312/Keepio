@@ -14,6 +14,7 @@ export type ChipCategory = {
 
 // 고른 칩: 전체 · 미분류 · 카테고리 하나
 export type CategoryChip =
+  | { kind: "favorite" }
   | { kind: "all" }
   | { kind: "uncategorized" }
   | { kind: "category"; id: string };
@@ -29,6 +30,7 @@ export function CategoryChips({
   categories,
   totalCount,
   uncategorizedCount,
+  favoriteCount,
   value,
   onChange,
   onCreate,
@@ -38,6 +40,8 @@ export function CategoryChips({
   categories: ChipCategory[];
   totalCount?: number;
   uncategorizedCount?: number;
+  // FEAT-015 AC-04. 주면 맨 앞에 "★ 즐겨찾기" 칩
+  favoriteCount?: number;
   value: CategoryChip;
   onChange: (chip: CategoryChip) => void;
   onCreate?: (name: string) => Promise<CreateCategoryResult>;
@@ -84,6 +88,30 @@ export function CategoryChips({
         aria-label="카테고리"
         className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5"
       >
+        {favoriteCount !== undefined && (
+          <Chip
+            label="즐겨찾기"
+            icon={
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className={
+                  value.kind === "favorite"
+                    ? "shrink-0 text-primary-foreground"
+                    : "shrink-0 text-favorite"
+                }
+              >
+                <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
+              </svg>
+            }
+            count={favoriteCount}
+            pressed={value.kind === "favorite"}
+            onClick={() => onChange({ kind: "favorite" })}
+          />
+        )}
         <Chip
           label="전체"
           count={totalCount}
@@ -208,11 +236,13 @@ export function CategoryChips({
 
 function Chip({
   label,
+  icon,
   count,
   pressed,
   onClick,
 }: {
   label: string;
+  icon?: React.ReactNode;
   count?: number;
   pressed: boolean;
   onClick: () => void;
@@ -228,6 +258,7 @@ function Chip({
           : "border border-border-subtle bg-surface text-foreground hover:bg-muted"
       }`}
     >
+      {icon}
       {label}
       {count !== undefined && (
         <span

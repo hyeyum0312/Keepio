@@ -57,4 +57,16 @@ export class ListBookmarksQuery {
   )
   @IsBoolean()
   uncategorized?: boolean;
+
+  // FEAT-015 AC-03. 즐겨찾기만. 카테고리·미분류 필터와 함께 줄 수 있다
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: "true면 즐겨찾기한 링크만",
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === "true" ? true : value === "false" ? false : value,
+  )
+  @IsBoolean()
+  favorite?: boolean;
 }

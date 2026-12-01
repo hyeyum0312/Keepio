@@ -25,4 +25,8 @@ export type BookmarksControllerListParams = {
    * true면 미분류(카테고리 없음) 링크만. categoryId와 함께 줄 수 없다
    */
   uncategorized?: boolean;
+  /**
+   * true면 즐겨찾기한 링크만
+   */
+  favorite?: boolean;
 };

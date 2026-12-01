@@ -30,6 +30,8 @@ export type BookmarkRecord = {
   categoryId: string | null;
   category: { id: string; name: string } | null;
   tags: { id: string; name: string }[];
+  // FEAT-015. ★을 켠 시각(null = 즐겨찾기 아님)
+  favoritedAt: Date | null;
 };
 
 // 사용자 태그 상한(500)을 넘기면 트랜잭션을 되돌리고 서비스가 422로 바꾼다
@@ -56,6 +58,7 @@ const RECORD_SELECT = {
   resolvedUrl: true,
   categoryId: true,
   category: { select: { id: true, name: true } },
+  favoritedAt: true,
   tags: { select: { tag: { select: { id: true, name: true } } } },
 } as const satisfies Prisma.BookmarkSelect;
 
@@ -314,7 +317,11 @@ export class BookmarksRepository {
   async update(
     userId: string,
     id: string,
-    data: { title?: string | null; categoryId?: string | null },
+    data: {
+      title?: string | null;
+      categoryId?: string | null;
+      favoritedAt?: Date | null;
+    },
     tags?: TagName[],
   ): Promise<BookmarkRecord | null> {
     const ok = await this.prisma.$transaction(async (tx) => {
@@ -344,13 +351,20 @@ export class BookmarksRepository {
   }
 }
 
-// FEAT-008 AC-11 목록 필터. 둘 다 없으면 전체
-export type BookmarkFilter = { categoryId?: string; uncategorized?: boolean };
+// FEAT-008 AC-11 목록 필터. 둘 다 없으면 전체. FEAT-015 favorite: 즐겨찾기만(카테고리 필터와 함께 걸 수 있다)
+export type BookmarkFilter = {
+  categoryId?: string;
+  uncategorized?: boolean;
+  favorite?: boolean;
+};
 
 function categoryWhere(filter: BookmarkFilter): Prisma.BookmarkWhereInput {
-  if (filter.categoryId) return { categoryId: filter.categoryId };
-  if (filter.uncategorized) return { categoryId: null };
-  return {};
+  const favorite: Prisma.BookmarkWhereInput = filter.favorite
+    ? { favoritedAt: { not: null } }
+    : {};
+  if (filter.categoryId) return { ...favorite, categoryId: filter.categoryId };
+  if (filter.uncategorized) return { ...favorite, categoryId: null };
+  return favorite;
 }
 
 function keyset(

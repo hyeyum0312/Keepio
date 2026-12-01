@@ -12,6 +12,7 @@ const PATHS = {
   image: "M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
+  share: "M12 15V4M8 8l4-4 4 4M5 13v6h14v-6",
   // FEAT-008. 목록 줄의 카테고리 칩
   folder: "M3 7h6l2 2h10v10H3z",
 } as const;

@@ -44,9 +44,14 @@ export class CategoriesController {
   @Get()
   @ApiOkResponse({ type: CategoryListResponse })
   async list(@CurrentUser() user: AuthUser): Promise<CategoryListResponse> {
-    const { items, totalCount, uncategorizedCount } =
+    const { items, totalCount, uncategorizedCount, favoriteCount } =
       await this.categories.list(user.id);
-    return { items: items.map(toResponse), totalCount, uncategorizedCount };
+    return {
+      items: items.map(toResponse),
+      totalCount,
+      uncategorizedCount,
+      favoriteCount,
+    };
   }
 
   @Post()

@@ -73,6 +73,10 @@ export class BookmarkResponse {
   })
   displayTitle!: string;
 
+  // FEAT-015. 즐겨찾기(★) 여부
+  @ApiProperty({ description: "즐겨찾기(★)했는지" })
+  favorite!: boolean;
+
   @ApiProperty({
     enum: ["user", "page", "site"],
     description:

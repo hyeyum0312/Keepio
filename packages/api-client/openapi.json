@@ -629,6 +629,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "favorite",
+            "required": false,
+            "in": "query",
+            "description": "true면 즐겨찾기한 링크만",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1486,6 +1495,10 @@
             "type": "string",
             "description": "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인"
           },
+          "favorite": {
+            "type": "boolean",
+            "description": "즐겨찾기(★)했는지"
+          },
           "titleSource": {
             "type": "string",
             "enum": ["user", "page", "site"],
@@ -1531,6 +1544,7 @@
           "deletedAt",
           "title",
           "displayTitle",
+          "favorite",
           "titleSource",
           "categoryId",
           "category",
@@ -1606,6 +1620,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "즐겨찾기 켜기(true)·끄기(false). 보내지 않으면 그대로"
           }
         }
       },
@@ -1649,9 +1667,18 @@
           "uncategorizedCount": {
             "type": "number",
             "description": "카테고리가 없는 활성 링크 수(D-02)"
+          },
+          "favoriteCount": {
+            "type": "number",
+            "description": "즐겨찾기한 활성 링크 수"
           }
         },
-        "required": ["items", "totalCount", "uncategorizedCount"]
+        "required": [
+          "items",
+          "totalCount",
+          "uncategorizedCount",
+          "favoriteCount"
+        ]
       },
       "CreateCategoryDto": {
         "type": "object",

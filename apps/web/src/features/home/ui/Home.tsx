@@ -2,7 +2,11 @@
 
 import { apiUrl } from "@keepio/api-client";
 import { useState, useSyncExternalStore } from "react";
-import { SaveLinkCard, useBookmarkPages } from "@/features/bookmarks";
+import {
+  FavoriteLinks,
+  SaveLinkCard,
+  useBookmarkPages,
+} from "@/features/bookmarks";
 import {
   useApplyCategory,
   useCategories,
@@ -38,6 +42,9 @@ function isMobile() {
 // 링크 저장: PC는 맨 위 저장 카드, 모바일은 + 버튼과 시트. 사이드바 "링크 추가"(/?save=1)는 모바일이면 시트를 연 채로 시작한다
 export function Home({ openSave = false }: { openSave?: boolean }) {
   const pages = useBookmarkPages("active");
+  // FEAT-015 AC-05. 홈 즐겨찾기(첫 페이지만 쓴다)
+  const favorites = useBookmarkPages("active", { favorite: true });
+  const favoriteItems = favorites.data?.pages[0]?.items ?? [];
   const categories = useCategories();
   const createAndApply = useCreateCategoryAndApply();
   const applyCategory = useApplyCategory();
@@ -78,6 +85,12 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   return (
     <HomeView
       sample={showSample}
+      favorites={
+        favoriteItems.length > 0 ? (
+          <FavoriteLinks items={favoriteItems} />
+        ) : undefined
+      }
+      favoriteCount={categories.data?.favoriteCount}
       // 시트가 열린 동안에는 같은 폼이 두 개가 되지 않게 PC 카드를 뺀다(시트는 모바일에서만 열린다)
       savePanel={sheetOpen ? undefined : <SaveLinkCard />}
       mobileAdd={

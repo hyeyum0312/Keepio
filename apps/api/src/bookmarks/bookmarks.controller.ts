@@ -90,7 +90,11 @@ export class BookmarksController {
       query.status,
       query.limit,
       query.cursor,
-      { categoryId: query.categoryId, uncategorized: query.uncategorized },
+      {
+        categoryId: query.categoryId,
+        uncategorized: query.uncategorized,
+        favorite: query.favorite,
+      },
     );
     return {
       items: page.items.map((b) => this.toResponse(b)),
@@ -174,6 +178,7 @@ export class BookmarksController {
       categoryId: bookmark.categoryId,
       category: bookmark.category,
       tags: bookmark.tags,
+      favorite: bookmark.favoritedAt !== null,
       thumbnail: {
         status: bookmark.thumbnailStatus,
         url:

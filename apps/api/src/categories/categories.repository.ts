@@ -48,16 +48,22 @@ export class CategoriesRepository {
   }
 
   // 내 링크 칩 줄의 "전체"·"미분류" 수(CAT-01). 활성 링크만. (user_id, category_id) 부분 인덱스로 센다
-  async countLinks(
-    userId: string,
-  ): Promise<{ totalCount: number; uncategorizedCount: number }> {
-    const [totalCount, uncategorizedCount] = await Promise.all([
+  async countLinks(userId: string): Promise<{
+    totalCount: number;
+    uncategorizedCount: number;
+    favoriteCount: number;
+  }> {
+    const [totalCount, uncategorizedCount, favoriteCount] = await Promise.all([
       this.prisma.bookmark.count({ where: { userId, deletedAt: null } }),
       this.prisma.bookmark.count({
         where: { userId, deletedAt: null, categoryId: null },
       }),
+      // FEAT-015 AC-04. 즐겨찾기 칩의 수(bookmarks_active_favorite_idx)
+      this.prisma.bookmark.count({
+        where: { userId, deletedAt: null, favoritedAt: { not: null } },
+      }),
     ]);
-    return { totalCount, uncategorizedCount };
+    return { totalCount, uncategorizedCount, favoriteCount };
   }
 
   // AC-04. 링크는 FK ON DELETE SET NULL로 미분류가 된다(휴지통 링크 포함). 본인 것만, 지웠으면 true

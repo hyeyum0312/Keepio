@@ -32,6 +32,7 @@ function link(n: number): {
   thumbnail: Thumb;
   faviconUrl?: string | null;
   categoryId?: string | null;
+  favorite?: boolean;
 } {
   return {
     id: `id-${n}`,
@@ -80,6 +81,12 @@ function renderHome(
         return json(200, { items: categories });
       }
       if (method === "PATCH") return json(200, items[0]);
+      // FEAT-015. 즐겨찾기 목록은 favorite인 것만
+      if (new URL(String(input), "http://local").searchParams.get("favorite"))
+        return json(200, {
+          items: items.filter((i) => i.favorite),
+          nextCursor: null,
+        });
       return json(200, { items, nextCursor });
     }),
   );
@@ -109,6 +116,29 @@ describe("홈 (FEAT-009)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  it("FEAT-015 AC-05: 즐겨찾기가 있으면 맨 위에 썸네일 카드로 보이고(원본 열기), 전체 보기는 즐겨찾기 칩으로 간다. 없으면 섹션이 없다", async () => {
+    const fav = { ...link(1), favorite: true };
+    const { unmount } = renderHome([link(2), fav]);
+    const heading = await screen.findByRole("heading", { name: /즐겨찾기/ });
+    const section = heading.closest("section")!;
+    const card = within(section).getByRole("link", { name: /site1\.example/ });
+    expect(card).toHaveAttribute("href", "https://site1.example/page");
+    expect(card).toHaveAttribute("target", "_blank");
+    expect(
+      within(section).queryByRole("link", { name: /site2\.example/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(section).getByRole("link", { name: "즐겨찾기 전체 보기" }),
+    ).toHaveAttribute("href", "/links?chip=favorite");
+    unmount();
+
+    renderHome([link(2)]);
+    await screen.findByRole("heading", { name: /최근 추가한 링크/ });
+    expect(
+      screen.queryByRole("heading", { name: /즐겨찾기/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("링크가 하나도 없으면 예시로 채운다: 세 섹션에 예시 표시, 카테고리 만들기, 버킷·공유용 링크 예시", async () => {

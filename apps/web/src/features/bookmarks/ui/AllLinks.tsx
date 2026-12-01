@@ -39,7 +39,13 @@ export function AllLinks() {
   const createCategory = useCreateCategory();
   const deleteCategory = useDeleteCategory();
   const setPinned = useSetCategoryPinned();
-  const [chosen, setChosen] = useState<CategoryChip>({ kind: "all" });
+  // 홈 즐겨찾기 "전체 보기"(/links?chip=favorite)로 오면 즐겨찾기 칩을 고른 채 시작한다(FEAT-015 AC-06)
+  const [chosen, setChosen] = useState<CategoryChip>(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("chip") === "favorite"
+      ? { kind: "favorite" }
+      : { kind: "all" },
+  );
   const categoryList = categories.data?.items ?? [];
   // 고른 카테고리가 사라지면(다른 화면에서 삭제 등) 전체로 본다
   const chip: CategoryChip =
@@ -52,9 +58,11 @@ export function AllLinks() {
   const title =
     chip.kind === "all"
       ? "전체"
-      : chip.kind === "uncategorized"
-        ? "미분류"
-        : (categoryList.find((c) => c.id === chip.id)?.name ?? "전체");
+      : chip.kind === "favorite"
+        ? "즐겨찾기"
+        : chip.kind === "uncategorized"
+          ? "미분류"
+          : (categoryList.find((c) => c.id === chip.id)?.name ?? "전체");
   const pages = useBookmarkPages("active", filter);
   const remove = useBookmarksControllerRemove();
   const invalidate = useInvalidateBookmarkLists();
@@ -224,6 +232,7 @@ export function AllLinks() {
           categories={categoryList}
           totalCount={categories.data?.totalCount}
           uncategorizedCount={categories.data?.uncategorizedCount}
+          favoriteCount={categories.data?.favoriteCount}
           value={chip}
           onChange={(next) => {
             setChosen(next);
@@ -312,9 +321,11 @@ export function AllLinks() {
           emptyMessage={
             chip.kind === "all"
               ? undefined
-              : chip.kind === "uncategorized"
-                ? "미분류 링크가 없어요."
-                : "이 카테고리에 링크가 없어요."
+              : chip.kind === "favorite"
+                ? "즐겨찾기한 링크가 없어요. 목록의 ★을 눌러 추가해요."
+                : chip.kind === "uncategorized"
+                  ? "미분류 링크가 없어요."
+                  : "이 카테고리에 링크가 없어요."
           }
           selection={{ selected, onToggle: toggle, always: selecting }}
         />
@@ -333,6 +344,7 @@ export function AllLinks() {
 }
 
 function chipFilter(chip: CategoryChip): BookmarkFilter {
+  if (chip.kind === "favorite") return { favorite: true };
   if (chip.kind === "uncategorized") return { uncategorized: true };
   if (chip.kind === "category") return { categoryId: chip.id };
   return {};

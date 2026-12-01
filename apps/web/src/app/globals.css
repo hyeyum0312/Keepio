@@ -25,6 +25,8 @@
   --field-muted: #f2f3f6;
   /* 저장 칸 밑줄(홈 v3 시안 초록, 2026-12-01) */
   --save-line: #3f7a2e;
+  /* FEAT-015 즐겨찾기 ★(흰 바탕 3:1 이상) */
+  --favorite: #b07a00;
   --muted-foreground: #5e606c;
   --border: #dcdde3;
   --input: #8a8d99;
@@ -93,6 +95,7 @@
   --muted: #20232f;
   --field-muted: #20232f;
   --save-line: #b4e1a5;
+  --favorite: #f5c04a;
   --muted-foreground: #9da1b0;
   --border: #303440;
   --input: #6e7383;
@@ -132,6 +135,7 @@
     --muted: #20232f;
     --field-muted: #20232f;
     --save-line: #b4e1a5;
+    --favorite: #f5c04a;
     --muted-foreground: #9da1b0;
     --border: #303440;
     --input: #6e7383;
@@ -171,6 +175,7 @@
   --color-muted: var(--muted);
   --color-field-muted: var(--field-muted);
   --color-save-line: var(--save-line);
+  --color-favorite: var(--favorite);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);

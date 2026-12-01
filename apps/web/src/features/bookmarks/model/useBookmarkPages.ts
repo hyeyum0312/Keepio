@@ -15,11 +15,13 @@ export class ServerMessageError extends Error {}
 // 썸네일을 가져오는 중인 항목이 보이면 3초마다 다시 받는다. 모두 끝나면 멈춘다(FEAT-010 AC-04)
 const THUMBNAIL_POLL_MS = 3000;
 
-// FEAT-008 AC-11 목록 필터(내 링크 칩 줄). 판정은 서버가 한다. 둘 다 없으면 전체
-export type BookmarkFilter =
-  | { categoryId: string; uncategorized?: never }
-  | { uncategorized: true; categoryId?: never }
-  | Record<string, never>;
+// FEAT-008 AC-11 목록 필터(내 링크 칩 줄). 판정은 서버가 한다. 없으면 전체.
+// categoryId와 uncategorized는 함께 주지 않는다. FEAT-015 favorite: 즐겨찾기만
+export type BookmarkFilter = {
+  categoryId?: string;
+  uncategorized?: true;
+  favorite?: true;
+};
 
 // FEAT-002 AC-10·12. 커서 페이지 목록. 키는 생성 키(status·필터 포함), stale 기본값.
 // 폴링은 썸네일 pending이 있을 때만(FEAT-010).
