@@ -265,7 +265,7 @@ describe("FEAT-011 여러 개 선택", () => {
   it("AC-06: 링크가 0개면 모두 선택 체크박스와 모바일 선택 버튼을 그리지 않는다", async () => {
     setup([]);
     expect(
-      await screen.findByText("저장한 링크가 없어요."),
+      await screen.findByText("아직 저장한 링크가 없어요"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("checkbox", { name: "이 화면의 링크 모두 선택" }),
@@ -321,6 +321,14 @@ describe("FEAT-011 여러 개 선택", () => {
     }
     const [pcBar] = screen.getAllByRole("toolbar");
     await userEvent.click(within(pcBar).getByRole("button", { name: "삭제" }));
+    expect(
+      screen.getByRole("dialog", { name: "3개 링크를 삭제할까요?" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "3개 링크를 삭제할까요?" }),
+      ).getByRole("button", { name: "삭제" }),
+    );
 
     expect(
       await screen.findByText(

@@ -37,7 +37,7 @@
 - [x] AC-18 저장하면서 카테고리(2026-12-01 사용자 결정): 홈·내 링크 저장 카드와 모바일 [링크 추가] 시트의 "추가 정보"에 **제목 → 카테고리 → 태그**. 카테고리는 고르기 부품(AC-13)의 채운 칸 모양이고, 골라 둔 것이 있으면 목록 맨 위에 "선택 안 함(미분류)". 안 고르면 미분류. `POST /api/bookmarks { categoryId? }`(uuid, 남의·없는 카테고리는 404, 형식 오류 400). 이미 저장된 링크(200)는 제목·태그처럼 카테고리도 바꾸지 않는다(FEAT-010 AC-03). 저장하면 칸을 비우고 추가 정보를 접는다. 모바일은 [저장]이 폼 맨 아래. 시안: 캔버스 "링크 저장 — 추가 정보에 카테고리". 앱 공유 시트도 같은 구성으로 간다(앱 단계).
   - 이름 바꾸기: 줄 안에서 입력칸(밑줄)으로 바뀐다. Enter·[저장] 저장, Esc·[취소] 취소, 1~20자. 이름만 바뀌고 링크 연결은 그대로이며 정렬 자리는 옮겨간다(AC-14).
   - **이미 있는 이름이면 409를 오류로만 보여 주지 않고 합치기를 권한다**: "○○으로 합칠까요? '△△'의 링크 N개가 '○○'으로 옮겨지고 '△△'은 사라져요. 태그는 그대로예요."([취소] / [합치기], AC-05의 merge를 호출)
-  - 삭제 확인에는 **링크가 지워지지 않고 미분류가 된다**는 것과 링크 수를 적는다(AC-04). 링크가 0개면 확인 없이 삭제한다.
+  - 삭제 확인 모달에는 **링크가 지워지지 않고 미분류가 된다**는 것과 링크 수를 적는다(AC-04). 링크가 0개여도 확인한다.
   - 화면 정책은 `docs/screens/CAT-01-category-manage.md`가 기준이다. 시안: 캔버스 "CAT-01 카테고리 칩 줄·관리 모달".
 - [x] AC-12 상한: 사용자당 카테고리 100개·태그 500개를 넘으면 422.
 - [x] AC-13 고르기 부품: 검색 + 고르기 + 만들기를 한 부품으로(2026-11-22 개정, 이전에는 드롭다운 `select` + 맨 아래 "새 카테고리"). 홈·내 링크가 같은 부품을 쓴다.
@@ -124,7 +124,7 @@
 - 범위: AC-04(삭제), AC-11(`categoryId`·`uncategorized` 필터), 화면 CAT-01 칩 줄과 관리 모달의 고정·삭제, LINK-01 목록 제목. 홈에서 만든 카테고리가 골라진 채로 남게(AC-13 후속, 별도 커밋).
 - 변경 파일: API `categories/*`(DELETE, 목록의 `totalCount`·`uncategorizedCount`), `bookmarks/*`(목록 필터, `dto/list-bookmarks.dto.ts`), 마이그레이션 `20261127010000_add_bookmarks_category_id_index`(삭제 시 FK SET NULL이 표 전체를 훑지 않게). web `features/categories/ui/CategoryChips.tsx`·`CategoryManage.tsx`, `model/useCategories.ts`(`useCreateCategory`·`useDeleteCategory`), `features/bookmarks/ui/AllLinks.tsx`·`BookmarkList.tsx`, `model/useBookmarkPages.ts`(필터, 무효화에 카테고리 목록 포함).
 - 링크 수(전체·미분류·카테고리별)는 서버 값만 쓴다. 저장·삭제·복구 뒤 카테고리 목록도 다시 받는다.
-- 테스트: `apps/api/src/categories/categories.int.test.ts`(AC-04 2건, AC-11 3건, 칩 줄 수 1건), `apps/web/src/features/bookmarks/ui/AllLinksCategories.test.tsx`(칩 순서·수, 카테고리·미분류 거르기, + 카테고리, 20자 오류, 선택 해제, 관리 모달 삭제 확인·취소·Esc·0개 즉시 삭제·실패 문구).
+- 테스트: `apps/api/src/categories/categories.int.test.ts`(AC-04 2건, AC-11 3건, 칩 줄 수 1건), `apps/web/src/features/bookmarks/ui/AllLinksCategories.test.tsx`(칩 순서·수, 카테고리·미분류 거르기, + 카테고리, 20자 오류, 선택 해제, 관리 모달 삭제 확인·취소·Esc·0개 확인 후 삭제·실패 문구).
 - 실행 명령 및 실제 결과(리눅스 VM): API 통합 131 PASS, API 단위 177 PASS, web 125 PASS, `tsc --noEmit`·eslint·prettier PASS. 브라우저 확인은 미실행.
 - 남은 범위: 관리 모달의 이름 바꾸기·합치기(AC-05·17), 별칭, `tag` 필터, 선택 막대 "카테고리 변경".
 

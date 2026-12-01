@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { CatIcon } from "./CatIcons";
 
 export type ManagedCategory = {
@@ -12,7 +13,7 @@ export type ManagedCategory = {
 
 // CAT-01 관리 모달(FEAT-008 AC-17 중 고정·삭제). 칩 줄 [관리]로 연다.
 // 줄: 핀 · 이름 · 링크 수 · 삭제. 고정한 것이 "고정" 머리글 아래 먼저, 그 아래 "전체"(순서는 서버 값 그대로, AC-14).
-// 삭제: 링크가 있으면 확인("링크 N개는 지워지지 않고 미분류가 돼요"), 0개면 바로 지운다(AC-04).
+// 삭제: 링크 수와 관계없이 확인. 링크가 있으면 지워지지 않고 미분류가 된다.
 // 닫기: 바깥 누름·Esc·[닫기]. 저장 중에는 닫지 않는다. 열리면 첫 줄로 포커스, 닫으면 부른 쪽이 [관리]로 돌려놓는다.
 // 이름 바꾸기·합치기는 다음 범위
 export function CategoryManage({
@@ -48,7 +49,7 @@ export function CategoryManage({
     if (!busy) onClose();
   }
 
-  // 확인을 닫으면 모달 안(첫 줄)으로 포커스를 돌린다(바깥으로 빠지지 않게)
+  // 확인을 닫으면 관리 모달 안으로 포커스를 돌린다
   function cancelConfirm() {
     setConfirming(null);
     requestAnimationFrame(() => (firstRow.current ?? dialog.current)?.focus());
@@ -76,14 +77,13 @@ export function CategoryManage({
   }
 
   function askDelete(c: ManagedCategory) {
-    if (c.bookmarkCount === 0) void run(c.id, () => onDelete(c.id));
-    else setConfirming(c);
+    setConfirming(c);
   }
 
   async function confirmDelete() {
     if (!confirming) return;
     const target = confirming;
-    if (await run(target.id, () => onDelete(target.id))) cancelConfirm();
+    await run(target.id, () => onDelete(target.id));
   }
 
   function row(c: ManagedCategory, index: number) {
@@ -161,39 +161,7 @@ export function CategoryManage({
           </button>
         </div>
 
-        {confirming ? (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm">
-              &apos;{confirming.name}&apos;을(를) 삭제할까요? 링크{" "}
-              {confirming.bookmarkCount}개는 지워지지 않고{" "}
-              <strong>미분류</strong>가 돼요. 카테고리만 사라져요.
-            </p>
-            {error?.id === confirming.id && (
-              <p role="alert" className="text-xs text-destructive">
-                {error.message}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                autoFocus
-                disabled={busy}
-                onClick={cancelConfirm}
-                className="min-h-11 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void confirmDelete()}
-                className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:opacity-50"
-              >
-                {busy ? "삭제 중…" : "삭제"}
-              </button>
-            </div>
-          </div>
-        ) : (
+        {confirming ? null : (
           <div className="-mx-1 overflow-y-auto px-1">
             {pinned.length > 0 && (
               <>
@@ -214,6 +182,18 @@ export function CategoryManage({
           {categories.length}개 · 고정 {pinned.length}
         </p>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title="카테고리를 삭제할까요?"
+          description={
+            confirming.bookmarkCount > 0
+              ? `‘${confirming.name}’ 카테고리만 삭제해요. 링크 ${confirming.bookmarkCount}개는 지워지지 않고 미분류가 돼요.`
+              : `‘${confirming.name}’ 카테고리를 삭제해요.`
+          }
+          onCancel={cancelConfirm}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }

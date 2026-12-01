@@ -233,6 +233,10 @@ describe("북마크 화면 (FEAT-002)", () => {
       screen.getByRole("button", { name: "더보기: https://example.com/2" }),
     );
     await userEvent.click(screen.getByRole("menuitem", { name: "삭제" }));
+    expect(
+      screen.getByRole("dialog", { name: "링크를 삭제할까요?" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "삭제" }));
     await vi.waitFor(() => expect(links()).toEqual(["https://example.com/1"]));
 
     await userEvent.click(screen.getByRole("button", { name: "휴지통" }));

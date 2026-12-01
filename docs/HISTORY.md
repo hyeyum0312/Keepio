@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat(web): 내 링크 빈 상태와 삭제 확인 모달
+
+- Feature: FEAT-002 AC-10·11, FEAT-008 AC-04, 화면 LINK-01·CAT-01
+- 목적: 저장한 링크가 없는 화면에서 첫 저장을 안내하고, 링크·카테고리 삭제 실수를 줄인다(사용자 요청).
+- 변경: 전체 목록이 비면 안내·[첫 링크 저장하기]를 보여 주고 보기 전환을 숨긴다. 링크 단건·여러 개와 카테고리(링크 0개 포함) 삭제 전에 확인 모달을 띄운다. 링크는 휴지통으로, 카테고리 삭제 시 링크는 미분류로 남는다고 안내한다. 관련 화면·Feature 문서와 웹 테스트를 갱신했다.
+- 영향: 웹 화면의 빈 상태와 삭제 흐름만. API·DB·서버 자산 비용 영향 없음.
+- 검증: `npm run test:related -w @keepio/web -- src/features/bookmarks/ui/AllLinks.tsx src/features/bookmarks/ui/BookmarkList.tsx src/features/categories/ui/CategoryManage.tsx` PASS(9파일, 83건), `npm run verify` PASS(8/8, Mac, Node 24.22.2). 브라우저 수동 확인 미실행.
+- 주의/롤백: 브라우저에서 확인 모달의 포커스·배치를 직접 확인해야 한다. 이 커밋 revert로 되돌릴 수 있다.
+
 ## 2026-12-01 | feat: 즐겨찾기(★)·홈 미리보기, ⋯ 메뉴 공유 (FEAT-015)
 
 - Feature: FEAT-015, 화면 LINK-01·HOME-02

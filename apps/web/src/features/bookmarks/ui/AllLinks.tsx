@@ -11,6 +11,7 @@ import {
   useSetCategoryPinned,
 } from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import {
   type BookmarkFilter,
   useBookmarkPages,
@@ -69,6 +70,7 @@ export function AllLinks() {
   const [picked, setPicked] = useState<string[]>([]);
   const [mobileMode, setMobileMode] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
   // 펼친 저장 카드(null이면 접힘). url: ⌘V로 연 주소, n: 다시 열 때 칸을 새로 시작하는 키
@@ -98,6 +100,7 @@ export function AllLinks() {
   }
 
   const ids = pages.data?.pages.flatMap((p) => p.items.map((b) => b.id)) ?? [];
+  const isAllEmpty = chip.kind === "all" && pages.isSuccess && ids.length === 0;
   // 다시 불러온 목록에 없는 링크(삭제됨 등)는 선택에서 빠진다(AC-10)
   const selected = picked.filter((id) => ids.includes(id));
   const selecting = mobileMode || selected.length > 0;
@@ -285,25 +288,27 @@ export function AllLinks() {
                 {selecting ? "완료" : "선택"}
               </button>
             )}
-            <div
-              role="group"
-              aria-label="보기 방식"
-              className="flex rounded-xl border border-border-subtle bg-surface p-1"
-            >
-              {VIEWS.map((v) => (
-                <button
-                  key={v.view}
-                  type="button"
-                  aria-pressed={view === v.view}
-                  aria-label={v.label}
-                  title={v.label}
-                  onClick={() => setView(v.view)}
-                  className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:focus-ring aria-pressed:bg-muted aria-pressed:text-foreground"
-                >
-                  <LinkIcon name={v.icon} size={20} />
-                </button>
-              ))}
-            </div>
+            {!isAllEmpty && (
+              <div
+                role="group"
+                aria-label="보기 방식"
+                className="flex rounded-xl border border-border-subtle bg-surface p-1"
+              >
+                {VIEWS.map((v) => (
+                  <button
+                    key={v.view}
+                    type="button"
+                    aria-pressed={view === v.view}
+                    aria-label={v.label}
+                    title={v.label}
+                    onClick={() => setView(v.view)}
+                    className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:focus-ring aria-pressed:bg-muted aria-pressed:text-foreground"
+                  >
+                    <LinkIcon name={v.icon} size={20} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         <p
@@ -327,6 +332,33 @@ export function AllLinks() {
                   ? "미분류 링크가 없어요."
                   : "이 카테고리에 링크가 없어요."
           }
+          emptyContent={
+            isAllEmpty ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface px-6 py-16 text-center">
+                <div
+                  className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  <LinkIcon name="link" size={28} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-base font-bold">
+                    아직 저장한 링크가 없어요
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    나중에 다시 보고 싶은 페이지 주소를 저장해 보세요.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAdding({ n: Date.now() })}
+                  className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+                >
+                  첫 링크 저장하기
+                </button>
+              </div>
+            ) : undefined
+          }
           selection={{ selected, onToggle: toggle, always: selecting }}
         />
         {selecting && (
@@ -334,8 +366,16 @@ export function AllLinks() {
             count={selected.length}
             showPc={selected.length > 0}
             deleting={deleting}
-            onDelete={() => void deleteSelected()}
+            onDelete={() => setConfirmDelete(true)}
             onClear={clear}
+          />
+        )}
+        {confirmDelete && (
+          <ConfirmDialog
+            title={`${selected.length}개 링크를 삭제할까요?`}
+            description="선택한 링크를 휴지통으로 옮겨요. 휴지통에서 복구할 수 있어요."
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={deleteSelected}
           />
         )}
       </section>

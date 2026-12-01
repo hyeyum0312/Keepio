@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import {
   type BookmarkStatus,
   ServerMessageError,
@@ -49,6 +50,7 @@ export function BookmarkList({
   selection,
   filter = {},
   emptyMessage,
+  emptyContent,
   editId: editIdProp,
   onEditChange,
 }: {
@@ -59,6 +61,7 @@ export function BookmarkList({
   filter?: BookmarkFilter;
   // 거른 목록이 비었을 때의 문구(없으면 기본 문구)
   emptyMessage?: string;
+  emptyContent?: React.ReactNode;
   // 수정 모달로 연 링크(부모가 주소와 맞춘다). 없으면 이 목록이 스스로 갖는다
   editId?: string | null;
   onEditChange?: (id: string | null) => void;
@@ -69,6 +72,9 @@ export function BookmarkList({
   const invalidate = useInvalidateBookmarkLists();
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<BookmarkResponse | null>(
+    null,
+  );
   const [ownEditId, setOwnEditId] = useState<string | null>(null);
   // 공유로 주소를 복사했을 때 잠깐 띄우는 알림(PC)
   const [notice, setNotice] = useState<string | null>(null);
@@ -146,7 +152,7 @@ export function BookmarkList({
           disabled={pendingId === b.id}
           onEdit={() => setEditId(b.id)}
           onShare={() => void share(b)}
-          onDelete={() => act(b.id)}
+          onDelete={() => setDeleteTarget(b)}
         />
       </div>
     ) : (
@@ -198,7 +204,7 @@ export function BookmarkList({
     <div className="flex flex-col gap-3">
       <FormError message={actionError} id={ERROR_ID} />
       {items.length === 0 ? (
-        <Notice>{emptyMessage ?? EMPTY[status]}</Notice>
+        (emptyContent ?? <Notice>{emptyMessage ?? EMPTY[status]}</Notice>)
       ) : view === "list" ? (
         <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface">
           {items.map((b) => (
@@ -244,6 +250,14 @@ export function BookmarkList({
           key={editing.id}
           bookmark={editing}
           onClose={(saved) => void finishEdit(editing.id, saved)}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="링크를 삭제할까요?"
+          description={`‘${deleteTarget.displayTitle}’ 링크를 휴지통으로 옮겨요. 휴지통에서 복구할 수 있어요.`}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => act(deleteTarget.id)}
         />
       )}
       {/* 알림 자리는 늘 두어 스크린 리더가 바뀐 글을 읽게 한다 */}

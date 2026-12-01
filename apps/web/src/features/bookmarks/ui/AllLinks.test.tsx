@@ -21,7 +21,7 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function setup() {
+function setup(items = [item(2), item(1)]) {
   const bodies: unknown[] = [];
   vi.stubGlobal(
     "fetch",
@@ -29,8 +29,7 @@ function setup() {
       const method = init.method ?? "GET";
       if (method === "GET" && String(input).includes("/api/categories"))
         return json(200, { items: [], totalCount: 2, uncategorizedCount: 2 });
-      if (method === "GET")
-        return json(200, { items: [item(2), item(1)], nextCursor: null });
+      if (method === "GET") return json(200, { items, nextCursor: null });
       bodies.push(JSON.parse(String(init.body)));
       return json(201, item(3));
     }),
@@ -66,6 +65,24 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
       screen.getByRole("button", { name: "링크 저장 닫기" }),
     );
     expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+  });
+
+  it("전체 목록이 비면 첫 저장 안내를 보여 주고 버튼으로 저장 카드를 연다", async () => {
+    setup([]);
+    expect(
+      await screen.findByText("아직 저장한 링크가 없어요"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "보기 방식" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "이 화면의 링크 모두 선택" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "첫 링크 저장하기" }),
+    );
+    expect(screen.getByLabelText("링크 주소")).toHaveFocus();
   });
 
   it("화면에 링크를 붙여 넣으면(입력칸 밖) 그 주소가 채워진 저장 카드가 열린다. 링크가 아니면 열지 않는다", async () => {
