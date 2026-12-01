@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat: 링크 저장하면서 카테고리 고르기 (FEAT-008 AC-18)
+
+- Feature: FEAT-008 AC-18(새로), 화면 HOME-02·LINK-01
+- 목적: 어디에 넣을지 아는 링크는 저장할 때 카테고리까지 한 번에 끝내게 한다(사용자 결정). 기본은 접혀 있어 붙여 넣고 저장하는 흐름은 그대로.
+- 변경: API — `POST /api/bookmarks`에 `categoryId`(선택, uuid). 남의·없는 카테고리는 저장 전에 404, 새 행에만 넣는다(이미 저장된 링크는 바꾸지 않음). OpenAPI 클라이언트 재생성. web — 저장 카드·모바일 시트의 "추가 정보"에 카테고리 칸(제목 → 카테고리 → 태그), `CategoryPicker`에 채운 칸 모양(`variant="filled"`)과 "선택 안 함(미분류)"(`onClear`), 저장하면 비우고 접기, 모바일 [저장]을 폼 맨 아래로. 시안 "링크 저장 — 추가 정보에 카테고리". 문서 FEAT-008·HOME-02·LINK-01.
+- 영향: 저장 요청에 선택 필드 하나 추가(기존 호출 그대로). 저장 카드를 열면 카테고리 목록을 한 번 받는다(추가 정보를 펼칠 때만).
+- 검증: apps/api 통합 `src/bookmarks` PASS(60, 새 1건) · `tsc --noEmit` PASS. apps/web `vitest run` PASS(23 파일, 129건, 새 1건) · `tsc --noEmit` · eslint(features) PASS. prettier PASS. 리눅스 VM 사본(embedded-postgres). 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(DB 변경 없음).
+
 ## 2026-12-01 | feat(web): 링크 저장 폼 토스 크기 — 56px 칸·버튼, 추가 정보 칸도 같게
 
 - Feature: N/A(UI, #80 후속)

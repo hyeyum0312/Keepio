@@ -4,7 +4,13 @@ import {
   useBookmarksControllerRestore,
   useBookmarksControllerSave,
 } from "@keepio/api-client";
-import { useState } from "react";
+import { useId, useState } from "react";
+import {
+  CategoryPicker,
+  useCategories,
+  useCreateCategory,
+  useSetCategoryPinned,
+} from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
 import {
   fieldValue,
@@ -38,6 +44,8 @@ export function SaveBookmarkForm({
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
+  // FEAT-008 AC-18: 저장하면서 넣을 카테고리(large 폼만). 없으면 미분류
+  const [categoryId, setCategoryId] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +63,7 @@ export function SaveBookmarkForm({
             url: fieldValue(data, "url"),
             ...(title ? { title } : {}),
             ...(allTags.length > 0 ? { tags: allTags } : {}),
+            ...(large && categoryId ? { categoryId } : {}),
           },
         }),
       (res) => res.status === 201 || res.status === 200,
@@ -62,6 +71,9 @@ export function SaveBookmarkForm({
     if (r.ok) {
       form.reset();
       setTags([]);
+      setCategoryId(null);
+      // 저장 카드는 다시 접어 다음 링크를 바로 붙여 넣게 한다
+      if (large) setExtraOpen(false);
       await invalidate();
       onSaved?.();
       return;
@@ -93,7 +105,8 @@ export function SaveBookmarkForm({
       <div
         className={
           large
-            ? "flex flex-col gap-2.5 md:max-w-[880px] md:flex-row md:items-center md:gap-2"
+            ? // 모바일은 줄을 풀어(contents) [저장]을 폼 맨 아래로 보낸다(추가 정보를 펼친 채 저장하기 쉽게, 2026-12-01)
+              "contents md:flex md:max-w-[880px] md:flex-row md:items-center md:gap-2"
             : "flex items-center gap-2"
         }
       >
@@ -134,7 +147,7 @@ export function SaveBookmarkForm({
           pending={save.isPending}
           className={
             large
-              ? "h-14! rounded-2xl! text-[17px]! font-bold! md:w-auto! md:shrink-0 md:px-8"
+              ? "h-14! rounded-2xl! text-[17px]! font-bold! max-md:order-last md:w-auto! md:shrink-0 md:px-8"
               : "w-auto! shrink-0 px-5 md:px-7 md:text-sm"
           }
         >
@@ -188,6 +201,9 @@ export function SaveBookmarkForm({
             helpText="비워 두면 링크의 제목을 써요"
           />
         )}
+        {large && (
+          <SaveCategoryField value={categoryId} onChange={setCategoryId} />
+        )}
         <TagInput
           value={tags}
           onChange={setTags}
@@ -208,5 +224,36 @@ export function SaveBookmarkForm({
         </button>
       )}
     </form>
+  );
+}
+
+// FEAT-008 AC-18. 저장 폼의 카테고리 칸(토스 느낌 채운 칸). 카테고리 목록은 이 칸이 있을 때만 받는다
+function SaveCategoryField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (categoryId: string | null) => void;
+}) {
+  const categories = useCategories();
+  const createCategory = useCreateCategory();
+  const setPinned = useSetCategoryPinned();
+  const labelId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="text-sm font-medium text-muted-foreground">
+        카테고리 <span className="font-normal">(선택)</span>
+      </span>
+      <CategoryPicker
+        variant="filled"
+        labelledBy={labelId}
+        value={value}
+        categories={categories.data?.items ?? []}
+        onSelect={onChange}
+        onClear={() => onChange(null)}
+        onCreate={createCategory}
+        onPin={(id, pinned) => void setPinned(id, pinned)}
+      />
+    </div>
   );
 }
