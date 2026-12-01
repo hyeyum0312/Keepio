@@ -3,7 +3,6 @@
 import type { BookmarkThumbnailResponse } from "@keepio/api-client";
 import Image from "next/image";
 import { useState } from "react";
-import { fallbackArtFor } from "@/shared/lib/fallback-art";
 import { thumbnailSources } from "@/shared/lib/thumbnail-sources";
 import { FaviconTile } from "@/shared/ui/FaviconTile";
 
@@ -24,11 +23,11 @@ export type ThumbSelect = {
   always: boolean;
 };
 
-// FEAT-010 AC-04·05·11·15. ready는 이미지, pending은 회색 상자, failed는 아트워크(+ 파비콘).
-// 보관 파일을 못 불러오면 링크 페이지의 원본 이미지를, 그것도 안 되면 링크 ID로 정한 아트워크를 보여 준다.
+// FEAT-010 AC-04·05·11·15. ready는 이미지, pending은 회색 상자(깜빡임), failed는 회색 상자 + 파비콘.
+// 보관 파일을 못 불러오면 링크 페이지의 원본 이미지를, 그것도 안 되면 회색 면(bg-muted)에 파비콘만 올린다.
+// 대체 그림(그라데이션 아트)은 여러 장이 나란히 나오면 진짜 썸네일보다 눈에 띄어 뺐다(2026-12-01).
 // FEAT-011 AC-05·06: 이미지 바꾸기는 ⋯ 메뉴로 옮겼고, 썸네일을 누르면 링크를 고른다(왼쪽 위 체크박스)
 export function BookmarkThumb({
-  bookmarkId,
   pageUrl,
   faviconUrl,
   thumbnail,
@@ -36,7 +35,6 @@ export function BookmarkThumb({
   uploading = false,
   select,
 }: {
-  bookmarkId: string;
   // 파비콘 대체(사이트 주소/favicon.ico)를 만들 링크 주소
   pageUrl: string;
   faviconUrl?: string | null;
@@ -86,20 +84,11 @@ export function BookmarkThumb({
     content = <span className="sr-only">썸네일 가져오는 중</span>;
   } else {
     content = (
-      <>
-        <Image
-          src={fallbackArtFor(bookmarkId)}
-          alt=""
-          fill
-          sizes={sizes}
-          className="object-cover"
-        />
-        <FaviconTile
-          faviconUrl={faviconUrl}
-          pageUrl={pageUrl}
-          size={variant === "row" ? "sm" : "md"}
-        />
-      </>
+      <FaviconTile
+        faviconUrl={faviconUrl}
+        pageUrl={pageUrl}
+        size={variant === "row" ? "sm" : "md"}
+      />
     );
   }
   const boxClass = `${BOX} relative ${pending ? "motion-safe:animate-pulse" : ""}`;

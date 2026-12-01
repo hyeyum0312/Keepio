@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { fallbackArtFor } from "@/shared/lib/fallback-art";
 import { FaviconTile } from "@/shared/ui/FaviconTile";
 import {
   CategoryPicker,
@@ -16,13 +15,13 @@ export type TriageLink = {
   url: string;
   title?: string | null;
   displayTitle?: string;
-  // 이미지로 바로 쓸 수 있는 주소(서명 포함). 없으면 아트워크로 대신한다
+  // 이미지로 바로 쓸 수 있는 주소(서명 포함). 없으면 회색 면 + 파비콘
   thumbnailUrl?: string | null;
   // 보관 파일을 못 쓸 때 불러 볼 링크 페이지의 원본 이미지(FEAT-010 AC-11)
   thumbnailFallbackUrl?: string | null;
   // 주소 대신 보여 줄 보조 문구(예시 카드의 안내)
   meta?: string;
-  // FEAT-010 AC-15. 썸네일이 없을 때 아트워크 위에 올릴 사이트 아이콘
+  // FEAT-010 AC-15. 썸네일이 없을 때 회색 면 가운데에 올릴 사이트 아이콘
   faviconUrl?: string | null;
   // FEAT-008. 이미 정한 카테고리(null이면 미분류). 고르기에 이 값이 골라진 채로 보인다(D-19)
   categoryId?: string | null;
@@ -43,7 +42,7 @@ function origin(url: string) {
 
 // 최근 추가한 링크 한 줄(2026-11-21 시안, 옛 "정리할 링크"): 썸네일 · 제목·주소 · [카테고리 선택] [저장] [건너뛰기].
 // 카테고리가 하나도 없으면 [+ 카테고리 만들기] [저장] [건너뛰기]. 이미 카테고리를 정한 링크는 그 카테고리가 골라진 채로 보인다(D-19).
-// 썸네일이 없거나 불러오지 못하면 링크 ID로 정한 아트워크를 보여 준다(같은 링크는 늘 같은 그림).
+// 썸네일이 없거나 불러오지 못하면 회색 면에 파비콘만 올린다(2026-12-01, 대체 그림 제거).
 // FEAT-008 AC-13: 카테고리가 하나라도 있으면 고르기 부품(검색 + 목록 + 맨 아래 만들기)을 쓴다.
 // 카테고리가 0개면 고를 것이 없으므로 줄에서 바로 [카테고리 만들기] → 입력칸으로 만든다(Enter·[저장]).
 // onCreate가 없으면(카테고리 서버 전) 만들기·저장은 "준비 중"으로 둔다
@@ -112,7 +111,6 @@ export function TriageRow({
   const source = [link.thumbnailUrl, link.thumbnailFallbackUrl].find(
     (s): s is string => !!s && !broken.includes(s),
   );
-  const thumb = source ?? fallbackArtFor(link.id);
   const title = link.displayTitle ?? link.title ?? origin(link.url);
 
   return (
@@ -122,20 +120,19 @@ export function TriageRow({
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted">
-          <Image
-            key={thumb}
-            src={thumb}
-            alt=""
-            fill
-            sizes="112px"
-            unoptimized
-            referrerPolicy="no-referrer"
-            onError={() => {
-              if (source) setBroken((b) => [...b, source]);
-            }}
-            className="object-cover"
-          />
-          {!source && (
+          {source ? (
+            <Image
+              key={source}
+              src={source}
+              alt=""
+              fill
+              sizes="112px"
+              unoptimized
+              referrerPolicy="no-referrer"
+              onError={() => setBroken((b) => [...b, source])}
+              className="object-cover"
+            />
+          ) : (
             <FaviconTile
               faviconUrl={link.faviconUrl}
               pageUrl={link.url}

@@ -1,4 +1,4 @@
-import { pickBySeed } from "@/shared/lib/fallback-art";
+import { pickBySeed } from "@/shared/lib/pick-by-seed";
 
 // 버킷 썸네일 프리셋(07-BRAND 7장: 추상 아트워크, 캐릭터 없음). 버킷의 cover_preset 값과 1:1.
 // 처음 4장은 임시(시안에서 자른 저해상도). 원본(1000px 이상 WebP)이 오면 같은 이름으로 교체한다.
