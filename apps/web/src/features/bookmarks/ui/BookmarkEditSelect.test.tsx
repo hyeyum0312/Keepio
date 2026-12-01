@@ -51,6 +51,15 @@ function setup(
         typeof init.body === "string" ? JSON.parse(init.body) : undefined;
       const handled = handler(method, path, body);
       if (handled) return handled;
+      if (path === "/api/categories") {
+        return json(200, {
+          items: [
+            { id: "c-1", name: "디자인", bookmarkCount: 0, pinned: false },
+          ],
+          totalCount: items.length,
+          uncategorizedCount: items.length,
+        });
+      }
       return json(200, { items, nextCursor: null });
     }),
   );
@@ -66,34 +75,51 @@ async function openEdit(name: string) {
     await screen.findByRole("button", { name: `더보기: ${name}` }),
   );
   await userEvent.click(screen.getByRole("menuitem", { name: "수정" }));
-  return screen.getByRole("textbox", { name: "링크 제목" });
+  const dialog = await screen.findByRole("dialog", { name: "링크 수정" });
+  return {
+    dialog,
+    title: within(dialog).getByRole("textbox", { name: "제목" }),
+  };
 }
 
-describe("FEAT-011 제목 수정", () => {
-  afterEach(() => vi.unstubAllGlobals());
+describe("LINK-03 수정 모달 (FEAT-011 2026-12-01 후속)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
 
-  it("AC-01: ⋯ 메뉴 수정 → 줄 안 입력칸, Enter로 PATCH하고 목록을 다시 받는다. 끝나면 ⋯ 버튼으로 포커스", async () => {
+  it("⋯ 수정 → 모달(제목 칸에 포커스), 제목을 바꾸고 [저장]하면 바뀐 항목만 PATCH하고 닫는다. 주소 ?edit=도 따라간다", async () => {
     let sent: unknown;
     const { calls } = setup([item(1)], (method, _path, body) => {
       if (method !== "PATCH") return null;
       sent = body;
       return json(200, item(1, { title: "새 제목", displayTitle: "새 제목" }));
     });
-    const input = await openEdit("레퍼런스 1");
-    expect(input).toHaveValue("레퍼런스 1");
-    expect(screen.queryByText("#모션")).not.toBeInTheDocument();
+    const { dialog, title } = await openEdit("레퍼런스 1");
+    expect(title).toHaveValue("레퍼런스 1");
+    expect(title).toHaveFocus();
+    expect(window.location.search).toBe("?edit=id-1");
+    // 모달에는 삭제가 없다(⋯ 메뉴에만)
+    expect(
+      within(dialog).queryByRole("button", { name: "삭제" }),
+    ).not.toBeInTheDocument();
 
-    await userEvent.clear(input);
-    await userEvent.type(input, "새 제목{Enter}");
+    await userEvent.clear(title);
+    await userEvent.type(title, "새 제목");
+    expect(within(dialog).getByText("4/100")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
 
     await waitFor(() => expect(calls).toContain("PATCH /api/bookmarks/id-1"));
     expect(sent).toEqual({ title: "새 제목" });
     await waitFor(() =>
-      expect(
-        screen.queryByRole("textbox", { name: "링크 제목" }),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(calls.filter((c) => c === "GET /api/bookmarks").length).toBe(2);
+    expect(window.location.search).toBe("");
+    await waitFor(() =>
+      expect(
+        calls.filter((c) => c === "GET /api/bookmarks").length,
+      ).toBeGreaterThanOrEqual(2),
+    );
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "더보기: 레퍼런스 1" }),
@@ -101,50 +127,101 @@ describe("FEAT-011 제목 수정", () => {
     );
   });
 
-  it("AC-01·02: Esc·취소는 저장하지 않고, 비우고 저장하면 title: null", async () => {
+  it("바뀐 게 없으면 Esc·[취소]·[저장] 모두 요청 없이 닫고, 비우고 저장하면 title: null", async () => {
     let sent: unknown;
     const { calls } = setup([item(1)], (method, _p, body) => {
       if (method !== "PATCH") return null;
       sent = body;
       return json(200, item(1));
     });
+    await openEdit("레퍼런스 1");
     await userEvent.keyboard("{Escape}");
-    let input = await openEdit("레퍼런스 1");
-    await userEvent.keyboard("{Escape}");
-    expect(input).not.toBeInTheDocument();
-    input = await openEdit("레퍼런스 1");
-    await userEvent.click(
-      within(input.closest("li")!).getByRole("button", { name: "취소" }),
-    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    let { dialog } = await openEdit("레퍼런스 1");
+    await userEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    ({ dialog } = await openEdit("레퍼런스 1"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(calls.some((c) => c.startsWith("PATCH"))).toBe(false);
 
-    input = await openEdit("레퍼런스 1");
-    await userEvent.clear(input);
-    await userEvent.click(
-      within(input.closest("li")!).getByRole("button", { name: "저장" }),
-    );
+    const opened = await openEdit("레퍼런스 1");
+    await userEvent.clear(opened.title);
+    await userEvent.type(opened.title, "{Enter}");
     await waitFor(() => expect(sent).toEqual({ title: null }));
   });
 
-  it("AC-03: 서버가 거부하면 입력칸 아래 문구와 오류 표시, 입력칸은 그대로", async () => {
+  it("바뀐 게 있으면 Esc·[취소]는 버릴지 묻고, [계속 수정]이면 그대로, [버리기]면 저장하지 않고 닫는다", async () => {
+    const { calls } = setup([item(1)]);
+    const { dialog, title } = await openEdit("레퍼런스 1");
+    await userEvent.type(title, "!");
+
+    await userEvent.keyboard("{Escape}");
+    const confirm = screen.getByRole("alertdialog", {
+      name: "변경 내용을 버릴까요?",
+    });
+    expect(
+      within(confirm).getByRole("button", { name: "계속 수정" }),
+    ).toHaveFocus();
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "계속 수정" }),
+    );
+    expect(title).toHaveValue("레퍼런스 1!");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    await userEvent.click(screen.getByRole("button", { name: "버리기" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+  });
+
+  it("서버가 거부하면 모달을 연 채로 서버 문구를 보여 준다. 100자를 넘으면 [저장]을 막는다", async () => {
     setup([item(1)], (method) =>
       method === "PATCH"
-        ? json(400, {
-            code: "VALIDATION_FAILED",
-            message: "제목은 100자까지 입력할 수 있어요.",
+        ? json(422, {
+            code: "BOOKMARK_TAG_LIMIT",
+            message: "링크 하나에 태그는 10개까지 달 수 있어요.",
             requestId: "r",
           })
         : null,
     );
-    const input = await openEdit("레퍼런스 1");
-    await userEvent.type(input, "x{Enter}");
+    const { dialog, title } = await openEdit("레퍼런스 1");
+    await userEvent.type(title, "x{Enter}");
     expect(
-      await screen.findByText("제목은 100자까지 입력할 수 있어요."),
+      await within(dialog).findByText(
+        "링크 하나에 태그는 10개까지 달 수 있어요.",
+      ),
     ).toBeInTheDocument();
-    expect(input).toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.clear(title);
+    await userEvent.click(title);
+    await userEvent.paste("가".repeat(101));
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByText("101/100")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
   });
 
-  it("AC-04: 사이트 이름으로 보이는 링크는 '제목 넣기', 누르면 빈 입력칸", async () => {
+  it("태그를 빼고 더하면 태그 목록만 보낸다(입력 중인 글자도 태그로)", async () => {
+    let sent: unknown;
+    setup([item(1)], (method, _p, body) => {
+      if (method !== "PATCH") return null;
+      sent = body;
+      return json(200, item(1));
+    });
+    const { dialog } = await openEdit("레퍼런스 1");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "태그 모션 삭제" }),
+    );
+    await userEvent.type(
+      within(dialog).getByRole("textbox", { name: "태그" }),
+      "랜딩",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(sent).toEqual({ tags: ["랜딩"] }));
+  });
+
+  it("AC-04: 사이트 이름으로 보이는 링크는 '제목 넣기', 누르면 제목이 빈 모달", async () => {
     setup([
       item(1, {
         title: null,
@@ -156,10 +233,29 @@ describe("FEAT-011 제목 수정", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "제목 넣기: 쿠팡 상품" }),
     );
-    expect(screen.getByRole("textbox", { name: "링크 제목" })).toHaveValue("");
+    const dialog = await screen.findByRole("dialog", { name: "링크 수정" });
+    expect(within(dialog).getByRole("textbox", { name: "제목" })).toHaveValue(
+      "",
+    );
     expect(
       screen.queryByRole("button", { name: "제목 넣기: 레퍼런스 2" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("주소에 ?edit=<id>가 있으면 목록을 받은 뒤 그 링크의 모달을 연다. 없는 id면 열지 않는다", async () => {
+    window.history.replaceState(null, "", "/links?edit=id-2");
+    setup([item(1), item(2)]);
+    const dialog = await screen.findByRole("dialog", { name: "링크 수정" });
+    expect(within(dialog).getByRole("textbox", { name: "제목" })).toHaveValue(
+      "레퍼런스 2",
+    );
+    await userEvent.keyboard("{Escape}");
+
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/links?edit=nope");
+    setup([item(1)]);
+    await screen.findAllByRole("button", { name: "더보기: 레퍼런스 1" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
@@ -270,7 +366,7 @@ describe("FEAT-011 여러 개 선택", () => {
     expect(screen.queryAllByRole("toolbar")).toHaveLength(0);
   });
 
-  it("AC-10: 휴지통에는 체크박스·수정·이미지 바꾸기가 없다", async () => {
+  it("AC-10: 휴지통에는 체크박스·수정(⋯ 메뉴)이 없다", async () => {
     setup(
       [item(1, { deletedAt: "2026-11-21T00:00:00.000Z" })],
       () => null,

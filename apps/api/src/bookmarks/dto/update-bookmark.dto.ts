@@ -1,7 +1,14 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsString, IsUUID, ValidateIf } from "class-validator";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ValidateIf,
+} from "class-validator";
 
-// FEAT-011 AC-01·02(제목)와 FEAT-008 AC-09(카테고리 이동). 보낸 항목만 고친다.
+// FEAT-011 AC-01·02(제목)와 FEAT-008 AC-09(카테고리 이동), LINK-03 모달(태그 바꾸기). 보낸 항목만 고친다.
 // 제목은 null·빈 문자열·공백뿐이면 사용자 제목을 지운다(표시 제목은 페이지 제목 → 사이트 이름).
 // 길이(100자)는 서비스가 공백 정리 뒤에 판단해 도메인 문구로 거부한다(ADR-009)
 export class UpdateBookmarkDto {
@@ -28,4 +35,18 @@ export class UpdateBookmarkDto {
   @ValidateIf((o: UpdateBookmarkDto) => o.categoryId !== null)
   @IsUUID()
   categoryId?: string | null;
+
+  // LINK-03(2026-12-01): 태그 목록 전체를 이 값으로 바꾼다. 빈 배열이면 모두 뗀다. 규칙은 저장 때와 같다(FEAT-010 AC-01·02)
+  @ApiPropertyOptional({
+    type: [String],
+    example: ["모션", "랜딩"],
+    description:
+      "태그 전체를 이 목록으로 바꾼다. 빈 배열이면 모두 뗀다. 보내지 않으면 그대로",
+  })
+  @IsOptional()
+  @IsArray()
+  // 요청 크기 상한(사용자 문구 대상이 아닌 비정상 입력)
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  tags?: string[];
 }

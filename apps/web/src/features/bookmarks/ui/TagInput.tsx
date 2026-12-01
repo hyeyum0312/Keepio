@@ -1,22 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 // FEAT-010 AC-01·02. Enter·쉼표로 칩을 만들고, 빈 입력에서 Backspace로 마지막 칩을 지운다.
-// 개수·길이 판정은 서버가 한다(ADR-009). 여기서는 화면에서 같은 이름(대소문자·공백 차이)만 하나로 보인다
+// 개수·길이 판정은 서버가 한다(ADR-009). 여기서는 화면에서 같은 이름(대소문자·공백 차이)만 하나로 보인다.
+// compact: LINK-03 모달용. 라벨 "태그", 아래 안내 줄 없이 입력칸 안내 글만(2026-12-01 안내 줄이기)
 export function TagInput({
   value,
   onChange,
   draft,
   onDraftChange,
+  compact = false,
 }: {
   value: string[];
   onChange: (tags: string[]) => void;
   // 저장 버튼을 누를 때 입력 중인 글자도 태그로 넣기 위해 부모가 갖는다
   draft: string;
   onDraftChange: (draft: string) => void;
+  compact?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  // 한 화면에 저장 폼과 수정 모달이 함께 있을 수 있어 id를 나눈다
+  const inputId = useId();
+  const helpId = `${inputId}-help`;
 
   function commit(raw: string) {
     const next = addTag(value, raw);
@@ -37,14 +43,22 @@ export function TagInput({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="field-tags" className="text-sm font-semibold">
-        태그 <span className="font-normal text-muted-foreground">(선택)</span>
+      <label
+        htmlFor={inputId}
+        className={
+          compact ? "text-[13px] font-semibold" : "text-sm font-semibold"
+        }
+      >
+        태그
+        {!compact && (
+          <span className="font-normal text-muted-foreground"> (선택)</span>
+        )}
       </label>
       {/* 태그는 상자 없이 칩만 나열한다(07-BRAND §6, 2026-11-22). 입력칸도 칩 모양이고
           늘 맨 앞에 고정하고 추가한 태그가 그 뒤로 붙는다(2026-11-22 사용자 결정) */}
       <div className="flex flex-wrap items-center gap-1.5">
         <input
-          id="field-tags"
+          id={inputId}
           type="text"
           value={draft}
           onChange={(e) => {
@@ -61,8 +75,8 @@ export function TagInput({
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          aria-describedby="field-tags-help"
-          placeholder="+ 태그"
+          aria-describedby={compact ? undefined : helpId}
+          placeholder={compact ? "Enter로 추가" : "+ 태그"}
           className={`h-8 min-w-26 rounded-full border bg-transparent px-3.5 text-sm outline-none placeholder:text-muted-foreground ${
             focused
               ? "border-solid border-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
@@ -88,10 +102,12 @@ export function TagInput({
           ))}
         </ul>
       </div>
-      <p id="field-tags-help" className="text-caption text-muted-foreground">
-        Enter나 쉼표로 칩이 돼요 · 빈 칸에서 Backspace면 마지막 칩 삭제 · 최대
-        10개, 한 개에 30자까지
-      </p>
+      {!compact && (
+        <p id={helpId} className="text-caption text-muted-foreground">
+          Enter나 쉼표로 칩이 돼요 · 빈 칸에서 Backspace면 마지막 칩 삭제 · 최대
+          10개, 한 개에 30자까지
+        </p>
+      )}
     </div>
   );
 }

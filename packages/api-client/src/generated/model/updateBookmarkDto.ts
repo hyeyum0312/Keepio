@@ -17,4 +17,6 @@ export interface UpdateBookmarkDto {
    * @nullable
    */
   categoryId?: string | null;
+  /** 태그 전체를 이 목록으로 바꾼다. 빈 배열이면 모두 뗀다. 보내지 않으면 그대로 */
+  tags?: string[];
 }
