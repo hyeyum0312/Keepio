@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat: 링크 수정 모달 — 썸네일·제목·카테고리·태그 (LINK-03, FEAT-011)
+
+- Feature: FEAT-011(2026-12-01 후속), 화면 LINK-03·LINK-01
+- 목적: ⋯ 메뉴 "수정"이 줄 안 제목 입력칸이라 카테고리·태그·이미지까지 담을 수 없었다. 한 모달에서 네 항목을 고치고 [저장] 때 한 번에 반영한다(시안·문서 #75).
+- 변경: API — `PATCH /api/bookmarks/:id`에 `tags`(태그 전체 바꾸기) 추가, 제목·카테고리·태그를 한 트랜잭션으로(태그 상한 넘으면 전부 되돌림). OpenAPI 클라이언트 재생성(`UpdateBookmarkDto.tags`). web — `LinkEditModal` 추가(이미지 미리보기 후 [저장] 때 업로드·되돌리기, 제목 글자 수·100자 초과 시 저장 막기, 카테고리 고르기 부품, 태그 칩, 바뀐 게 있으면 닫기 확인, 저장 중 닫기 막기, Tab 가두기, PC만 제목 칸 포커스, 모바일 아래 시트), 주소 `?edit=<id>`(replaceState), "제목 넣기"도 모달로. `TitleEditor`(인라인 수정)·⋯ 메뉴 "이미지 바꾸기" 제거. `TagInput`에 compact 모드와 고유 id. 문서 LINK-03·LINK-01·FEAT-011 갱신(태그는 별도 PUT 대신 PATCH에 합침 — 사용자 결정).
+- 영향: 내 링크 수정 흐름. `PATCH` 요청에 선택 필드 추가(기존 호출 그대로). 홈 입구는 아직 없음.
+- 검증: apps/api `vitest run --config vitest.int.config.mts` bookmark-edit 7건 PASS(새 3건), 전체 통합 131건 중 130 PASS — 실패 1건은 VM 테스트 DB에 `_prisma_migrations` 기록이 없어서 나는 health 검사(마이그레이션을 SQL로 직접 적용, 코드와 무관). `tsc --noEmit`·eslint(bookmarks) PASS. apps/web `vitest run` PASS(22 파일, 128건) · `tsc --noEmit` · eslint(bookmarks·categories) PASS. `prettier --check`(바뀐 파일) PASS. 리눅스 VM 사본(Prisma 엔진 다운로드 대신 `PRISMA_SCHEMA_ENGINE_BINARY` 지정 generate, embedded-postgres)에서 실행. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(DB 변경 없음).
+
 ## 2026-12-01 | fix(api): 네이버 링크는 모바일 페이지로 제목·썸네일 읽기 (FEAT-010 AC-20)
 
 - Feature: FEAT-010 AC-20(새로), AC-19

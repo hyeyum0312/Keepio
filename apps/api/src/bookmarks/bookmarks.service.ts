@@ -177,15 +177,24 @@ export class BookmarksService {
   }
 
   // FEAT-011 AC-01~03. 활성 북마크의 제목만. 정규화는 저장할 때와 같다(FEAT-010 AC-01)
-  // FEAT-011 AC-01~03(제목), FEAT-008 AC-09(카테고리 이동). 주어진 항목만 고친다
+  // FEAT-011 AC-01~03(제목), FEAT-008 AC-09(카테고리 이동), LINK-03(태그 바꾸기). 주어진 항목만 고친다.
+  // 세 항목은 한 트랜잭션으로 함께 바뀐다(일부만 저장되지 않는다)
   async update(
     userId: string,
     id: string,
-    input: { title?: string | null; categoryId?: string | null },
+    input: {
+      title?: string | null;
+      categoryId?: string | null;
+      tags?: string[];
+    },
   ): Promise<BookmarkRecord> {
     if (!isUuid(id)) throw notFound();
     // 고칠 항목이 하나도 없으면 거부한다(FEAT-011 AC-03. 보낼 것이 없는 요청은 클라이언트 잘못)
-    if (input.title === undefined && input.categoryId === undefined) {
+    if (
+      input.title === undefined &&
+      input.categoryId === undefined &&
+      input.tags === undefined
+    ) {
       throw new ApiException(
         HttpStatus.BAD_REQUEST,
         "VALIDATION_FAILED",
@@ -214,7 +223,39 @@ export class BookmarksService {
       data.categoryId = input.categoryId;
     }
 
-    const updated = await this.bookmarks.update(userId, id, data);
+    let tags: TagName[] | undefined;
+    if (input.tags !== undefined) {
+      const parsed = uniqueTagNames(input.tags);
+      if (!parsed) {
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          "VALIDATION_FAILED",
+          META_INVALID_MESSAGE,
+        );
+      }
+      if (parsed.length > MAX_TAGS_PER_BOOKMARK) {
+        throw new ApiException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "BOOKMARK_TAG_LIMIT",
+          BOOKMARK_TAG_LIMIT_MESSAGE,
+        );
+      }
+      tags = parsed;
+    }
+
+    let updated: BookmarkRecord | null;
+    try {
+      updated = await this.bookmarks.update(userId, id, data, tags);
+    } catch (error) {
+      if (error instanceof TagLimitExceededError) {
+        throw new ApiException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "TAG_LIMIT",
+          TAG_LIMIT_MESSAGE,
+        );
+      }
+      throw error;
+    }
     if (!updated) throw notFound();
     return updated;
   }

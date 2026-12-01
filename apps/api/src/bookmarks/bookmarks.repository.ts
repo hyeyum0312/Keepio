@@ -305,17 +305,28 @@ export class BookmarksRepository {
   }
 
   // FEAT-011 AC-01·02, FEAT-008 AC-09. 활성이고 본인 것일 때만 바꾼다. 주어진 항목만 고친다. 없으면 null
+  // tags를 주면 그 목록으로 통째로 바꾼다(빈 배열이면 모두 뗀다). 제목·카테고리와 한 트랜잭션.
+  // 활성 행이 아니면(휴지통·남의 것·없음) 아무것도 바꾸지 않고 null. 태그 상한을 넘으면 전부 되돌린다
   async update(
     userId: string,
     id: string,
     data: { title?: string | null; categoryId?: string | null },
+    tags?: TagName[],
   ): Promise<BookmarkRecord | null> {
-    if (Object.keys(data).length === 0) return this.findOwned(userId, id);
-    const { count } = await this.prisma.bookmark.updateMany({
-      where: { id, userId, deletedAt: null },
-      data,
+    const ok = await this.prisma.$transaction(async (tx) => {
+      // 행을 잠가 동시 수정이 태그를 섞지 않게 한다. 바꿀 칸이 없어도 updatedAt을 갱신한다
+      const { count } = await tx.bookmark.updateMany({
+        where: { id, userId, deletedAt: null },
+        data: { ...data, updatedAt: new Date() },
+      });
+      if (count !== 1) return false;
+      if (tags) {
+        await tx.bookmarkTag.deleteMany({ where: { bookmarkId: id } });
+        if (tags.length > 0) await attachTags(tx, userId, id, tags);
+      }
+      return true;
     });
-    return count === 1 ? this.findOwned(userId, id) : null;
+    return ok ? this.findOwned(userId, id) : null;
   }
 
   // 삭제된 것만 되살린다. 같은 URL의 활성 북마크가 있으면 부분 UNIQUE가 거부한다(P2002, AC-06의 최종 권위)

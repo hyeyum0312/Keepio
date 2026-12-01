@@ -143,4 +143,79 @@ describe("PATCH /api/bookmarks/:id (FEAT-011)", () => {
     );
     expect((await patch(owner, "not-a-uuid", { title: "x" })).status).toBe(404);
   });
+  it("LINK-03: 태그를 보낸 목록으로 통째로 바꾸고(같은 이름은 하나로), 빈 배열이면 모두 뗀다", async () => {
+    const userId = await newUser();
+    const saved = await save(userId, {
+      url: "https://example.com/tags",
+      tags: ["모션", "랜딩"],
+    });
+
+    const res = await patch(userId, saved.body.id, {
+      tags: [" 랜딩 ", "레퍼런스", "레퍼런스"],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.tags.map((t: { name: string }) => t.name).sort()).toEqual(
+      ["랜딩", "레퍼런스"].sort(),
+    );
+
+    const cleared = await patch(userId, saved.body.id, { tags: [] });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.tags).toEqual([]);
+    // 뗀 태그 자체는 남는다(다른 링크·자동 완성에서 다시 쓸 수 있게)
+    expect(await prisma.tag.count({ where: { userId } })).toBe(3);
+  });
+
+  it("LINK-03: 제목·카테고리·태그를 한 요청으로 함께 바꾼다. 태그가 10개를 넘으면 아무것도 바뀌지 않는다", async () => {
+    const userId = await newUser();
+    const category = await prisma.category.create({
+      data: { userId, name: "디자인", normalizedName: "디자인" },
+    });
+    const saved = await save(userId, { url: "https://example.com/all" });
+
+    const res = await patch(userId, saved.body.id, {
+      title: "새 제목",
+      categoryId: category.id,
+      tags: ["a"],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      title: "새 제목",
+      category: { id: category.id, name: "디자인" },
+    });
+    expect(res.body.tags.map((t: { name: string }) => t.name)).toEqual(["a"]);
+
+    const tooMany = await patch(userId, saved.body.id, {
+      title: "바뀌면 안 됨",
+      tags: Array.from({ length: 11 }, (_, i) => `t${i}`),
+    });
+    expect(tooMany.status).toBe(422);
+    expect(tooMany.body.message).toBe(
+      "링크 하나에 태그는 10개까지 달 수 있어요.",
+    );
+    const after = await prisma.bookmark.findUniqueOrThrow({
+      where: { id: saved.body.id },
+    });
+    expect(after.title).toBe("새 제목");
+  });
+
+  it("LINK-03: 30자를 넘는 태그는 400, 휴지통의 링크는 404이고 태그가 바뀌지 않는다", async () => {
+    const userId = await newUser();
+    const saved = await save(userId, {
+      url: "https://example.com/trash-tags",
+      tags: ["원래"],
+    });
+    const long = await patch(userId, saved.body.id, {
+      tags: ["가".repeat(31)],
+    });
+    expect(long.status).toBe(400);
+
+    await request(app.getHttpServer())
+      .delete(`/api/bookmarks/${saved.body.id}`)
+      .set("Authorization", await auth(userId));
+    const trashed = await patch(userId, saved.body.id, { tags: ["새것"] });
+    expect(trashed.status).toBe(404);
+    expect(
+      await prisma.bookmarkTag.count({ where: { bookmarkId: saved.body.id } }),
+    ).toBe(1);
+  });
 });

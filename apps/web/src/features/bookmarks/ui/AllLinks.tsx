@@ -63,6 +63,21 @@ export function AllLinks() {
   const [deleting, setDeleting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
+  // LINK-03 수정 모달로 연 링크. 주소 ?edit=<id>와 맞춰 새로 고침·링크 전달로도 열린다
+  // 주소에서 처음 한 번만 읽는다. 모달은 목록을 받은 뒤(브라우저)에만 그려지므로 서버 렌더와 어긋나지 않는다
+  const [editId, setEditIdState] = useState<string | null>(() =>
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("edit"),
+  );
+
+  function setEditId(id: string | null) {
+    setEditIdState(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("edit", id);
+    else url.searchParams.delete("edit");
+    window.history.replaceState(window.history.state, "", url);
+  }
 
   const ids = pages.data?.pages.flatMap((p) => p.items.map((b) => b.id)) ?? [];
   // 다시 불러온 목록에 없는 링크(삭제됨 등)는 선택에서 빠진다(AC-10)
@@ -80,9 +95,9 @@ export function AllLinks() {
     setMobileMode(false);
   }
 
-  // Esc로 선택을 푼다(입력칸·메뉴의 Esc는 각자 먼저 처리한다)
+  // Esc로 선택을 푼다(입력칸·메뉴의 Esc는 각자 먼저 처리한다. 수정 모달이 열려 있으면 모달이 쓴다)
   useEffect(() => {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || editId) return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (e.key !== "Escape" || target?.tagName === "INPUT") return;
@@ -91,7 +106,7 @@ export function AllLinks() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selected.length]);
+  }, [selected.length, editId]);
 
   function toggle(id: string, checked: boolean) {
     setResult(null);
@@ -239,6 +254,8 @@ export function AllLinks() {
           status="active"
           view={view}
           filter={filter}
+          editId={editId}
+          onEditChange={setEditId}
           emptyMessage={
             chip.kind === "all"
               ? undefined

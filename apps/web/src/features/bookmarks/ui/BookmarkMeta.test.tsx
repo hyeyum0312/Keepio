@@ -99,24 +99,26 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
   it("AC-04~07: 표시 제목·도메인·태그와 썸네일 상태(ready 이미지, pending 안내, failed 캡처 올리기)를 보여 준다", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        json(200, {
-          items: [
-            item(
-              1,
-              {
-                status: "ready",
-                url: "/api/files/thumbnails/a.jpg?exp=1&sig=s",
-              },
-              {
-                tags: [{ id: "t1", name: "모션" }],
-              },
-            ),
-            item(2, { status: "pending", url: null }),
-            item(3, { status: "failed", url: null }),
-          ],
-          nextCursor: null,
-        }),
+      vi.fn(async (input: RequestInfo | URL) =>
+        new URL(String(input), "http://local").pathname === "/api/categories"
+          ? json(200, { items: [], totalCount: 3, uncategorizedCount: 3 })
+          : json(200, {
+              items: [
+                item(
+                  1,
+                  {
+                    status: "ready",
+                    url: "/api/files/thumbnails/a.jpg?exp=1&sig=s",
+                  },
+                  {
+                    tags: [{ id: "t1", name: "모션" }],
+                  },
+                ),
+                item(2, { status: "pending", url: null }),
+                item(3, { status: "failed", url: null }),
+              ],
+              nextCursor: null,
+            }),
       ),
     );
     wrap(<BookmarkList status="active" />);
@@ -132,23 +134,31 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
     expect(within(first).getByText("www.instagram.com")).toBeInTheDocument();
     expect(within(first).getByText("#모션")).toBeInTheDocument();
     expect(screen.getByText("썸네일 가져오는 중")).toBeInTheDocument();
-    // FEAT-011 AC-05: 이미지는 ⋯ 메뉴에서. 이미지가 없으면 "캡처 올리기", 있으면 "이미지 바꾸기"
+    // LINK-03(2026-12-01): 이미지는 수정 모달 안에서. 이미지가 없으면 "캡처 올리기", 있으면 "이미지 바꾸기".
+    // ⋯ 메뉴에는 수정·삭제만 남는다
     await userEvent.click(
       screen.getByRole("button", { name: "더보기: 레퍼런스 3" }),
     );
     expect(
-      screen.getByRole("menuitem", { name: "캡처 올리기" }),
+      screen.queryByRole("menuitem", { name: "캡처 올리기" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "수정" }));
+    let dialog = await screen.findByRole("dialog", { name: "링크 수정" });
+    expect(
+      within(dialog).getByRole("button", { name: "캡처 올리기" }),
     ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
       screen.getByRole("button", { name: "더보기: 레퍼런스 1" }),
     );
+    await userEvent.click(screen.getByRole("menuitem", { name: "수정" }));
+    dialog = await screen.findByRole("dialog", { name: "링크 수정" });
     expect(
-      screen.getByRole("menuitem", { name: "이미지 바꾸기" }),
+      within(dialog).getByRole("button", { name: "이미지 바꾸기" }),
     ).toBeInTheDocument();
   });
 
-  it("AC-06: 캡처를 올리면 PUT으로 보내고 목록을 다시 받는다. 실패하면 서버 문구를 보여 준다", async () => {
+  it("AC-06(LINK-03): 모달에서 이미지를 고르면 미리보기만 바뀌고 [저장] 때 PUT으로 보낸다. 실패하면 모달에 서버 문구, 다시 [저장]하면 올리고 닫는다", async () => {
     let uploaded = false;
     const calls: string[] = [];
     vi.stubGlobal(
@@ -171,26 +181,23 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
             item(3, { status: "ready", url: "/x.jpg?exp=1&sig=s" }),
           );
         }
+        if (path === "/api/categories") {
+          return json(200, { items: [], totalCount: 1, uncategorizedCount: 1 });
+        }
         return json(200, {
-          items: [
-            item(
-              3,
-              uploaded
-                ? { status: "ready", url: "/x.jpg?exp=1&sig=s" }
-                : { status: "failed", url: null },
-            ),
-          ],
+          items: [item(3, { status: "failed", url: null })],
           nextCursor: null,
         });
       }),
     );
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
     const { container } = wrap(<BookmarkList status="active" />);
     await userEvent.click(
       await screen.findByRole("button", { name: "더보기: 레퍼런스 3" }),
     );
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: "캡처 올리기" }),
-    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "수정" }));
+    const dialog = await screen.findByRole("dialog", { name: "링크 수정" });
     const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", {
       type: "image/jpeg",
     });
@@ -198,16 +205,28 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
       container.querySelector<HTMLInputElement>('input[type="file"]')!;
 
     await userEvent.upload(input, file);
+    // 고르기만 해서는 보내지 않는다
+    expect(within(dialog).getByText("새 이미지")).toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith("PUT"))).toBe(false);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     expect(
-      await screen.findByText("JPG·PNG·WEBP·GIF 이미지만 올릴 수 있어요."),
+      await within(dialog).findByText(
+        "JPG·PNG·WEBP·GIF 이미지만 올릴 수 있어요.",
+      ),
     ).toBeInTheDocument();
 
-    await userEvent.upload(input, file);
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      calls.filter((c) => c === "PUT /api/bookmarks/id-3/thumbnail"),
+    ).toHaveLength(2);
     await vi.waitFor(() =>
       expect(
         calls.filter((c) => c === "GET /api/bookmarks").length,
       ).toBeGreaterThanOrEqual(2),
     );
-    expect(calls).toContain("PUT /api/bookmarks/id-3/thumbnail");
   });
 });

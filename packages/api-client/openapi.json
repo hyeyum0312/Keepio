@@ -1593,6 +1593,14 @@
             "format": "uuid",
             "nullable": true,
             "description": "링크의 카테고리(FEAT-008). null이면 미분류. 보내지 않으면 그대로"
+          },
+          "tags": {
+            "example": ["모션", "랜딩"],
+            "description": "태그 전체를 이 목록으로 바꾼다. 빈 배열이면 모두 뗀다. 보내지 않으면 그대로",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

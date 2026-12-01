@@ -4,9 +4,8 @@ import {
   type BookmarkResponse,
   useBookmarksControllerRemove,
   useBookmarksControllerRestore,
-  useBookmarksControllerUploadThumbnail,
 } from "@keepio/api-client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
@@ -18,12 +17,11 @@ import {
   useInvalidateBookmarkLists,
 } from "../model/useBookmarkPages";
 import { BookmarkThumb } from "./BookmarkThumb";
+import { LinkEditModal } from "./LinkEditModal";
 import { LinkIcon } from "./LinkIcons";
 import { RowMenu } from "./RowMenu";
-import { TitleEditor } from "./TitleEditor";
 
 const ERROR_ID = "bookmark-list-error";
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
 const EMPTY: Record<BookmarkStatus, string> = {
   active: "저장한 링크가 없어요.",
@@ -39,15 +37,18 @@ export type ListSelection = {
   always: boolean;
 };
 
-// FEAT-002 AC-10~13. 내 링크는 ⋯ 메뉴(수정·이미지 바꾸기·삭제), 휴지통은 [복구]. 성공하면 두 목록만 다시 받는다.
+// FEAT-002 AC-10~13. 내 링크는 ⋯ 메뉴(수정·삭제), 휴지통은 [복구]. 성공하면 두 목록만 다시 받는다.
 // FEAT-010: 썸네일·표시 제목·도메인·태그. LINK-01 시안: 목록형은 한 판 안에 줄을 나누고, 카드형은 썸네일이 위에 오는 격자.
-// FEAT-011: 제목 수정(줄 안 입력칸)·제목 넣기 안내·이미지 바꾸기(메뉴)·썸네일 안 체크박스(selection이 있을 때)
+// FEAT-011: 썸네일 안 체크박스(selection이 있을 때). LINK-03(2026-12-01): "수정"·"제목 넣기"는 수정 모달을 연다
+// (이미지 바꾸기도 모달 안으로 옮겼다). 어느 링크를 여는지는 부모가 갖는다(주소 ?edit=)
 export function BookmarkList({
   status,
   view = "list",
   selection,
   filter = {},
   emptyMessage,
+  editId: editIdProp,
+  onEditChange,
 }: {
   status: BookmarkStatus;
   view?: ListView;
@@ -56,20 +57,19 @@ export function BookmarkList({
   filter?: BookmarkFilter;
   // 거른 목록이 비었을 때의 문구(없으면 기본 문구)
   emptyMessage?: string;
+  // 수정 모달로 연 링크(부모가 주소와 맞춘다). 없으면 이 목록이 스스로 갖는다
+  editId?: string | null;
+  onEditChange?: (id: string | null) => void;
 }) {
   const pages = useBookmarkPages(status, filter);
   const remove = useBookmarksControllerRemove();
   const restore = useBookmarksControllerRestore();
-  const upload = useBookmarksControllerUploadThumbnail();
   const invalidate = useInvalidateBookmarkLists();
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string; empty: boolean } | null>(
-    null,
-  );
-  const fileInput = useRef<HTMLInputElement>(null);
-  const uploadTarget = useRef<string | null>(null);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [ownEditId, setOwnEditId] = useState<string | null>(null);
+  const editId = editIdProp !== undefined ? editIdProp : ownEditId;
+  const setEditId = onEditChange ?? setOwnEditId;
   const active = status === "active";
 
   async function act(id: string) {
@@ -89,31 +89,11 @@ export function BookmarkList({
     else setActionError(r.message);
   }
 
-  function pickImage(id: string) {
-    uploadTarget.current = id;
-    fileInput.current?.click();
-  }
-
-  async function onFile(file: File | undefined) {
-    const id = uploadTarget.current;
-    if (fileInput.current) fileInput.current.value = "";
-    if (!file || !id) return;
-    setActionError(null);
-    setUploadingId(id);
-    const r = await submit(
-      () => upload.mutateAsync({ id, data: { file } }),
-      (res) => res.status === 200,
-    );
-    setUploadingId(null);
-    if (r.ok) await invalidate();
-    else setActionError(r.message);
-  }
-
   async function finishEdit(id: string, saved: boolean) {
-    setEditing(null);
-    if (saved) await invalidate();
+    setEditId(null);
     // 수정을 마치면 그 링크의 ⋯ 버튼으로 포커스를 돌린다
     requestAnimationFrame(() => document.getElementById(menuId(id))?.focus());
+    if (saved) await invalidate();
   }
 
   if (pages.isPending) return <Notice>불러오는 중이에요…</Notice>;
@@ -131,16 +111,16 @@ export function BookmarkList({
   }
 
   const items = pages.data.pages.flatMap((p) => p.items);
+  // 휴지통의 링크·불러오지 않은(없는·남의) 링크는 모달을 열지 않는다
+  const editing = active ? items.find((b) => b.id === editId) : undefined;
 
   function action(b: BookmarkResponse) {
     return active ? (
       <RowMenu
         label={b.displayTitle}
         triggerId={menuId(b.id)}
-        disabled={pendingId === b.id || uploadingId === b.id}
-        imageLabel={hasImage(b) ? "이미지 바꾸기" : "캡처 올리기"}
-        onEdit={() => setEditing({ id: b.id, empty: false })}
-        onReplaceImage={() => pickImage(b.id)}
+        disabled={pendingId === b.id}
+        onEdit={() => setEditId(b.id)}
         onDelete={() => act(b.id)}
       />
     ) : (
@@ -163,7 +143,6 @@ export function BookmarkList({
         faviconUrl={b.faviconUrl}
         thumbnail={b.thumbnail}
         variant={view === "list" ? "row" : "card"}
-        uploading={uploadingId === b.id}
         select={
           active && selection
             ? {
@@ -179,22 +158,11 @@ export function BookmarkList({
   }
 
   function text(b: BookmarkResponse) {
-    return editing?.id === b.id ? (
-      <TitleEditor
-        bookmarkId={b.id}
-        initial={
-          editing.empty || b.titleSource === "site" ? "" : b.displayTitle
-        }
-        domain={host(b.url)}
-        onDone={(saved) => void finishEdit(b.id, saved)}
-      />
-    ) : (
+    return (
       <LinkText
         bookmark={b}
         onAddTitle={
-          active && b.titleSource === "site"
-            ? () => setEditing({ id: b.id, empty: true })
-            : undefined
+          active && b.titleSource === "site" ? () => setEditId(b.id) : undefined
         }
       />
     );
@@ -214,7 +182,7 @@ export function BookmarkList({
             >
               {thumb(b)}
               {text(b)}
-              {editing?.id !== b.id && action(b)}
+              {action(b)}
             </li>
           ))}
         </ul>
@@ -228,7 +196,7 @@ export function BookmarkList({
               {thumb(b)}
               <div className="flex items-start gap-1 p-3 pr-1 md:p-4 md:pr-2">
                 {text(b)}
-                {editing?.id !== b.id && action(b)}
+                {action(b)}
               </div>
             </li>
           ))}
@@ -244,14 +212,12 @@ export function BookmarkList({
           더 보기
         </button>
       )}
-      {active && (
-        <input
-          ref={fileInput}
-          type="file"
-          accept={ACCEPT}
-          hidden
-          aria-label="썸네일 이미지 파일"
-          onChange={(e) => void onFile(e.target.files?.[0])}
+      {editing && (
+        <LinkEditModal
+          // 다른 링크를 열면 모달 상태를 새로 시작한다
+          key={editing.id}
+          bookmark={editing}
+          onClose={(saved) => void finishEdit(editing.id, saved)}
         />
       )}
     </div>
@@ -319,10 +285,6 @@ function LinkText({
 
 function menuId(id: string) {
   return `row-menu-${id}`;
-}
-
-function hasImage(b: BookmarkResponse) {
-  return b.thumbnail.status === "ready" || !!b.thumbnail.sourceUrl;
 }
 
 function host(url: string) {
