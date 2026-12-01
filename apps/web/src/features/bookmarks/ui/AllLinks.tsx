@@ -63,6 +63,16 @@ export function AllLinks() {
   const [deleting, setDeleting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
+  // 펼친 저장 카드(null이면 접힘). url: ⌘V로 연 주소, n: 다시 열 때 칸을 새로 시작하는 키
+  const [adding, setAdding] = useState<{ url?: string; n: number } | null>(
+    null,
+  );
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  function closeAdd() {
+    setAdding(null);
+    addButton.current?.focus();
+  }
   // LINK-03 수정 모달로 연 링크. 주소 ?edit=<id>와 맞춰 새로 고침·링크 전달로도 열린다
   // 주소에서 처음 한 번만 읽는다. 모달은 목록을 받은 뒤(브라우저)에만 그려지므로 서버 렌더와 어긋나지 않는다
   const [editId, setEditIdState] = useState<string | null>(() =>
@@ -107,6 +117,25 @@ export function AllLinks() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [selected.length, editId]);
+
+  // 화면 아무 데서나 링크를 붙여 넣으면(입력칸 밖, 수정 모달이 닫혀 있을 때) 저장 카드를 그 주소로 연다
+  useEffect(() => {
+    function onPaste(e: ClipboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        editId ||
+        target?.closest("input, textarea, [contenteditable='true']")
+      ) {
+        return;
+      }
+      const text = e.clipboardData?.getData("text").trim() ?? "";
+      if (!/^https?:\/\/\S+$/i.test(text)) return;
+      e.preventDefault();
+      setAdding({ url: text, n: Date.now() });
+    }
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [editId]);
 
   function toggle(id: string, checked: boolean) {
     setResult(null);
@@ -160,8 +189,35 @@ export function AllLinks() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <SaveLinkCard />
+    <div className="flex flex-col gap-6 md:gap-8">
+      {/* 화면 제목 + [+ 링크 저장](2026-12-01): 저장 카드는 늘 펼쳐 두지 않고 누르면 목록 위에 펼친다.
+          화면 아무 데서나 링크를 붙여 넣어도(⌘V) 그 주소가 채워진 채로 열린다 */}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-lg font-bold tracking-[-0.01em]">내 링크</h1>
+        <button
+          ref={addButton}
+          type="button"
+          aria-expanded={adding !== null}
+          aria-controls="links-save-card"
+          onClick={() => (adding ? closeAdd() : setAdding({ n: Date.now() }))}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+        >
+          <LinkIcon name="plus" size={16} />
+          링크 저장
+        </button>
+      </div>
+      {adding && (
+        <div id="links-save-card">
+          <SaveLinkCard
+            // ⌘V로 다시 열면 새 주소로 칸을 새로 시작한다
+            key={adding.n}
+            autoFocus
+            defaultUrl={adding.url}
+            onClose={closeAdd}
+            onSaved={closeAdd}
+          />
+        </div>
+      )}
 
       <section aria-labelledby="links-list" className="flex flex-col gap-4">
         <CategoryChips

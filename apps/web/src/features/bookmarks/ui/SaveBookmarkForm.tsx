@@ -33,10 +33,18 @@ type Failure = { message: string; deletedId?: string };
 // onSaved: 저장(또는 복구)에 성공한 뒤 부르는 콜백(예: 모바일 시트 닫기)
 // large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 16px·56px·글자 17px, 포커스면 초록 테두리) +
 // 같은 높이의 둥근 [저장](PC 옆, 모바일 아래 전체 폭). 2026-12-01 사용자 요청(높이 줄이기·토스처럼)
+// autoFocus: 열자마자 링크 칸에 커서(내 링크의 [+ 링크 저장]). defaultUrl: 처음 채울 주소(⌘V로 열었을 때)
 export function SaveBookmarkForm({
   onSaved,
   large = false,
-}: { onSaved?: () => void; large?: boolean } = {}) {
+  autoFocus = false,
+  defaultUrl,
+}: {
+  onSaved?: () => void;
+  large?: boolean;
+  autoFocus?: boolean;
+  defaultUrl?: string;
+} = {}) {
   const save = useBookmarksControllerSave();
   const restore = useBookmarksControllerRestore();
   const invalidate = useInvalidateBookmarkLists();
@@ -124,6 +132,8 @@ export function SaveBookmarkForm({
           <input
             id="field-url"
             name="url"
+            autoFocus={autoFocus}
+            defaultValue={defaultUrl}
             type="text"
             inputMode="url"
             autoComplete="url"

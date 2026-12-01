@@ -49,8 +49,56 @@ function setup() {
 describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("저장 카드는 접혀 있다가 [+ 링크 저장]을 누르면 펼쳐지고(링크 칸에 커서), Esc·✕로 닫으면 버튼으로 포커스가 돌아간다", async () => {
+    setup();
+    const add = screen.getByRole("button", { name: "링크 저장" });
+    expect(add).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+
+    await userEvent.click(add);
+    expect(screen.getByLabelText("링크 주소")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    expect(add).toHaveFocus();
+
+    await userEvent.click(add);
+    await userEvent.click(
+      screen.getByRole("button", { name: "링크 저장 닫기" }),
+    );
+    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+  });
+
+  it("화면에 링크를 붙여 넣으면(입력칸 밖) 그 주소가 채워진 저장 카드가 열린다. 링크가 아니면 열지 않는다", async () => {
+    setup();
+    await screen.findByRole("link", { name: "레퍼런스 2" });
+    document.body.focus();
+    await userEvent.paste("그냥 글자");
+    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    await userEvent.paste("https://example.com/pasted");
+    expect(screen.getByLabelText("링크 주소")).toHaveValue(
+      "https://example.com/pasted",
+    );
+  });
+
+  it("저장하면 카드가 접힌다", async () => {
+    const { bodies } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "링크 저장" }));
+    await userEvent.type(
+      screen.getByLabelText("링크 주소"),
+      "https://example.com/9",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "저장" }));
+    await vi.waitFor(() =>
+      expect(bodies[0]).toEqual({ url: "https://example.com/9" }),
+    );
+    await vi.waitFor(() =>
+      expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument(),
+    );
+  });
+
   it("제목·태그는 접혀 있다가 펼치면 보이고, 다시 접어도 입력한 값은 함께 저장된다", async () => {
     const { bodies } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "링크 저장" }));
     const toggle = screen.getByRole("button", {
       name: "추가 정보 입력하기 (선택)",
     });
