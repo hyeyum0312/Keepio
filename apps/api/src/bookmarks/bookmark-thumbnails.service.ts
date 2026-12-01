@@ -10,6 +10,7 @@ import { ApiException } from "../common/api-error.js";
 import { loadEnv } from "../config/env.js";
 import { BookmarksRepository } from "./bookmarks.repository.js";
 import { sniffImageType } from "./lib/image-type.js";
+import { naverMobileUrl } from "./lib/naver-mobile.js";
 import { parseOpenGraph } from "./lib/open-graph.js";
 import { isUuid } from "./lib/cursor.js";
 import { signThumbnailPath, thumbnailUrlKey } from "./lib/signed-url.js";
@@ -107,9 +108,10 @@ export class BookmarkThumbnailsService
   // 실패 이유는 로그로만(URL은 민감 쿼리가 있을 수 있어 남기지 않는다, BACKEND.md)
   private async run({ bookmarkId, url }: Job): Promise<void> {
     try {
-      const page = await this.withRetry(() => this.fetcher.fetchPage(url));
+      const page = await this.fetchPreviewPage(url);
       await this.keepResolvedUrl(bookmarkId, url, page.finalUrl);
-      const og = parseOpenGraph(page.html, page.finalUrl);
+      // 상대 주소(아이콘 등)는 실제로 읽은 페이지 기준으로 푼다
+      const og = parseOpenGraph(page.html, page.baseUrl);
       if (og.title) await this.bookmarks.setPageTitle(bookmarkId, og.title);
       // AC-15. 대표 이미지가 없어도 파비콘 주소는 남긴다(서버는 파비콘을 받지 않는다)
       if (og.icon && og.icon.length <= MAX_SOURCE_URL_LENGTH) {
@@ -139,6 +141,49 @@ export class BookmarkThumbnailsService
         bookmarkId,
         error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
       );
+    }
+  }
+
+  // AC-20. 네이버는 모바일 페이지(m.)를 먼저 읽고, 못 읽으면 원래 주소로. 짧은 주소(naver.me)가
+  // PC 네이버 페이지로 가서 막히면 그 페이지의 모바일 주소를 한 번 더 읽는다.
+  // finalUrl은 원래 주소 기준(모바일로 바꿨을 뿐이면 리다이렉트로 보지 않는다), baseUrl은 실제로 읽은 주소
+  private async fetchPreviewPage(
+    url: string,
+  ): Promise<{ html: string; finalUrl: string; baseUrl: string }> {
+    const mobile = naverMobileUrl(url);
+    if (mobile) {
+      try {
+        const page = await this.withRetry(() => this.fetcher.fetchPage(mobile));
+        return {
+          html: page.html,
+          finalUrl: page.finalUrl === mobile ? url : page.finalUrl,
+          baseUrl: page.finalUrl,
+        };
+      } catch {
+        // 모바일 주소가 없거나 막히면 원래 주소로 한 번 더
+      }
+    }
+    try {
+      const page = await this.withRetry(() => this.fetcher.fetchPage(url));
+      return { ...page, baseUrl: page.finalUrl };
+    } catch (error) {
+      const landed =
+        error instanceof LinkPreviewHttpError ? error.finalUrl : undefined;
+      const redirected = !mobile && landed ? naverMobileUrl(landed) : null;
+      if (!landed || !redirected) throw error;
+      try {
+        const page = await this.withRetry(() =>
+          this.fetcher.fetchPage(redirected),
+        );
+        // 짧은 주소가 가리킨 곳(PC 주소)을 남긴다(AC-19 표시 제목의 가게 이름)
+        return {
+          html: page.html,
+          finalUrl: landed,
+          baseUrl: page.finalUrl,
+        };
+      } catch {
+        throw error;
+      }
     }
   }
 
