@@ -53,6 +53,7 @@
 | LINK-02   | 휴지통                         | `/trash`                         | 웹·앱           | FEAT-002             | 1차  | 최소 UI | —                                                                       | —                       |
 | LINK-03   | 링크 상세·수정(모달)           | 내 링크 위 모달 `?edit=<id>`     | 웹·앱           | FEAT-011·010·008     | 1차  | 기획    | [LINK-03 링크 상세·수정 모달](../screens/LINK-03-link-edit-modal.md)    | —                       |
 | LINK-04   | 일괄 정리(AI 추천 확인·적용)   | (제안 미정)                      | 웹·앱           | 미정(AI 분류)        | 1차  | 기획    | [LINK-04 AI로 한 번에 정리](../screens/LINK-04-ai-organize.md)          | —                       |
+| SAVE-01   | 저장 칸(링크·메모·이미지)      | 홈·내 링크 저장 카드             | 웹·앱           | FEAT-014             | 1차  | 기획    | [SAVE-01 저장 칸](../screens/SAVE-01-save-any.md)                       | —                       |
 | CAT-01    | 카테고리 칩 줄·관리(모달)      | 내 링크 위 칩 줄 + 모달          | 웹·앱           | FEAT-008             | 1차  | 기획    | [CAT-01 카테고리 칩 줄·관리 모달](../screens/CAT-01-category-manage.md) | —                       |
 | BKT-01    | 버킷 목록                      | `/buckets` (제안)                | 웹·앱           | 미정                 | 1차  | 미착수  | —                                                                       | —                       |
 | BKT-02    | 버킷 상세(링크 추가·제거·순서) | `/buckets/[id]` (제안)           | 웹·앱           | 미정                 | 1차  | 기획    | [BKT-02 버킷 상세](../screens/BKT-02-bucket-detail.md)                  | —                       |

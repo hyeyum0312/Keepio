@@ -35,5 +35,6 @@
 | CAT-01  | [카테고리 칩 줄·관리 모달](CAT-01-category-manage.md) |
 | LINK-04 | [AI로 한 번에 정리](LINK-04-ai-organize.md)           |
 | BKT-02  | [버킷 상세](BKT-02-bucket-detail.md)                  |
+| SAVE-01 | [저장 칸 (링크·메모·이미지)](SAVE-01-save-any.md)     |
 
 새 문서는 [TEMPLATE.md](TEMPLATE.md)로 시작한다.

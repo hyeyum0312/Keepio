@@ -24,3 +24,4 @@
 | FEAT-011 | [링크 제목 수정과 여러 개 선택](bookmark-edit-select.md)    | Approved    |
 | FEAT-012 | [트래커: 일정·단계·결과](application-tracker.md)            | Draft       |
 | FEAT-013 | [방문 일지: 템플릿으로 기록하고 비교하기](visit-journal.md) | Draft       |
+| FEAT-014 | [저장 칸 하나로: 링크·메모·이미지](save-any.md)             | Draft       |
