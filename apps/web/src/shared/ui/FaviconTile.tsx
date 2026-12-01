@@ -9,8 +9,8 @@ const SIZES = {
   md: { tile: "size-10 rounded-xl", icon: 24 },
 } as const;
 
-// FEAT-010 AC-15. 보여 줄 썸네일이 없을 때 아트워크 가운데에 올리는 사이트 아이콘(흰 둥근 타일).
-// 불러올 때까지는 그리지 않고, 모든 주소를 못 불러오면 아무것도 그리지 않는다(아트워크만).
+// FEAT-010 AC-15. 보여 줄 썸네일이 없을 때 회색 면 가운데에 올리는 사이트 아이콘(흰 둥근 타일).
+// 불러올 때까지는 그리지 않고, 모든 주소를 못 불러오면 아무것도 그리지 않는다(회색 면만).
 // 원본 사이트에 지금 보는 주소를 넘기지 않는다(no-referrer). 장식이라 aria-hidden
 export function FaviconTile({
   faviconUrl,

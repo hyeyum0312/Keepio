@@ -159,7 +159,6 @@ export function BookmarkList({
   function thumb(b: BookmarkResponse) {
     return (
       <BookmarkThumb
-        bookmarkId={b.id}
         pageUrl={b.url}
         faviconUrl={b.faviconUrl}
         thumbnail={b.thumbnail}

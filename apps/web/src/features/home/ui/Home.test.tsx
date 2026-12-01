@@ -354,7 +354,7 @@ describe("홈 (FEAT-009)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("썸네일이 있으면 그 이미지를, 없으면 링크마다 정해진 아트워크를 보여 준다", async () => {
+  it("썸네일이 있으면 그 이미지를 보여 준다", async () => {
     renderHome([
       {
         ...link(1),
@@ -372,7 +372,7 @@ describe("홈 (FEAT-009)", () => {
     );
   });
 
-  it("보관 파일을 못 불러오면 링크 페이지의 원본 이미지로, 그것도 안 되면 아트워크로 바꾼다 (FEAT-010 AC-11)", async () => {
+  it("보관 파일을 못 불러오면 링크 페이지의 원본 이미지로, 그것도 안 되면 썸네일 이미지 없이 회색 면으로 둔다 (FEAT-010 AC-11)", async () => {
     renderHome([
       {
         ...link(1),
@@ -393,16 +393,22 @@ describe("홈 (FEAT-009)", () => {
     );
     expect(original.getAttribute("referrerpolicy")).toBe("no-referrer");
     fireEvent.error(original);
-    expect(card.querySelector("img")?.getAttribute("src")).toMatch(
-      /bucket-art/,
-    );
+    expect(thumbImg(card)).toBeUndefined();
+    expect(card.innerHTML).not.toMatch(/bucket-art/);
   });
 });
+
+// 파비콘 타일 밖의 이미지 = 썸네일
+function thumbImg(card: HTMLElement) {
+  return Array.from(card.querySelectorAll("img")).find(
+    (i) => !i.closest('[data-testid="favicon-tile"]'),
+  );
+}
 
 describe("파비콘 (FEAT-010 AC-15)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("보여 줄 썸네일이 없으면 아트워크 위에 페이지 아이콘을, 못 불러오면 /favicon.ico를, 그것도 안 되면 아이콘 없이 보여 준다", async () => {
+  it("보여 줄 썸네일이 없으면 회색 면 위에 페이지 아이콘을, 못 불러오면 /favicon.ico를, 그것도 안 되면 아이콘 없이 보여 준다", async () => {
     renderHome([
       { ...link(1), faviconUrl: "https://cdn.site1.example/apple.png" },
     ]);
@@ -426,10 +432,8 @@ describe("파비콘 (FEAT-010 AC-15)", () => {
     );
     fireEvent.error(icon()!);
     expect(tile()).toBeNull();
-    // 아트워크는 그대로
-    expect(card.querySelector("img")?.getAttribute("src")).toMatch(
-      /bucket-art/,
-    );
+    // 대체 그림은 없다(회색 면만)
+    expect(thumbImg(card)).toBeUndefined();
   });
 
   it("썸네일이 보이면 파비콘을 올리지 않는다", async () => {
@@ -451,7 +455,7 @@ describe("파비콘 (FEAT-010 AC-15)", () => {
 });
 
 describe("홈 미리보기", () => {
-  it("샘플로 세 섹션과 카테고리 선택을 그리고, 저장하면 다음 카드로 넘어간다. 썸네일을 못 불러오면 아트워크로 대신한다", async () => {
+  it("샘플로 세 섹션과 카테고리 선택을 그리고, 저장하면 다음 카드로 넘어간다. 썸네일을 못 불러오면 회색 면으로 대신한다", async () => {
     render(<HomePreview />);
     expect(screen.getByRole("heading", { name: /버킷/ })).toBeInTheDocument();
     expect(
@@ -476,9 +480,7 @@ describe("홈 미리보기", () => {
     const card = screen.getByRole("article", { name: "최근 추가한 링크" });
     const img = card.querySelector("img")!;
     fireEvent.error(img);
-    expect(card.querySelector("img")?.getAttribute("src")).toMatch(
-      /bucket-art/,
-    );
+    expect(thumbImg(card)).toBeUndefined();
     await userEvent.click(
       screen.getByRole("button", { name: /카테고리 선택/ }),
     );

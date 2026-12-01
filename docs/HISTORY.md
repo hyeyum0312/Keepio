@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | fix(web): 썸네일 없는 링크는 그림 대신 회색 면 + 파비콘
+
+- Feature: FEAT-010 AC-11·15, 화면 LINK-01·HOME-02
+- 목적: 썸네일이 없을 때 깔던 그라데이션 그림(버킷 아트 4장)이 목록에 여러 장 나란히 나오면 진짜 썸네일보다 눈에 띄어 질린다(사용자 의견). 바탕은 흰색 그대로 두고 대체만 차분하게 바꾼다.
+- 변경: `BookmarkThumb`(내 링크 목록·카드)와 `TriageRow`(홈 최근 추가한 링크)에서 대체 그림을 빼고 회색 면(`bg-muted`) + 파비콘 타일만 그린다. 파비콘도 없으면 회색 면만. `shared/lib/fallback-art.ts` 삭제, 버킷 기본 그림이 쓰던 `pickBySeed`는 `shared/lib/pick-by-seed.ts`로 옮김. `BookmarkThumb`의 쓰이지 않는 `bookmarkId` 속성 제거. FEAT-010 문서 갱신. 시안: 캔버스 "썸네일 없을 때 — 회색 면 + 파비콘".
+- 영향: 썸네일 없는 링크의 모양만 바뀐다. 진짜 썸네일·직접 올린 이미지·버킷 표지·API는 그대로.
+- 검증: apps/web `vitest run` PASS(22 파일, 125건) · `tsc --noEmit` PASS · eslint(bookmarks·home·shared) PASS · `prettier --check`(바뀐 파일) PASS. 리눅스 VM 사본(`npm install --engine-strict=false`)에서 실행. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
 ## 2026-12-01 | docs: LINK-03 링크 수정 모달 항목·저장 방식 확정 (FEAT-011)
 
 - Feature: FEAT-011, 화면 LINK-03

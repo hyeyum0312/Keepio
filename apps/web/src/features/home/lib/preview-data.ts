@@ -8,7 +8,7 @@ export const PREVIEW_LINKS: TriageLink[] = [
     id: "l1",
     url: "https://www.awwwards.com",
     title: "[미리보기] Awwwards – Website Awards",
-    // 썸네일을 못 불러오는 경우: 아트워크로 대신하는지 확인용
+    // 썸네일을 못 불러오는 경우: 회색 면 + 파비콘으로 대신하는지 확인용
     thumbnailUrl: "/preview-missing-thumbnail.jpg",
   },
   {
