@@ -239,7 +239,7 @@ function LinkText({
           href={b.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="block max-w-2xl min-w-0 truncate text-base font-bold tracking-tight hover:underline focus-visible:focus-ring"
+          className="block max-w-2xl min-w-0 truncate text-base font-bold hover:underline focus-visible:focus-ring"
         >
           {b.displayTitle}
         </a>

@@ -1,13 +1,6 @@
-import { Young_Serif } from "next/font/google";
-
-// 로고 워드마크(ADR-016): Young Serif "keepio", i 점 자리에 레드 북마크. 마침표 없음.
-// 글자는 currentColor(라이트 잉크·다크 밝은 글자), 북마크는 --logo-mark(라이트 #EE5041·다크 #FB8070)
-const youngSerif = Young_Serif({
-  weight: "400",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
+// 로고 워드마크(ADR-016, 2026-12-01 갱신): SUIT Bold "keepio", i 점 자리에 초록 북마크. 마침표 없음.
+// 홈 v3 시안의 로고와 같다. 글꼴은 앱 글꼴(SUIT, layout의 --font-suit)을 그대로 쓰고 굵기만 700.
+// 글자는 currentColor(라이트 잉크·다크 밝은 글자), 북마크는 --logo-mark(라이트 #3F7A2E·다크 #B4E1A5)
 export function KeepioWordmark({
   size = 24,
   className = "",
@@ -20,22 +13,20 @@ export function KeepioWordmark({
     <span
       role="img"
       aria-label="keepio"
-      className={`${youngSerif.className} inline-flex items-baseline leading-none ${className}`}
+      className={`inline-flex items-baseline leading-none font-bold ${className}`}
       style={{ fontSize: size, letterSpacing: "-0.02em" }}
     >
       <span aria-hidden="true">keep</span>
       <span aria-hidden="true" className="relative inline-block">
         ı
         <svg
-          viewBox="0 0 12 16"
+          viewBox="0 0 11 13"
           className="absolute left-1/2 -translate-x-1/2"
-          style={{ top: "0.04em", width: "0.15em", height: "0.2em" }}
+          style={{ top: "-0.05em", width: "0.23em", height: "0.26em" }}
         >
           <path
-            d="M1 1h10v14l-5-3.4-5 3.4z"
-            style={{ fill: "var(--logo-mark)", stroke: "var(--logo-mark)" }}
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+            d="M0 0h11v13L5.5 9.2 0 13z"
+            style={{ fill: "var(--logo-mark)" }}
           />
         </svg>
       </span>
@@ -44,7 +35,7 @@ export function KeepioWordmark({
   );
 }
 
-// 작은 마크(사이드바 접힘·파비콘과 같은 모양): 잉크 바탕 + 레드 북마크
+// 작은 마크(사이드바 접힘·파비콘과 같은 모양): 잉크 바탕 + 초록 북마크
 export function KeepioIcon({
   size = 24,
   className = "",

@@ -29,10 +29,7 @@ function Section({
       <div className="flex flex-col gap-1 px-6 md:px-0">
         {/* 제목 줄 끝에 "전체 보기"(세 섹션 공통) */}
         <div className="flex items-center justify-between gap-3">
-          <h2
-            id={id}
-            className="flex items-center gap-2 text-base font-bold tracking-tight"
-          >
+          <h2 id={id} className="flex items-center gap-2 text-base font-bold">
             {title}
             {sample ? (
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">

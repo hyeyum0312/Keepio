@@ -141,10 +141,11 @@ export function MobileAddLink({
                 <HomeIcon name="close" size={20} />
               </button>
             </div>
-            <p className="text-[13px] text-muted-foreground">
-              링크를 붙여넣으면 제목·썸네일을 자동으로 가져와요.
+            {/* 홈 v3 모바일 시트 시안: 초록 안내 한 줄 + 큰 밑줄 칸 + 전체 폭 [저장](2026-12-01) */}
+            <p className="text-[13px] font-medium text-save-line">
+              링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요.
             </p>
-            <SaveBookmarkForm onSaved={close} />
+            <SaveBookmarkForm onSaved={close} large />
           </div>
         </div>
       )}

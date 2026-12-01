@@ -201,10 +201,7 @@ export function AllLinks() {
                 />
               </label>
             )}
-            <h2
-              id="links-list"
-              className="truncate text-base font-bold tracking-tight"
-            >
+            <h2 id="links-list" className="truncate text-base font-bold">
               <span className={selecting ? "hidden md:inline" : ""}>
                 {title}
               </span>

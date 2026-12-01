@@ -100,7 +100,8 @@ function chips() {
 }
 
 function listHeading() {
-  return screen.getByRole("heading", { level: 2, name: /.+/ });
+  // 저장 카드 제목("링크 저장")을 빼고 목록 제목만
+  return screen.getByRole("heading", { level: 2, name: /^(?!링크 저장$).+/ });
 }
 
 describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {

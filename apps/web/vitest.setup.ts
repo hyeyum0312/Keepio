@@ -6,6 +6,9 @@ import { afterEach, vi } from "vitest";
 vi.mock("next/font/google", () => ({
   Young_Serif: () => ({ className: "font-young-serif" }),
 }));
+vi.mock("next/font/local", () => ({
+  default: () => ({ className: "font-suit", variable: "font-suit" }),
+}));
 
 afterEach(() => {
   cleanup();

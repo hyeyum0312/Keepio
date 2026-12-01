@@ -172,9 +172,21 @@ export function AppShell({
             <KeepioWordmark size={24} />
           </Link>
           <div className="relative hidden max-w-md flex-1 md:block">
-            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">
-              <NavIcon name="search" />
-            </span>
+            {/* 시안(LINK-01·HOME-02 위쪽 막대)과 같게: 18px 돋보기, 왼쪽 15px, 면 #F2F3F6 */}
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className="pointer-events-none absolute top-1/2 left-[15px] -translate-y-1/2 text-muted-foreground"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4 4" />
+            </svg>
             <label htmlFor="app-search" className="sr-only">
               검색 (준비 중)
             </label>
@@ -184,7 +196,7 @@ export function AppShell({
               disabled
               title="준비 중"
               placeholder="링크, 버킷, 태그 검색"
-              className="h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-11 text-sm placeholder:text-muted-foreground disabled:cursor-default"
+              className="h-10 w-full rounded-full border border-transparent bg-field-muted pr-4 pl-[42px] text-sm placeholder:text-muted-foreground disabled:cursor-default"
             />
           </div>
           <div className="ml-auto flex items-center gap-2">
