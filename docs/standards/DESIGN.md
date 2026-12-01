@@ -23,6 +23,8 @@ Defined in `apps/web/src/app/globals.css` (`:root` CSS variables → `@theme inl
 | App headings: page title `text-lg` (18px), section title `text-base` (16px), both bold (auth screens keep `text-title`)                                                                                  | decided (2026-11-21, user)                                                |
 | Input shapes by role (07-BRAND §6): write = bottom border only (`kp-field`), search = muted fill + pill, tags = chip row, no box, with a chip-shaped input pinned first (dashed → ink on focus)          | decided (2026-11-22, user)                                                |
 
+즐겨찾기 ★는 `--favorite-fill`의 선명한 노란 채움과 `--favorite`의 대비되는 윤곽을 사용한다(라이트·다크 값: FEAT-015).
+
 Candidate values, the 3-layer token structure (palette → semantic → brand) and three proposed additions (`muted-foreground`, `input`, `accent`; `primary` is a neutral ink, the brand red moves to `accent`) are in `docs/spec/07-BRAND.md`. Values and rationale are in `docs/spec/07-BRAND.md`; add new colors only through that document (D-09 remaining scope: confirm with the LINK-01 design).
 
 ## Design index (temporary, until the dev deploy)

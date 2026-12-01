@@ -80,7 +80,16 @@ function renderHome(
         }
         return json(200, { items: categories });
       }
-      if (method === "PATCH") return json(200, items[0]);
+      if (method === "PATCH") {
+        const target = items.find((i) => path.endsWith(`/${i.id}`));
+        if (
+          target &&
+          typeof (body as { favorite?: unknown })?.favorite === "boolean"
+        ) {
+          target.favorite = (body as { favorite: boolean }).favorite;
+        }
+        return json(200, target ?? items[0]);
+      }
       // FEAT-015. 즐겨찾기 목록은 favorite인 것만
       if (new URL(String(input), "http://local").searchParams.get("favorite"))
         return json(200, {
@@ -118,20 +127,38 @@ describe("홈 (FEAT-009)", () => {
     localStorage.clear();
   });
 
-  it("FEAT-015 AC-05: 즐겨찾기가 있으면 맨 위에 썸네일 카드로 보이고(원본 열기), 전체 보기는 즐겨찾기 칩으로 간다. 없으면 섹션이 없다", async () => {
+  it("FEAT-015 AC-05: 즐겨찾기 1개는 가로 줄로 보이고 홈에서 ★을 해제할 수 있다", async () => {
     const fav = { ...link(1), favorite: true };
-    const { unmount } = renderHome([link(2), fav]);
+    const { calls, unmount } = renderHome([link(2), fav]);
     const heading = await screen.findByRole("heading", { name: /즐겨찾기/ });
     const section = heading.closest("section")!;
     const card = within(section).getByRole("link", { name: /site1\.example/ });
     expect(card).toHaveAttribute("href", "https://site1.example/page");
     expect(card).toHaveAttribute("target", "_blank");
+    expect(within(section).getByRole("listitem")).toHaveClass("flex");
+    const star = within(section).getByRole("button", {
+      name: "즐겨찾기: site1.example",
+    });
+    expect(star).toHaveAttribute("aria-pressed", "true");
     expect(
       within(section).queryByRole("link", { name: /site2\.example/ }),
     ).not.toBeInTheDocument();
     expect(
       within(section).getByRole("link", { name: "즐겨찾기 전체 보기" }),
     ).toHaveAttribute("href", "/links?chip=favorite");
+    await userEvent.click(star);
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "PATCH",
+        path: "/api/bookmarks/id-1",
+        body: { favorite: false },
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: /즐겨찾기/ }),
+      ).not.toBeInTheDocument(),
+    );
     unmount();
 
     renderHome([link(2)]);
@@ -139,6 +166,21 @@ describe("홈 (FEAT-009)", () => {
     expect(
       screen.queryByRole("heading", { name: /즐겨찾기/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("FEAT-015 AC-05: 즐겨찾기가 여러 개면 카드 배열을 유지한다", async () => {
+    renderHome([
+      { ...link(1), favorite: true },
+      { ...link(2), favorite: true },
+    ]);
+    const section = (
+      await screen.findByRole("heading", { name: /즐겨찾기/ })
+    ).closest("section")!;
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(section).getByRole("list")).toHaveClass("md:grid");
+    expect(
+      within(section).getAllByRole("button", { name: /즐겨찾기:/ }),
+    ).toHaveLength(2);
   });
 
   it("링크가 하나도 없으면 예시로 채운다: 세 섹션에 예시 표시, 카테고리 만들기, 버킷·공유용 링크 예시", async () => {
