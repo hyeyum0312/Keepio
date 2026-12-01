@@ -21,6 +21,10 @@
   --foreground: #20212a;
   --surface: #ffffff;
   --muted: #f6f6f8;
+  /* 위쪽 막대 검색칸 면(시안 #F2F3F6, 2026-12-01) */
+  --field-muted: #f2f3f6;
+  /* 저장 칸 밑줄(홈 v3 시안 초록, 2026-12-01) */
+  --save-line: #3f7a2e;
   --muted-foreground: #5e606c;
   --border: #dcdde3;
   --input: #8a8d99;
@@ -28,9 +32,9 @@
   --primary-foreground: #ffffff;
   --accent: #e8392b;
   /* 로고(ADR-016): 워드마크 북마크, 작은 마크 타일·북마크 */
-  --logo-mark: #ee5041;
+  --logo-mark: #3f7a2e;
   --logo-tile: #20212a;
-  --logo-mark-on-tile: #fb8070;
+  --logo-mark-on-tile: #b4e1a5;
   --destructive: #c62828;
   --success: #1e7d3a;
   --warning: #8f5200;
@@ -87,13 +91,15 @@
   --foreground: #f3f3f7;
   --surface: #191c27;
   --muted: #20232f;
+  --field-muted: #20232f;
+  --save-line: #b4e1a5;
   --muted-foreground: #9da1b0;
   --border: #303440;
   --input: #6e7383;
   --primary: #f3f3f7;
   --primary-foreground: #20212a;
   --accent: #fb8070;
-  --logo-mark: #fb8070;
+  --logo-mark: #b4e1a5;
   --destructive: #ff8a80;
   --success: #6fd08c;
   --warning: #f5b54a;
@@ -124,13 +130,15 @@
     --foreground: #f3f3f7;
     --surface: #191c27;
     --muted: #20232f;
+    --field-muted: #20232f;
+    --save-line: #b4e1a5;
     --muted-foreground: #9da1b0;
     --border: #303440;
     --input: #6e7383;
     --primary: #f3f3f7;
     --primary-foreground: #20212a;
     --accent: #fb8070;
-    --logo-mark: #fb8070;
+    --logo-mark: #b4e1a5;
     --destructive: #ff8a80;
     --success: #6fd08c;
     --warning: #f5b54a;
@@ -161,6 +169,8 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-muted: var(--muted);
+  --color-field-muted: var(--field-muted);
+  --color-save-line: var(--save-line);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
@@ -190,15 +200,25 @@
   --text-title: 1.75rem;
   --text-headline: 2.25rem;
   --text-display: 2.5rem;
+  /* 앱 글꼴 SUIT(시안과 같게, 2026-12-01). 불러오기 전·실패 시 시스템 글꼴 */
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    var(--font-suit), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans);
+  /* @theme inline의 --font-sans는 CSS 변수로 나오지 않을 수 있어 글꼴을 직접 적는다(SUIT, 2026-12-01) */
+  font-family:
+    var(--font-suit),
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    sans-serif;
 }
 
 /* 쓰는 칸(07-BRAND §6 "입력칸 세 가지", 2026-11-22): 한 줄 텍스트는 밑줄만.

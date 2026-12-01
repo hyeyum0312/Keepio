@@ -16,3 +16,11 @@
   - 코드: `shared/ui/KeepioWordmark`(워드마크·작은 마크), `--logo-*` 토큰, `app/favicon.ico`·`icon.png`·`apple-icon.png`. `KeepioMark`는 캐릭터 전용.
   - 폰트 Young Serif(OFL)를 next/font로 내려받는다(로고에만).
   - 되돌리기: 로고 컴포넌트와 아이콘 파일만 바꾸면 되고 데이터 영향은 없다.
+
+## 갱신 (2026-12-01): 글꼴 SUIT Bold, 북마크 초록
+
+- 사용자 결정: 코드의 로고를 디자인 캔버스(HOME-02 v3 홈 보드)의 로고와 맞춘다. 워드마크 모양(`keepio` 소문자, 마침표 없음, i 점 자리 북마크)은 그대로.
+- 글꼴: Young Serif → **SUIT Bold**(OFL). 앱 글꼴도 SUIT로 바꿔(07-BRAND 5장) 로고는 그 글꼴의 700을 쓴다(`shared/ui/fonts/SUIT-Variable.woff2`, 라이선스 `SUIT-OFL.txt`). Young Serif는 더 내려받지 않는다.
+- 북마크 색: 레드 → **초록**. `--logo-mark` 라이트 `#3F7A2E`(흰 바탕 대비 5.2:1)·다크 `#B4E1A5`, 작은 마크 `--logo-mark-on-tile` `#B4E1A5`. `app/favicon.ico`·`icon.png`·`apple-icon.png`도 초록으로 다시 만들었다.
+- 이유: 홈 v3 시안(2026-11-22 채택)과 브랜드 색 검토(#B4E1A5)가 초록으로 가 있고, 화면과 시안이 달라 혼란스러웠다.
+- 되돌리기: `KeepioWordmark`·`--logo-*`·아이콘 파일만 되돌리면 된다(데이터 영향 없음).

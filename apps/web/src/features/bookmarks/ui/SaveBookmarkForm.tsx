@@ -25,7 +25,12 @@ type Failure = { message: string; deletedId?: string };
 // FEAT-010 AC-01: 제목(선택)과 태그(선택)를 함께 보낸다. 입력 중인 태그 글자도 저장할 때 태그로 넣는다.
 // LINK-01 시안: 제목·태그는 "추가 정보 입력하기"로 펼친다. 접어도 입력한 값은 남고 함께 저장된다.
 // onSaved: 저장(또는 복구)에 성공한 뒤 부르는 콜백(예: 모바일 시트 닫기)
-export function SaveBookmarkForm({ onSaved }: { onSaved?: () => void } = {}) {
+// large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 14px·52px, 포커스면 초록 테두리) +
+// 같은 높이의 둥근 [저장](PC 옆, 모바일 아래 전체 폭). 2026-12-01 사용자 요청(높이 줄이기·토스처럼)
+export function SaveBookmarkForm({
+  onSaved,
+  large = false,
+}: { onSaved?: () => void; large?: boolean } = {}) {
   const save = useBookmarksControllerSave();
   const restore = useBookmarksControllerRestore();
   const invalidate = useInvalidateBookmarkLists();
@@ -85,12 +90,22 @@ export function SaveBookmarkForm({ onSaved }: { onSaved?: () => void } = {}) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div
+        className={
+          large
+            ? "flex flex-col gap-2.5 md:max-w-[880px] md:flex-row md:items-center md:gap-2"
+            : "flex items-center gap-2"
+        }
+      >
         <div className="relative min-w-0 flex-1">
           <label htmlFor="field-url" className="sr-only">
             링크 주소
           </label>
-          <span className="pointer-events-none absolute top-1/2 left-0.5 -translate-y-1/2 text-muted-foreground">
+          <span
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground ${
+              large ? "left-4" : "left-0.5"
+            }`}
+          >
             <LinkIcon name="link" size={20} />
           </span>
           <input
@@ -103,15 +118,25 @@ export function SaveBookmarkForm({ onSaved }: { onSaved?: () => void } = {}) {
             placeholder="링크를 붙여넣으세요 (https://)"
             aria-invalid={!!failure || undefined}
             aria-describedby={failure ? ERROR_ID : undefined}
-            className={`h-12 w-full kp-field pr-4 pl-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm ${
-              failure ? "border-destructive" : ""
-            }`}
+            className={
+              large
+                ? `block h-[52px] w-full rounded-[14px] border-2 bg-field-muted pr-4 pl-11 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface ${
+                    failure ? "border-destructive" : "border-transparent"
+                  }`
+                : `h-12 w-full kp-field pr-4 pl-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm ${
+                    failure ? "border-destructive" : ""
+                  }`
+            }
           />
         </div>
         {/* 링크 입력칸이 폭을 차지하도록 버튼은 내용 폭(기본 폭 100%가 입력칸을 찌그러뜨렸다) */}
         <SubmitButton
           pending={save.isPending}
-          className="w-auto! shrink-0 px-5 md:px-7 md:text-sm"
+          className={
+            large
+              ? "h-[52px]! rounded-[14px]! text-[15px]! font-bold! md:w-auto! md:shrink-0 md:px-7"
+              : "w-auto! shrink-0 px-5 md:px-7 md:text-sm"
+          }
         >
           저장
         </SubmitButton>
