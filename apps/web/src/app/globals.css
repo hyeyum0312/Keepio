@@ -27,6 +27,7 @@
   --save-line: #3f7a2e;
   /* FEAT-015 즐겨찾기 ★(흰 바탕 3:1 이상) */
   --favorite: #b07a00;
+  --favorite-fill: #ffd400;
   --muted-foreground: #5e606c;
   --border: #dcdde3;
   --input: #8a8d99;
@@ -96,6 +97,7 @@
   --field-muted: #20232f;
   --save-line: #b4e1a5;
   --favorite: #f5c04a;
+  --favorite-fill: #ffd400;
   --muted-foreground: #9da1b0;
   --border: #303440;
   --input: #6e7383;
@@ -136,6 +138,7 @@
     --field-muted: #20232f;
     --save-line: #b4e1a5;
     --favorite: #f5c04a;
+    --favorite-fill: #ffd400;
     --muted-foreground: #9da1b0;
     --border: #303440;
     --input: #6e7383;

@@ -15,7 +15,7 @@ export function StarIcon({ on, size = 20 }: { on: boolean; size?: number }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={on ? "currentColor" : "none"}
+      fill={on ? "var(--favorite-fill)" : "none"}
       stroke="currentColor"
       strokeWidth={1.6}
       strokeLinejoin="round"
@@ -33,12 +33,14 @@ export function FavoriteButton({
   label,
   favorite,
   onError,
+  overlay = false,
 }: {
   id: string;
   // 스크린 리더용 대상 이름(링크 제목)
   label: string;
   favorite: boolean;
   onError: (message: string) => void;
+  overlay?: boolean;
 }) {
   const update = useBookmarksControllerUpdate();
   const invalidate = useInvalidateBookmarkLists();
@@ -67,7 +69,7 @@ export function FavoriteButton({
       aria-pressed={on}
       aria-label={`즐겨찾기: ${label}`}
       onClick={() => void toggle()}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:focus-ring ${
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:focus-ring ${overlay ? "bg-surface/95 shadow-[0_1px_3px_var(--shadow-soft)] hover:bg-surface" : "hover:bg-muted"} ${
         on ? "text-favorite" : "text-muted-foreground hover:text-favorite"
       }`}
     >

@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-01 | feat(web): 홈 즐겨찾기 한 줄 보기·해제와 선명한 노란 별
+
+- Feature: FEAT-015 AC-01·05, 화면 HOME-02
+- 목적: 홈 즐겨찾기가 1개일 때 빈 카드 격자를 줄이고, 홈에서 바로 즐겨찾기를 해제하며 별을 더 선명하게 보이게 한다(사용자 요청).
+- 변경: 1개면 썸네일·제목·도메인을 가로 한 줄로, 2개 이상은 기존 카드 배열로 보여 준다. 홈 ★은 기존 FavoriteButton을 재사용해 링크 열기와 별도 버튼으로 해제한다. 켜진 ★ 채움 토큰을 #ffd400으로 추가하고 대비되는 윤곽은 유지한다. FEAT-015·HOME-02·DESIGN 문서와 홈 테스트를 갱신했다.
+- 영향: 홈 즐겨찾기 배치와 홈·내 링크의 켜진 ★ 색. API·DB 변경 없음. 추가 서버 자산 비용 없음(기존 PATCH·목록 무효화 재사용).
+- 검증: `npm run test:related -w @keepio/web -- src/features/bookmarks/ui/FavoriteLinks.tsx src/features/bookmarks/ui/FavoriteButton.tsx` PASS(7파일, 71건), `npm run verify` PASS(8/8, Mac, Node 24.22.2). 브라우저 수동 확인 미실행.
+- 주의/롤백: 좁은 화면의 가로 줄·별 색은 실제 브라우저에서 확인 필요. 이 커밋 revert로 되돌릴 수 있다.
+
 ## 2026-12-01 | feat(web): 내 링크 빈 상태와 삭제 확인 모달
 
 - Feature: FEAT-002 AC-10·11, FEAT-008 AC-04, 화면 LINK-01·CAT-01
