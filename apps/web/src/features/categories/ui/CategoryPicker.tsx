@@ -15,6 +15,9 @@ export type PickerCategory = {
 };
 
 const MAX_CATEGORY_LENGTH = 20;
+// 창의 가장 큰 높이(검색 40 + 선택 안 함 40 + 목록 196 + 만들기 44 + 오류·여백 ≈ 360px). 아래 공간이 이보다 작고
+// 위가 더 넓으면 위로 연다(2026-12-04 사용자 요청)
+const PANEL_MAX_HEIGHT = 360;
 const NAME_INVALID_MESSAGE = "카테고리 이름은 1~20자로 입력해 주세요.";
 
 // FEAT-008 AC-13 고르기 부품: 검색 + 고르기 + 만들기를 한 부품으로.
@@ -33,6 +36,7 @@ export function CategoryPicker({
   onClear,
   variant = "default",
   labelledBy,
+  defaultOpen = false,
 }: {
   // 지금 정해진 카테고리 id(없으면 null)
   value: string | null;
@@ -48,14 +52,18 @@ export function CategoryPicker({
   variant?: "default" | "filled";
   // 화면 읽기용 이름을 바깥 라벨과 잇는다(filled 칸 위 "카테고리 (선택)")
   labelledBy?: string;
+  // 처음부터 열린 채로(⋯ → 카테고리 변경으로 그 자리에 바로 열 때, 2026-12-04)
+  defaultOpen?: boolean;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const [side, setSide] = useState<"top" | "bottom">("bottom");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const current = categories.find((c) => c.id === value) ?? null;
   const filled = variant === "filled";
@@ -69,7 +77,13 @@ export function CategoryPicker({
   const creatable = !!onCreate && trimmed.length > 0 && !exact;
 
   // 열고 닫을 때 상태를 손으로 되돌린다(효과 안에서 setState를 부르지 않는다)
+  // 방향은 열 때 한 번 정한다. 입력하는 동안 목록 길이가 바뀌어도 창이 위아래로 튀지 않는다
   function openPanel() {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (rect) {
+      const below = window.innerHeight - rect.bottom;
+      setSide(below < PANEL_MAX_HEIGHT && rect.top > below ? "top" : "bottom");
+    }
     setQuery("");
     setActive(-1);
     setError(null);
@@ -129,6 +143,7 @@ export function CategoryPicker({
       onOpenChange={(next) => (next ? openPanel() : close())}
     >
       <Popover.Trigger
+        ref={trigger}
         aria-labelledby={labelledBy ? `${labelledBy} ${id}-v` : undefined}
         className={
           filled
@@ -160,7 +175,9 @@ export function CategoryPicker({
       <Popover.Content
         aria-label="카테고리 고르기"
         onKeyDown={onKeyDown}
-        side="bottom"
+        side={side}
+        // 열 때 정한 방향(테스트·디버깅용). Radix의 data-side는 실제 배치 결과
+        data-open-side={side}
         align="start"
         sideOffset={6}
         collisionPadding={8}
@@ -169,7 +186,7 @@ export function CategoryPicker({
           e.preventDefault();
           search.current?.focus();
         }}
-        className={`z-50 ${filled ? "w-(--radix-popover-trigger-width)" : "w-70"} max-w-[calc(100vw-16px)] rounded-2xl border border-border-subtle bg-surface p-2 shadow-[0_8px_24px_var(--shadow-soft)]`}
+        className={`z-50 ${filled ? "w-(--radix-popover-trigger-width)" : "w-70"} max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-16px)] overflow-y-auto rounded-2xl border border-border-subtle bg-surface p-2 shadow-[0_8px_24px_var(--shadow-soft)]`}
       >
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">

@@ -2,8 +2,10 @@
 
 ## Stack (apps/web)
 
-- Installed (exact versions: `apps/web/package.json`): Next.js 16 (App Router only), React 19, TypeScript strict, Tailwind CSS v4, ESLint 9, Vitest 4 + Testing Library (jsdom). API client: `@keepio/api-client` (Orval-generated TanStack Query 5 hooks + fetch, ADR-005). UI primitives: Radix (`@radix-ui/react-popover`·`react-switch`·`react-label`, ADR-021). Form parts live in `src/shared/ui` (`Input`, `Label`, `Switch`) wrapping Radix with our tokens; add another Radix primitive only with an ADR-021 note. Candidates, confirm before installing: Zustand (only for state shared across screens). shadcn/ui and `cmdk` were considered and not adopted (ADR-021).
+- Installed (exact versions: `apps/web/package.json`): Next.js 16 (App Router only), React 19, TypeScript strict, Tailwind CSS v4, ESLint 9, Vitest 4 + Testing Library (jsdom). API client: `@keepio/api-client` (Orval-generated TanStack Query 5 hooks + fetch, ADR-005). UI primitives: Radix (`@radix-ui/react-popover`·`react-switch`·`react-label`·`react-toast`, ADR-021). Form parts live in `src/shared/ui` (`Input`, `Label`, `Switch`) wrapping Radix with our tokens; add another Radix primitive only with an ADR-021 note. Candidates, confirm before installing: Zustand (only for state shared across screens). shadcn/ui and `cmdk` were considered and not adopted (ADR-021).
 - Next.js 16 may differ from training data: read the relevant guide in `node_modules/next/dist/docs/` before writing framework code.
+- Short results (saved, failed) go through `useToast()` from `src/shared/ui/Toast.tsx` (`toast(message)` / `toast(serverMessage, "error")`, ADR-021 §6). Failure text is the server `message` (ADR-009). Keep field errors next to the field; the toast is in addition, not a replacement (2026-12-04).
+- Modals, dialogs and bottom sheets call `useScrollLock` (`src/shared/lib/useScrollLock.ts`) while open so the page behind does not scroll (2026-12-04).
 - Server components by default; add `"use client"` only for interaction/state. Tests are colocated as `*.test.ts(x)`.
 
 ## Structure (ADR-002)

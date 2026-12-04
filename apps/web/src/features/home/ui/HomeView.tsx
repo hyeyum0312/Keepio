@@ -24,7 +24,7 @@ function Section({
   // "전체 보기"가 갈 곳. 없으면 준비 중
   seeAllHref?: string;
   // 내용(목록)만 흰 카드 + 그림자로 감싼다. 제목은 카드 밖(최근 추가한 링크와 같은 구조, 2026-12-04 사용자 요청).
-  // 카드는 남는 높이를 채워 2분할에서 옆 칸과 아래 끝이 맞는다
+  // 카드 높이는 내용만큼(즐겨찾기는 3줄까지 보이고 안에서 스크롤, 2026-12-04 사용자 요청. 이전에는 옆 칸 높이까지 늘였다)
   boxed?: boolean;
   children: React.ReactNode;
 }) {
@@ -54,7 +54,7 @@ function Section({
       <div
         className={
           boxed
-            ? "mx-6 flex-1 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:mx-0"
+            ? "mx-6 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:mx-0"
             : "px-6 md:px-0"
         }
       >
@@ -101,6 +101,7 @@ function SeeAll({ href, section }: { href?: string; section: string }) {
 export function HomeView({
   triage,
   triageCount,
+  triageTitle = "최근 추가한 링크",
   favorites,
   favoriteCount,
   buckets,
@@ -111,6 +112,8 @@ export function HomeView({
 }: {
   triage: React.ReactNode;
   triageCount?: number;
+  // 미분류가 남아 있으면 "정리할 링크", 다 정리했으면 "최근 추가한 링크"(FEAT-009 AC-17)
+  triageTitle?: string;
   favorites?: React.ReactNode;
   favoriteCount?: number;
   buckets: BucketTile[];
@@ -125,7 +128,7 @@ export function HomeView({
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 pt-6 pb-16 md:gap-12 md:px-10 md:pt-8">
       {savePanel && <div className="hidden md:block">{savePanel}</div>}
       {/* FEAT-009 AC-14(2026-12-04): 최근 추가한 링크 | 즐겨찾기 2분할(1280px 이상). 하나만 있으면 전체 폭, 좁으면 한 칸으로 쌓는다 */}
-      {/* 두 칸은 같은 높이로 늘어난다(grid stretch): 즐겨찾기 흰 카드가 최근 추가한 링크 높이까지 내려온다(2026-12-04 사용자 요청) */}
+      {/* 즐겨찾기 카드는 내용 높이만큼(3줄까지 보이고 안에서 스크롤, 2026-12-04 사용자 요청). 옆 칸 높이까지 늘이지 않는다 */}
       {(triage || favorites) && (
         <div
           className={
@@ -137,7 +140,7 @@ export function HomeView({
           {triage && (
             <Section
               id="home-triage"
-              title="최근 추가한 링크"
+              title={triageTitle}
               // 2026-11-21: 전체 보기는 내 링크로
               seeAllHref="/links"
               count={triageCount}

@@ -13,6 +13,7 @@
   3. **스위치**: `shared/ui/Switch`(Radix Switch + Label). 폼 안에 있어도 폼 reset에 묶이지 않게 없는 폼 id를 준다(화면을 펼치는 스위치라 폼 값이 아니다).
   4. **입력칸**: Radix에 입력칸 부품이 없어 `shared/ui/Input`(variant `save`·`search`·`muted`)을 직접 만들고, 이름은 `shared/ui/Label`(Radix Label). 저장 폼 링크·제목 칸, 위쪽 막대 검색, 고르기 안 검색이 쓴다. 로그인·가입 폼의 `FormParts.TextField`는 이번에 바꾸지 않는다.
   5. 다음 후보(이번 범위 밖): 체크박스(`react-checkbox`), ⋯·계정 메뉴(`react-dropdown-menu`), 확인 모달(`react-dialog`). 바꿀 때 이 ADR에 덧붙인다.
+  6. **토스트(2026-12-04 추가, 사용자 요청 "radix꺼 써도 좋아")**: `@radix-ui/react-toast` 1.3.1. `shared/ui/Toast`(`ToastProvider`·`useToast`)를 `app/providers.tsx`에서 앱 전체에 한 번 둔다. 화면 아래 가운데, 3초, 아래로 밀어 닫기, F8로 이동, 종류 성공·경고(노랑)·실패, 성공·경고 polite·실패 assertive. Provider 밖에서는 아무것도 안 한다(단위 테스트). 첫 사용처는 링크 저장 폼(저장·이미 있음·복구·실패).
 - Consequences / side effects: 화면 코드에 Radix와 하위 패키지(`@floating-ui/*`, `react-remove-scroll` 등 69개 lock 항목)가 들어온다. 서버 자산·비용 영향 없음. 고르기 버튼의 `aria-haspopup`이 `listbox`에서 `dialog`로 바뀐다(실제로 여는 것이 검색칸 + 목록이 든 대화상자). jsdom에는 ResizeObserver가 없어 `vitest.setup.ts`에 빈 대역을 둔다.
 - Verification: apps/web 테스트 144건(고르기·저장 폼·스위치·홈) 그대로 통과, `tsc`·eslint·`next build` 통과(리눅스 VM 사본). `npm audit --omit=dev`에서 Radix로 새로 생긴 경고 없음(기존 prisma `effect`·`cross-spawn` 경고만).
 - Rollback / migration: 이 변경 커밋 revert 후 `npm install`. 데이터 영향 없음.

@@ -6,6 +6,7 @@ import {
   FavoriteLinks,
   SaveLinkCard,
   useBookmarkPages,
+  useRenameBookmark,
 } from "@/features/bookmarks";
 import {
   useApplyCategory,
@@ -50,6 +51,7 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   const createAndApply = useCreateCategoryAndApply();
   const applyCategory = useApplyCategory();
   const setPinned = useSetCategoryPinned();
+  const rename = useRenameBookmark();
   // 화면 폭은 브라우저에서만 안다(서버 렌더에서는 PC로 본다)
   const mobile = useSyncExternalStore(subscribeWidth, isMobile, () => false);
   // 사용자가 열고 닫기 전에는 /?save=1 + 모바일이면 열린 채로 시작한다
@@ -77,9 +79,17 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
     ...items.filter((i) => i.categoryId),
   ];
   const queue = useTriageQueue(ordered);
+  // 2026-12-04(FEAT-009 AC-17): 아직 정리할(미분류) 링크가 남아 있으면 제목은 "정리할 링크"이고 개수도 미분류만 센다.
+  // 미분류를 다 정리하거나 건너뛰면 "최근 추가한 링크"로 바뀌고 남은 링크 전체를 센다. 미분류가 앞에 오므로 정리할 링크가 먼저 보인다
+  const unsorted = queue.remainingItems.filter((i) => !i.categoryId).length;
+  const sorting = unsorted > 0;
   // 모든 페이지를 받았을 때만 개수를 보여 준다(일부로 세지 않는다)
   const exactCount =
-    pages.data && !pages.hasNextPage ? queue.remaining : undefined;
+    pages.data && !pages.hasNextPage
+      ? sorting
+        ? unsorted
+        : queue.remaining
+      : undefined;
   const showSample =
     pages.data !== undefined && !pages.hasNextPage && items.length === 0;
 
@@ -124,10 +134,17 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
               queue.skip(id);
             }}
             onSkip={() => queue.skip(queue.current!.id)}
+            onRename={(title) => rename(queue.current!.id, title)}
+            // 다 정리한 뒤(최근 추가한 링크): 카테고리는 칩, 바꾸기는 ⋯ 메뉴(FEAT-009 AC-18)
+            mode={sorting ? "sort" : "recent"}
+            onChangeCategory={(categoryId) =>
+              void applyCategory(queue.current!.id, categoryId)
+            }
           />
         ) : null
       }
       triageCount={exactCount}
+      triageTitle={!showSample && sorting ? "정리할 링크" : "최근 추가한 링크"}
       buckets={showSample ? SAMPLE_BUCKETS : []}
       pages={showSample ? SAMPLE_PAGES : []}
     />

@@ -112,6 +112,36 @@ export class CategoriesRepository {
     return count === 1 ? this.findOwned(userId, id) : null;
   }
 
+  // AC-17 이름 바꾸기. 같은 이름이면 UNIQUE(user_id, normalized_name)가 거부한다(P2002, 서비스가 409로 바꾼다)
+  async rename(
+    userId: string,
+    id: string,
+    input: CategoryName,
+  ): Promise<CategoryRecord | null> {
+    const { count } = await this.prisma.category.updateMany({
+      where: { id, userId },
+      data: { name: input.name, normalizedName: input.normalizedName },
+    });
+    return count === 1 ? this.findOwned(userId, id) : null;
+  }
+
+  // AC-05 합치기. 한 트랜잭션에서 링크(휴지통 포함)를 대상으로 옮기고 원래 카테고리를 지운다.
+  // 둘 다 본인 것인지는 서비스가 먼저 확인한다. 옮긴 링크 수를 돌려준다
+  async merge(
+    userId: string,
+    sourceId: string,
+    targetId: string,
+  ): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.bookmark.updateMany({
+        where: { userId, categoryId: sourceId },
+        data: { categoryId: targetId },
+      });
+      await tx.category.deleteMany({ where: { id: sourceId, userId } });
+      return count;
+    });
+  }
+
   async countPinned(userId: string): Promise<number> {
     return this.prisma.category.count({
       where: { userId, pinnedAt: { not: null } },

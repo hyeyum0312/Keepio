@@ -29,6 +29,7 @@ export * from "./healthResponse";
 export * from "./healthResponseDb";
 export * from "./healthResponseStatus";
 export * from "./meResponse";
+export * from "./mergeCategoryDto";
 export * from "./oAuthProvidersResponse";
 export * from "./oAuthProvidersResponseProvidersItem";
 export * from "./resetPasswordDto";

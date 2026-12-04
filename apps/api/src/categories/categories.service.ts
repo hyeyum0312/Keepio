@@ -17,6 +17,7 @@ const DUPLICATE_MESSAGE = "이미 같은 이름의 카테고리가 있어요.";
 const LIMIT_MESSAGE = "카테고리는 100개까지 만들 수 있어요.";
 const NOT_FOUND_MESSAGE = "카테고리를 찾을 수 없어요.";
 const PIN_LIMIT_MESSAGE = "고정은 8개까지 할 수 있어요.";
+const MERGE_SELF_MESSAGE = "같은 카테고리로는 합칠 수 없어요.";
 
 export function categoryNotFound(): ApiException {
   return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", NOT_FOUND_MESSAGE);
@@ -99,6 +100,65 @@ export class CategoriesService {
     const updated = await this.categories.setPinned(userId, id, pinned);
     if (!updated) throw categoryNotFound();
     return updated;
+  }
+
+  // AC-17 이름 바꾸기(2026-12-04). 공백·대소문자만 바꾸는 것은 그대로 저장한다.
+  // 다른 카테고리와 같은 이름이면 409와 그 ID(화면은 합치기를 권한다, CAT-01)
+  async rename(
+    userId: string,
+    id: string,
+    input: string,
+  ): Promise<CategoryRecord> {
+    const name = toCategoryName(input);
+    if (!name) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        "VALIDATION_FAILED",
+        NAME_INVALID_MESSAGE,
+      );
+    }
+    const current = await this.requireOwned(userId, id);
+    if (current.name === name.name) return current;
+    if (current.normalizedName !== name.normalizedName) {
+      const existing = await this.categories.findOwnedByNormalizedName(
+        userId,
+        name.normalizedName,
+      );
+      if (existing) throw duplicate(existing.id);
+    }
+    try {
+      const updated = await this.categories.rename(userId, id, name);
+      if (!updated) throw categoryNotFound();
+      return updated;
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // 같은 이름을 동시에 만들거나 바꿨다. UNIQUE가 최종 권위
+      const raced = await this.categories.findOwnedByNormalizedName(
+        userId,
+        name.normalizedName,
+      );
+      throw raced ? duplicate(raced.id) : (error as Error);
+    }
+  }
+
+  // AC-05 합치기(2026-12-04). 원래 카테고리의 링크(휴지통 포함)를 대상으로 옮기고 원래 카테고리는 지운다.
+  // 대상의 고정 여부·이름은 그대로. 자기 자신이면 400, 둘 중 하나라도 없거나 남의 것이면 404
+  async merge(
+    userId: string,
+    sourceId: string,
+    targetId: string,
+  ): Promise<CategoryRecord> {
+    if (sourceId === targetId) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        "VALIDATION_FAILED",
+        MERGE_SELF_MESSAGE,
+      );
+    }
+    await this.requireOwned(userId, sourceId);
+    await this.requireOwned(userId, targetId);
+    await this.categories.merge(userId, sourceId, targetId);
+    return this.requireOwned(userId, targetId);
   }
 
   // AC-04·07. 링크는 남고 미분류가 된다. 없거나 남의 카테고리면 404(이미 지운 것도 404)

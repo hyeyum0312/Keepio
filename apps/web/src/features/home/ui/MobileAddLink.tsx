@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SaveBookmarkForm } from "@/features/bookmarks";
+import { useScrollLock } from "@/shared/lib/useScrollLock";
 import { HomeIcon } from "./HomeIcons";
 
 const TIP_KEY = "keepio.home.firstSaveTipDismissed";
@@ -46,6 +47,8 @@ export function MobileAddLink({
   const storedDismissed = useSyncExternalStore(noop, tipDismissed, () => true);
   const [closedNow, setClosedNow] = useState(false);
   const hideTip = storedDismissed || closedNow;
+  // 시트가 열려 있는 동안 뒤 화면 스크롤을 막는다(2026-12-04)
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return;

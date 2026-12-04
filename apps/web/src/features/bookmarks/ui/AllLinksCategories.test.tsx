@@ -107,14 +107,14 @@ function listHeading() {
 describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("전체 · 미분류가 맨 앞, 그다음 서버 순서의 카테고리. 칩마다 링크 수, 처음엔 전체가 골라져 있다", async () => {
+  it("[+ 카테고리]·[관리]가 맨 앞에 고정, 그다음 전체 · 미분류, 서버 순서의 카테고리. 칩마다 링크 수, 처음엔 전체가 골라져 있다", async () => {
     setup();
     await chips().findByRole("button", { name: /여행/ });
     expect(
       chips()
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["전체3", "미분류1", "디자인1", "여행1", "카테고리", "관리"]);
+    ).toEqual(["카테고리", "관리", "전체3", "미분류1", "디자인1", "여행1"]);
     expect(chips().getByRole("button", { name: /전체/ })).toHaveAttribute(
       "aria-pressed",
       "true",

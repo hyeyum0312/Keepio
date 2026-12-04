@@ -5,6 +5,96 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-04 | feat(web): 링크 저장 성공·실패 토스트 (Radix Toast)
+
+- Feature: FEAT-001(저장)·FEAT-002 AC-05(복구) 화면, ADR-021 §6
+- 목적: 저장이 됐는지 바로 알 수 있게 토스트로 알린다(사용자 요청, Radix 사용 허락).
+- 변경: `@radix-ui/react-toast` 1.3.1 추가(apps/web/package.json만, **lock은 Mac에서 `npm install`로 갱신**). `shared/ui/Toast.tsx`(`ToastProvider`·`useToast`, 3초·아래 가운데·아래로 밀어 닫기·최대 3개), `app/providers.tsx`에 Provider. `SaveBookmarkForm`: 201 "링크를 저장했어요.", 200 "이미 저장한 링크예요."(노란 경고 아이콘, tone `warning`), 복구 "링크를 복구했어요.", 실패는 서버 문구(error). 칸 아래 오류 문구·[복구]는 그대로. 토큰 `--toast`·`--toast-foreground`·`--toast-success`·`--toast-warning`·`--toast-error`, `.kp-toast` 나타남·사라짐·밀기. 테스트 `Toast.test.tsx` 2건·`SaveToast.test.tsx` 3건. 문서 ADR-021·FRONTEND·DESIGN·HOME-02.
+- 영향: 웹만. API·DB·비용 영향 없음. 의존성 1개(+하위 패키지) 추가.
+- 검증: 리눅스 VM 사본(Node 22, toast 설치) apps/web `vitest run` PASS(31파일, 165건) · `tsc --noEmit` PASS · eslint(src) PASS · prettier 적용 · `next build` PASS. Mac `npm install` 후 lock 변경분 확인 필요. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert 후 `npm install`.
+
+## 2026-12-04 | style(web): 링크 저장 버튼 초록, 고른 칩 연두, 즐겨찾기 ★ 반짝임, 홈 즐겨찾기 3줄 스크롤
+
+- Feature: FEAT-015 AC-01(★ 동작), LINK-01·HOME-02(색)
+- 목적: 사용자 요청 — 링크 저장 버튼을 초록으로, 내 링크 고른 칩을 노랑 → 연두로, ★를 켜면 마이크로인터랙션.
+- 변경: 토큰 `--save-action`(라이트 #3F7A2E/흰 글자 5.2:1, 다크 #B4E1A5/#141722) → `SubmitButton tone="save"`(저장 폼 [저장])·내 링크 [+ 링크 저장]. `--chip-on` 라이트 #C8F07A·다크 #B4E36F, 테두리 토큰 `--chip-on-border`(라이트 #5F9A1C 바탕 대비 3.2:1). 홈 즐겨찾기 목록은 3줄(168px)까지 보이고 나머지는 목록 안에서 스크롤 + 위·아래 그림자(`kp-scroll-shadow`, 토큰 `--scroll-shadow`, JS 없이 배경 local/scroll). 카드는 옆 칸 높이까지 늘이지 않고 내용 높이(`Section scrollFill` 제거). `FavoriteButton`: 켤 때만 ★이 2초 둥둥(`.kp-star-float`) + 오른쪽 위 ★의 약 절반 크기 별 3개 반짝임(호버 원 밖까지)(`.kp-sparkle`), 끌 때·실패·동작 줄이기 설정이면 없음. 문서 DESIGN·LINK-01·HOME-02·FEAT-015.
+- 영향: 웹 색·애니메이션만. API·DB·비용 영향 없음.
+- 검증: 아래 항목과 같이 실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 카테고리 관리 모달 이름 바꾸기·같은 이름이면 합치기, [+ 카테고리]·[관리] 맨 앞 고정 (FEAT-008 AC-05·17)
+
+- Feature: FEAT-008 AC-05·17, 화면 CAT-01·LINK-01
+- 목적: 관리 모달에서 이름을 그 자리에서 바꾸고, 이미 있는 이름이면 합치기를 권한다(사용자 결정). 칩이 많아도 [+ 카테고리]·[관리]를 찾기 쉽게 맨 앞에 고정(사용자 요청).
+- 변경: `CategoryManage` 이름(+ 늘 보이는 연필, 마우스를 올리면 밑줄)을 누르면 입력칸, Enter·focusout 저장, Esc 취소(모달은 그대로), 비우거나 그대로면 저장 안 함, 20자 초과는 줄 아래 문구. 409(`CATEGORY_DUPLICATE`)면 "○○으로 합칠까요? ‘△△’의 링크 N개가 ‘○○’으로 옮겨지고 ‘△△’은 사라져요. 태그는 그대로예요." → [합치기]면 merge, [취소]면 입력하던 이름으로 편집 복귀. 보던 칩이 합쳐지면 합친 칩으로. 훅 `useRenameCategory`·`useMergeCategory`, `ConfirmDialog`에 버튼 문구·색(`tone`), 조사 도우미 `shared/lib/josa.ts`. 칩 줄은 [+ 카테고리]·[관리] | 칩들(칩만 가로 스크롤), 묶음 이름 "카테고리"는 줄 전체에. 테스트 `CategoryManage.test.tsx` 7건·`josa.test.ts` 2건, 칩 순서 테스트 갱신. 문서 CAT-01·FEAT-008 5차·LINK-01. 줄마다 따로 두는 [합치기] 버튼과 별칭은 남음.
+- 영향: 웹만(API는 앞 커밋). DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(29파일, 160건) · `tsc --noEmit` PASS · eslint(src) PASS · 바뀐 파일 prettier 적용 · `next build` PASS. api 통합 테스트(앞 커밋 4건)는 미실행 → Mac에서 필요. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(API는 남아도 화면 동작은 이전으로).
+
+## 2026-12-04 | feat(api): 카테고리 이름 바꾸기·합치기 API (FEAT-008 AC-05·17, 화면은 다음 작업)
+
+- Feature: FEAT-008 AC-05(합치기)·AC-17(관리 모달 이름 바꾸기), 화면 CAT-01
+- 목적: 관리 모달에서 이름을 바로 바꾸고, 같은 이름이면 합치기를 권한다(사용자 결정: 합치기까지 이번에).
+- 변경: `PATCH /api/categories/:id`에 `name`(1~20자, 정규화 후 다른 카테고리와 같으면 409 `CATEGORY_DUPLICATE` + `categoryId`, 공백·대소문자만 바꾸는 것은 저장). `POST /api/categories/:id/merge { targetId }`(한 트랜잭션에서 링크(휴지통 포함)를 대상으로 옮기고 원래 카테고리 삭제, 대상 반환. 자기 자신 400, 없거나 남의 것 404). OpenAPI·api-client 재생성(VM에서 nest build → export → orval). 통합 테스트 4건 추가. 별칭(합친 이름으로 다시 만들면 대상 안내)은 아직 없음.
+- 영향: API 추가만(기존 PATCH의 pinned 그대로). DB 구조 변경 없음. 비용 영향 없음.
+- 검증: 리눅스 VM 사본 apps/api `tsc --noEmit` PASS · eslint(categories) PASS · `nest build` PASS. **api 단위·통합 테스트 미실행**(VM에서 SWC 네이티브 바인딩을 못 올림, 통합은 DB 필요) → Mac에서 `npm run test:integration -w @keepio/api` 필요. 관리 모달 화면(이름 칸·focusout 저장·합치기 확인)은 아직 구현 전.
+- 주의/롤백: 이 커밋 revert(API만 추가). 화면이 붙기 전까지 사용자 동작 변화 없음.
+
+## 2026-12-04 | fix(web): 모달·시트가 열려 있으면 뒤 화면이 스크롤되지 않게
+
+- Feature: N/A(공통 UI)
+- 목적: 모달이 떠 있는 동안 뒤 화면이 스크롤됐다(사용자 제보).
+- 변경: `shared/lib/useScrollLock`(html `overflow: hidden`, 겹쳐 열리면 마지막 것이 닫힐 때 푼다, `scrollbar-gutter: stable`이라 가로로 밀리지 않음). 링크 수정 모달·카테고리 관리 모달·확인 모달·모바일 저장 시트에 적용. 테스트 `useScrollLock.test.ts`. FRONTEND.md에 규칙 한 줄.
+- 영향: 위 네 곳이 열려 있는 동안 페이지 스크롤. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(27파일, 151건) · `tsc --noEmit` PASS · eslint(src) PASS. 브라우저(특히 iOS Safari) 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 새 모달·시트를 만들면 `useScrollLock`을 같이 쓴다.
+
+## 2026-12-04 | style(web): 내 링크 고른 칩을 노랑으로
+
+- Feature: FEAT-008 AC-11 화면, LINK-01
+- 목적: 고른 칩 색을 노란 계열로(사용자 요청, 직전에는 파랑).
+- 변경: `--chip-on` 라이트 #FFD43B·다크 #F5C04A, 글자 `--chip-on-foreground` #20212A·#141722. 라이트 바탕과 대비가 낮아 고른 칩에 `--favorite` 테두리. 문서 DESIGN·LINK-01.
+- 영향: 내 링크 칩 줄. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 149건) · `tsc --noEmit` PASS · eslint(src) PASS · 전체 prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 다 정리한 뒤 카드는 카테고리 칩 + [다음], 바꾸기는 ⋯ → 카테고리 변경
+
+- Feature: FEAT-009 AC-18(새로), 화면 HOME-02
+- 목적: 다 정리한 뒤에도 고르기·[저장]이 있으면 할 일이 남은 것처럼 보인다. 카테고리는 보여 주기만 하고 바꾸기는 메뉴 한 단계 안으로(사용자 결정).
+- 변경: `TriageRow mode`(sort | recent)·`onChangeCategory`. recent: 칩 + [다음], ⋯에 "카테고리 변경"(메뉴가 닫힌 뒤 그 자리에 `CategoryPicker defaultOpen`). 고르면 적용하고 넘기지 않음, 바꾸기 창에서 만든 카테고리는 다시 적용하지 않음. `Home`이 미분류 유무로 mode를 넘긴다. 테스트 `Home.test.tsx` AC-18·D-19(정리할 링크 상태로 범위 좁힘). 문서 FEAT-009·HOME-02.
+- 영향: 홈 최근 추가한 링크 카드(정리 후). API는 기존 PATCH. DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 149건) · `tsc --noEmit` PASS · eslint(src) PASS · 전체 prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 미분류가 남아 있으면 "정리할 링크", 다 정리하면 "최근 추가한 링크"
+
+- Feature: FEAT-009 AC-17(새로), 화면 HOME-02
+- 목적: 정리할 링크가 있으면 그것만 먼저, 제목도 "정리할 링크"로 보여 주고, 다 정리되면 "최근 추가한 링크"로 바꾼다(사용자 요청).
+- 변경: `Home`이 남은(건너뛰지 않은) 미분류 수로 제목·개수를 정한다(`useTriageQueue.remainingItems` 추가). `HomeView` `triageTitle`. `Home.test.tsx` 제목 찾기를 두 이름 모두로, AC-17 테스트 추가. 문서 FEAT-009·HOME-02.
+- 영향: 홈 섹션 제목·개수 문구. 순서(미분류 먼저)·요청 수는 그대로. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 148건) · `tsc --noEmit` PASS · eslint(home) PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 마지막 미분류 링크에 카테고리를 만들어 적용하면, 그 카드를 보는 중에 제목이 "최근 추가한 링크"로 바뀐다.
+
+## 2026-12-04 | feat(web): 최근 추가한 링크 ⋯ → 제목 수정, 카테고리 고르기는 아래가 좁으면 위로
+
+- Feature: FEAT-009 AC-16(새로), FEAT-008 AC-13 화면, 화면 HOME-02·LINK-03
+- 목적: 홈에서 바로 제목을 고치고(우선 제목만), 화면 아래쪽에서 카테고리 고르기·만들기를 열 때 창이 잘리지 않게 한다(사용자 요청).
+- 변경: `TriageRow`에 ⋯(Radix Popover, 항목 "제목 수정" 하나)와 줄 안 제목 입력칸(Enter·저장 / Esc·취소, 서버 문구 표시). `useRenameBookmark`(bookmarks 공개 API, PATCH title, 성공하면 목록 다시 받기), `Home`이 연결. `CategoryPicker`는 열 때 버튼 아래 공간(약 360px 미만이고 위가 더 넓으면)으로 위·아래를 한 번 정하고, 창 높이를 남은 화면 높이로 제한·안 스크롤. 테스트 `CategoryPicker.test.tsx`(새로), `TriageRow.test.tsx` 2건, `Home.test.tsx` 버튼 순서. 문서 FEAT-009·HOME-02·LINK-03.
+- 영향: 홈 최근 추가한 링크 줄, 카테고리 고르기(홈·저장 폼·링크 수정 모달). API는 기존 PATCH 그대로. DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 147건) · `tsc --noEmit` PASS · eslint(src) PASS. 브라우저 확인 미실행(위로 열리는 위치는 화면에서 확인 필요).
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 홈 즐겨찾기 10개까지, 넘치면 카드 안 스크롤·전체 보기
+
+- Feature: FEAT-009 AC-14·FEAT-015 AC-05, 화면 HOME-02
+- 목적: 즐겨찾기 카드가 옆 칸(최근 추가한 링크)보다 길어지지 않게 하고, 더 많이 보여 주되 넘치면 안에서 스크롤, 10개를 넘으면 전체 보기로 보낸다(사용자 요청).
+- 변경: `FavoriteLinks` 목록 모양 최대 5 → 10개, 10개를 넘으면 맨 아래 "… 즐겨찾기 전체 보기"(`/links?chip=favorite`). `HomeView` `Section scrollFill`: 1280px 이상 2분할에서 카드가 행 높이를 키우지 않고(`h-0 flex-1`) 넘치면 `overflow-y-auto`. `Home.test.tsx` 12개 기준으로 갱신. 문서 HOME-02·FEAT-009·FEAT-015.
+- 영향: 홈 즐겨찾기. 요청 수 그대로(첫 페이지만 쓴다). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건) · `tsc --noEmit` PASS · eslint(home·bookmarks) PASS · prettier PASS. 브라우저 확인 미실행(스크롤 높이는 화면에서 확인 필요).
+- 주의/롤백: 이 커밋 revert. 최근 추가한 링크 카드가 낮으면 즐겨찾기 카드도 낮아져 몇 줄만 보이고 스크롤된다.
+
 ## 2026-12-04 | feat(web): 링크 저장 카드 왼쪽 히어로(초록 아트 + 문구, 펼치면 캐릭터가 떨어짐)
 
 - Feature: N/A (화면 SAVE-01·HOME-02·LINK-01 저장 카드)

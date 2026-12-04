@@ -8,6 +8,8 @@ import {
   useCategories,
   useCreateCategory,
   useDeleteCategory,
+  useMergeCategory,
+  useRenameCategory,
   useSetCategoryPinned,
 } from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
@@ -40,6 +42,8 @@ export function AllLinks() {
   const createCategory = useCreateCategory();
   const deleteCategory = useDeleteCategory();
   const setPinned = useSetCategoryPinned();
+  const renameCategory = useRenameCategory();
+  const mergeCategory = useMergeCategory();
   // 홈 즐겨찾기 "전체 보기"(/links?chip=favorite)로 오면 즐겨찾기 칩을 고른 채 시작한다(FEAT-015 AC-06)
   const [chosen, setChosen] = useState<CategoryChip>(() =>
     typeof window !== "undefined" &&
@@ -211,7 +215,7 @@ export function AllLinks() {
           aria-expanded={adding !== null}
           aria-controls="links-save-card"
           onClick={() => (adding ? closeAdd() : setAdding({ n: Date.now() }))}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-save-action px-4 text-sm font-bold text-save-action-foreground focus-visible:focus-ring"
         >
           <LinkIcon name="plus" size={16} />
           링크 저장
@@ -245,6 +249,8 @@ export function AllLinks() {
           onCreate={createCategory}
           onDelete={deleteCategory}
           onPin={setPinned}
+          onRename={renameCategory}
+          onMerge={mergeCategory}
         />
         {/* 목록 묶음(제목·보기 방식·목록)을 흰 카드 + 그림자로 감싼다(2026-12-04 사용자 요청, 홈 즐겨찾기와 같은 면) */}
         <div className="flex flex-col gap-4 rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:p-5">

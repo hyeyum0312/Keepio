@@ -24,6 +24,8 @@ export function useTriageQueue<T extends { id: string }>(items: T[]) {
   return {
     current,
     remaining: remaining.length,
+    // 이번 방문에 아직 건너뛰지 않은 링크(정리할 링크 수를 셀 때 쓴다)
+    remainingItems: remaining,
     skip: (id: string) => setSkipped((prev) => new Set(prev).add(id)),
     show: (id: string) => {
       // 이번 방문에 건너뛴 링크라도 다시 저장(복구)했으면 보여 준다

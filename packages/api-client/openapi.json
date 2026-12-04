@@ -1178,6 +1178,16 @@
               }
             }
           },
+          "409": {
+            "description": "다른 카테고리와 같은 이름이다. 그 카테고리 ID를 함께 준다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryConflictErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "",
             "content": {
@@ -1211,6 +1221,79 @@
         "responses": {
           "204": {
             "description": "링크는 남고 미분류가 된다"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Categories"]
+      }
+    },
+    "/api/categories/{id}/merge": {
+      "post": {
+        "operationId": "CategoriesController_merge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "",
@@ -1721,11 +1804,28 @@
       "UpdateCategoryDto": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "여행",
+            "description": "새 이름. 공백·대소문자만 다른 다른 카테고리가 있으면 409와 그 ID(합치기를 권할 때 쓴다)"
+          },
           "pinned": {
             "type": "boolean",
             "description": "고정 여부. 고정한 카테고리는 목록 맨 위에 온다(사용자당 8개까지). 같은 값을 다시 보내도 성공한다"
           }
         }
+      },
+      "MergeCategoryDto": {
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "type": "string",
+            "description": "합칠 대상 카테고리 ID",
+            "format": "uuid"
+          }
+        },
+        "required": ["targetId"]
       }
     }
   }

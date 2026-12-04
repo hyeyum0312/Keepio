@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TriageRow } from "./TriageRow";
 
@@ -342,5 +342,73 @@ describe("FEAT-008 AC-13 만든 카테고리는 골라진 채로 남는다", () 
       "aria-haspopup",
       "dialog",
     );
+  });
+});
+
+describe("최근 추가한 링크 ⋯ → 제목 수정 (2026-12-04)", () => {
+  it("⋯ → 제목 수정이면 지금 제목이 채워진 칸이 열리고, Enter로 저장하면 닫힌다. Esc는 저장하지 않고 닫는다", async () => {
+    const onRename = vi.fn(async () => ({ ok: true as const }));
+    render(<TriageRow link={link} onSkip={vi.fn()} onRename={onRename} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "레퍼런스 더 보기" }),
+    );
+    const menu = screen.getByRole("dialog", { name: "링크 메뉴" });
+    // 우선 제목 수정만 있다
+    expect(within(menu).getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(
+      within(menu).getByRole("button", { name: "제목 수정" }),
+    );
+
+    const box = screen.getByRole("textbox", { name: "제목" });
+    expect(box).toHaveValue("레퍼런스");
+    await userEvent.clear(box);
+    await userEvent.type(box, "새 제목{Enter}");
+    expect(onRename).toHaveBeenCalledWith("새 제목");
+    expect(
+      screen.queryByRole("textbox", { name: "제목" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "레퍼런스 더 보기" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "제목 수정" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "제목" }), "x");
+    await userEvent.keyboard("{Escape}");
+    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("textbox", { name: "제목" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("서버가 거부하면 칸을 연 채로 서버 문구를 보여 준다. 예시처럼 onRename이 없으면 ⋯가 없다", async () => {
+    const onRename = vi.fn(async () => ({
+      ok: false as const,
+      message: "제목은 500자까지 입력할 수 있어요.",
+    }));
+    const { unmount } = render(
+      <TriageRow link={link} onSkip={vi.fn()} onRename={onRename} />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "레퍼런스 더 보기" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "제목 수정" }));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "제목" }),
+      "!{Enter}",
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "제목은 500자까지 입력할 수 있어요.",
+    );
+    expect(screen.getByRole("textbox", { name: "제목" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    unmount();
+
+    render(<TriageRow link={link} onSkip={vi.fn()} />);
+    expect(
+      screen.queryByRole("button", { name: /더 보기/ }),
+    ).not.toBeInTheDocument();
   });
 });

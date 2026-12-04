@@ -504,6 +504,128 @@ describe("/api/categories (FEAT-008)", () => {
       .set("Authorization", await auth(userId));
   }
 
+  async function merge(userId: string, id: string, targetId: string) {
+    return request(app.getHttpServer())
+      .post(`/api/categories/${id}/merge`)
+      .set("Authorization", await auth(userId))
+      .send({ targetId });
+  }
+
+  it("AC-17: 이름을 바꾸면 링크 연결은 그대로이고, 공백·대소문자만 바꾸는 것도 저장된다", async () => {
+    const userId = await newUser();
+    const cat = await create(userId, "travel");
+    const saved = await save(userId, "https://example.com/rename/a");
+    await patch(userId, saved.body.id, { categoryId: cat.body.id });
+
+    const renamed = await patchCategory(userId, cat.body.id, {
+      name: " 여행 ",
+    });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body).toMatchObject({
+      id: cat.body.id,
+      name: "여행",
+      bookmarkCount: 1,
+    });
+    const caseOnly = await patchCategory(userId, cat.body.id, { name: "여행" });
+    expect(caseOnly.status).toBe(200);
+
+    const other = await create(userId, "abc");
+    const upper = await patchCategory(userId, other.body.id, { name: "ABC" });
+    expect(upper.status).toBe(200);
+    expect(upper.body.name).toBe("ABC");
+
+    const row = await prisma.bookmark.findUnique({
+      where: { id: saved.body.id },
+      select: { categoryId: true },
+    });
+    expect(row?.categoryId).toBe(cat.body.id);
+  });
+
+  it("AC-17: 다른 카테고리와 같은 이름이면 409와 그 ID, 비었거나 20자를 넘으면 400, 남의 것은 404", async () => {
+    const userId = await newUser();
+    const design = await create(userId, "디자인");
+    const motion = await create(userId, "모션");
+
+    const taken = await patchCategory(userId, design.body.id, {
+      name: " 모션 ",
+    });
+    expect(taken.status).toBe(409);
+    expect(taken.body).toMatchObject({
+      code: "CATEGORY_DUPLICATE",
+      categoryId: motion.body.id,
+    });
+    expect(
+      (await patchCategory(userId, design.body.id, { name: "  " })).status,
+    ).toBe(400);
+    expect(
+      (await patchCategory(userId, design.body.id, { name: "가".repeat(21) }))
+        .status,
+    ).toBe(400);
+
+    const stranger = await newUser();
+    expect(
+      (await patchCategory(stranger, design.body.id, { name: "남의 것" }))
+        .status,
+    ).toBe(404);
+    expect(
+      (await list(userId)).body.items.map((c: { name: string }) => c.name),
+    ).toEqual(["디자인", "모션"]);
+  });
+
+  it("AC-05: 합치면 링크(휴지통 포함)가 대상으로 옮겨지고 원래 카테고리는 사라진다. 대상을 돌려준다", async () => {
+    const userId = await newUser();
+    const design = await create(userId, "디자인");
+    const motion = await create(userId, "모션");
+    const a = await save(userId, "https://example.com/merge/a");
+    const b = await save(userId, "https://example.com/merge/b");
+    const c = await save(userId, "https://example.com/merge/c");
+    await patch(userId, a.body.id, { categoryId: design.body.id });
+    await patch(userId, b.body.id, { categoryId: design.body.id });
+    await patch(userId, c.body.id, { categoryId: motion.body.id });
+    await request(app.getHttpServer())
+      .delete(`/api/bookmarks/${b.body.id}`)
+      .set("Authorization", await auth(userId));
+
+    const res = await merge(userId, design.body.id, motion.body.id);
+    expect(res.status).toBe(200);
+    // 활성 링크만 센다(a, c)
+    expect(res.body).toMatchObject({
+      id: motion.body.id,
+      name: "모션",
+      bookmarkCount: 2,
+    });
+    const rows = await prisma.bookmark.findMany({
+      where: { id: { in: [a.body.id, b.body.id, c.body.id] } },
+      select: { categoryId: true },
+    });
+    expect(rows.every((r) => r.categoryId === motion.body.id)).toBe(true);
+    expect(
+      (await list(userId)).body.items.map((x: { id: string }) => x.id),
+    ).toEqual([motion.body.id]);
+  });
+
+  it("AC-05: 자기 자신으로 합치면 400, 없거나 남의 카테고리면 404이고 아무것도 바뀌지 않는다", async () => {
+    const userId = await newUser();
+    const design = await create(userId, "디자인");
+    const stranger = await newUser();
+    const theirs = await create(stranger, "모션");
+
+    expect((await merge(userId, design.body.id, design.body.id)).status).toBe(
+      400,
+    );
+    expect((await merge(userId, design.body.id, theirs.body.id)).status).toBe(
+      404,
+    );
+    expect((await merge(userId, theirs.body.id, design.body.id)).status).toBe(
+      404,
+    );
+    expect((await merge(userId, "not-a-uuid", design.body.id)).status).toBe(
+      404,
+    );
+    expect((await list(userId)).body.items).toHaveLength(1);
+    expect((await list(stranger)).body.items).toHaveLength(1);
+  });
+
   it("AC-04: 카테고리를 지우면 링크는 남고 미분류가 된다(휴지통 링크 포함)", async () => {
     const userId = await newUser();
     const travel = await create(userId, "여행");

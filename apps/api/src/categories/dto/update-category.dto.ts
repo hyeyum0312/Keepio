@@ -1,8 +1,19 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsOptional } from "class-validator";
+import { IsBoolean, IsOptional, IsString } from "class-validator";
 
-// FEAT-008 AC-15. 보낸 항목만 고친다. 이름 변경(AC-02)은 다음 범위에서 `name`을 더한다
+// FEAT-008 AC-15·17. 보낸 항목만 고친다.
+// name: 이름 바꾸기(2026-12-04). 길이(1~20자)·같은 이름은 서비스가 공백 정리 뒤에 판단해 도메인 문구로 거부한다(ADR-009)
 export class UpdateCategoryDto {
+  @ApiPropertyOptional({
+    maxLength: 20,
+    example: "여행",
+    description:
+      "새 이름. 공백·대소문자만 다른 다른 카테고리가 있으면 409와 그 ID(합치기를 권할 때 쓴다)",
+  })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
   @ApiPropertyOptional({
     type: Boolean,
     description:

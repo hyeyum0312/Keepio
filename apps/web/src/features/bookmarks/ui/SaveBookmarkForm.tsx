@@ -21,6 +21,7 @@ import {
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { Switch } from "@/shared/ui/Switch";
+import { useToast } from "@/shared/ui/Toast";
 import { useInvalidateBookmarkLists } from "../model/useBookmarkPages";
 import { LinkIcon } from "./LinkIcons";
 import { addTag, TagInput } from "./TagInput";
@@ -54,6 +55,8 @@ export function SaveBookmarkForm({
   const save = useBookmarksControllerSave();
   const restore = useBookmarksControllerRestore();
   const invalidate = useInvalidateBookmarkLists();
+  // 저장·복구 결과 토스트(2026-12-04 사용자 요청). 칸 아래 오류 문구·[복구]는 그대로 둔다
+  const toast = useToast();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
@@ -96,8 +99,13 @@ export function SaveBookmarkForm({
       // isSuccess가 201·200만 통과시킨다. 본문(저장된 링크) 타입을 좁히려고 상태를 다시 본다
       if (r.res.status === 201 || r.res.status === 200)
         onSaved?.(r.res.data.id);
+      // 201 새로 저장, 200 이미 있던 링크(FEAT-001 AC-02)
+      // 이미 있던 링크는 노란 경고 아이콘(2026-12-04 사용자 요청)
+      if (r.res.status === 201) toast("링크를 저장했어요.");
+      else toast("이미 저장한 링크예요.", "warning");
       return;
     }
+    toast(r.message, "error");
     // 복구 대상 ID는 서버가 준다(D-01). 분기는 code로만(ADR-009)
     const deletedId =
       r.res?.status === 409 && r.res.data.code === "BOOKMARK_DELETED"
@@ -115,8 +123,10 @@ export function SaveBookmarkForm({
       setFailure(null);
       await invalidate();
       if (r.res.status === 200) onSaved?.(r.res.data.id);
+      toast("링크를 복구했어요.");
     } else {
       setFailure({ message: r.message });
+      toast(r.message, "error");
     }
   }
 
@@ -179,6 +189,7 @@ export function SaveBookmarkForm({
         </div>
         {/* 링크 입력칸이 폭을 차지하도록 버튼은 내용 폭(기본 폭 100%가 입력칸을 찌그러뜨렸다) */}
         <SubmitButton
+          tone="save"
           pending={save.isPending}
           className={
             large
