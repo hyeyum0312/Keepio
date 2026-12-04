@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-04 | feat(web): 선택한 링크 카테고리 일괄 변경
+
+- Feature: FEAT-008 AC-19, LINK-01
+- 목적: 체크박스로 고른 링크의 카테고리를 검색·추가 모달에서 한 번에 변경한다(사용자 요청). 공유 페이지 만들기는 제외.
+- 변경: `POST /api/bookmarks/bulk`(1~100개, 소유권·활성 상태 확인 후 트랜잭션 적용), 생성 API 클라이언트, 내 링크 선택 막대 버튼·모달(검색·카테고리 만들기·변경·오류), Feature·화면·API 문서.
+- 영향: 기존 북마크 행의 `category_id`만 갱신. 새 카테고리를 만들 때만 카테고리 행 1개 증가. 적용 요청 1회와 성공 후 목록 재조회. 외부·AI 호출·파일 저장 없음.
+- 검증: 웹 관련 테스트 `npm run test:related -w @keepio/web -- src/features/bookmarks/ui/AllLinks.tsx src/features/categories/ui/BulkCategoryModal.tsx` PASS(10파일, 97건). API 통합 테스트 `npm run test:integration -w @keepio/api -- src/bookmarks/bookmark-bulk.int.test.ts` PASS(샌드박스 밖, 4건). API·웹 타입 검사 PASS. `npm run verify` PASS(샌드박스 밖, 8작업).
+- 주의/롤백: 이 커밋 revert. 카테고리 만들기는 모달에서 즉시 저장되어 취소해도 카테고리 자체는 남는다.
+
 ## 2026-12-04 | feat(web): 링크 저장 성공·실패 토스트 (Radix Toast)
 
 - Feature: FEAT-001(저장)·FEAT-002 AC-05(복구) 화면, ADR-021 §6

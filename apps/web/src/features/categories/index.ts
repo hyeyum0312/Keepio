@@ -6,6 +6,7 @@ export {
 } from "./ui/CategoryChips";
 export { CategoryManage, type ManagedCategory } from "./ui/CategoryManage";
 export { CategoryPicker, type PickerCategory } from "./ui/CategoryPicker";
+export { BulkCategoryModal } from "./ui/BulkCategoryModal";
 export {
   type CreateCategoryResult,
   type RenameCategoryResult,

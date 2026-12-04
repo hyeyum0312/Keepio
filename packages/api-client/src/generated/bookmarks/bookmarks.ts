@@ -27,6 +27,8 @@ import type {
   BookmarkResponse,
   BookmarksControllerListParams,
   BookmarksControllerUploadThumbnailBody,
+  BulkCategoryDto,
+  BulkCategoryResponse,
   SaveBookmarkDto,
   UpdateBookmarkDto,
 } from "../model";
@@ -425,6 +427,160 @@ export function useBookmarksControllerList<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type bookmarksControllerBulkCategoryResponse200 = {
+  data: BulkCategoryResponse;
+  status: 200;
+};
+
+export type bookmarksControllerBulkCategoryResponse400 = {
+  data: ApiErrorResponse;
+  status: 400;
+};
+
+export type bookmarksControllerBulkCategoryResponse401 = {
+  data: ApiErrorResponse;
+  status: 401;
+};
+
+export type bookmarksControllerBulkCategoryResponse404 = {
+  data: ApiErrorResponse;
+  status: 404;
+};
+
+export type bookmarksControllerBulkCategoryResponseSuccess =
+  bookmarksControllerBulkCategoryResponse200 & {
+    headers: Headers;
+  };
+export type bookmarksControllerBulkCategoryResponseError = (
+  | bookmarksControllerBulkCategoryResponse400
+  | bookmarksControllerBulkCategoryResponse401
+  | bookmarksControllerBulkCategoryResponse404
+) & {
+  headers: Headers;
+};
+
+export type bookmarksControllerBulkCategoryResponse =
+  | bookmarksControllerBulkCategoryResponseSuccess
+  | bookmarksControllerBulkCategoryResponseError;
+
+export const getBookmarksControllerBulkCategoryUrl = () => {
+  return `/api/bookmarks/bulk`;
+};
+
+export const bookmarksControllerBulkCategory = async (
+  bulkCategoryDto: BulkCategoryDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<bookmarksControllerBulkCategoryResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<bookmarksControllerBulkCategoryResponse>(
+    getBookmarksControllerBulkCategoryUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(bulkCategoryDto),
+    },
+  );
+};
+
+export const getBookmarksControllerBulkCategoryMutationKey = () =>
+  ["bookmarksControllerBulkCategory"] as const;
+
+export const getBookmarksControllerBulkCategoryMutationOptions = <
+  TError = ApiErrorResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>,
+    TError,
+    BookmarksControllerBulkCategoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>,
+  TError,
+  BookmarksControllerBulkCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBookmarksControllerBulkCategoryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>,
+    BookmarksControllerBulkCategoryMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bookmarksControllerBulkCategory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BookmarksControllerBulkCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>
+>;
+export type BookmarksControllerBulkCategoryMutationBody = BulkCategoryDto;
+export type BookmarksControllerBulkCategoryMutationError = ApiErrorResponse;
+export type BookmarksControllerBulkCategoryMutationVariables = {
+  data: BulkCategoryDto;
+};
+
+export const useBookmarksControllerBulkCategory = <
+  TError = ApiErrorResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>,
+      TError,
+      BookmarksControllerBulkCategoryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bookmarksControllerBulkCategory>>,
+  TError,
+  BookmarksControllerBulkCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getBookmarksControllerBulkCategoryMutationOptions(options),
+    queryClient,
+  );
+};
 export type bookmarksControllerUpdateResponse200 = {
   data: BookmarkResponse;
   status: 200;

@@ -49,6 +49,10 @@ import {
 import { ListBookmarksQuery } from "./dto/list-bookmarks.dto.js";
 import { SaveBookmarkDto } from "./dto/save-bookmark.dto.js";
 import { UpdateBookmarkDto } from "./dto/update-bookmark.dto.js";
+import {
+  BulkCategoryDto,
+  BulkCategoryResponse,
+} from "./dto/bulk-category.dto.js";
 
 @Controller("api/bookmarks")
 @UseGuards(UserGuard)
@@ -99,6 +103,24 @@ export class BookmarksController {
     return {
       items: page.items.map((b) => this.toResponse(b)),
       nextCursor: page.nextCursor,
+    };
+  }
+
+  @Post("bulk")
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: BulkCategoryResponse })
+  @ApiBadRequestResponse({ type: ApiErrorResponse })
+  @ApiNotFoundResponse({ type: ApiErrorResponse })
+  async bulkCategory(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: BulkCategoryDto,
+  ): Promise<BulkCategoryResponse> {
+    return {
+      updatedCount: await this.bookmarks.bulkCategory(
+        user.id,
+        dto.ids,
+        dto.categoryId,
+      ),
     };
   }
 

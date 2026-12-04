@@ -8,6 +8,8 @@ import {
   type BookmarkFilter,
   type BookmarkRecord,
   BookmarksRepository,
+  BulkCategoryMissingError,
+  BulkCategoryTargetMissingError,
   TagLimitExceededError,
 } from "./bookmarks.repository.js";
 import { decodeCursor, encodeCursor, isUuid } from "./lib/cursor.js";
@@ -57,6 +59,26 @@ export class BookmarksService {
     private readonly storage: ThumbnailStorage,
     private readonly categories: CategoriesService,
   ) {}
+
+  async bulkCategory(
+    userId: string,
+    ids: string[],
+    categoryId: string,
+  ): Promise<number> {
+    try {
+      return await this.bookmarks.bulkCategory(userId, ids, categoryId);
+    } catch (error) {
+      if (error instanceof BulkCategoryMissingError) {
+        throw new ApiException(
+          HttpStatus.NOT_FOUND,
+          "NOT_FOUND",
+          "카테고리를 찾을 수 없어요.",
+        );
+      }
+      if (error instanceof BulkCategoryTargetMissingError) throw notFound();
+      throw error;
+    }
+  }
 
   // FEAT-001: 활성 북마크가 있으면 재사용(AC-02), 없으면 생성(AC-01). 휴지통에만 있으면 그 행을 영구 삭제하고
   // 새로 넣은 것처럼 저장한다(AC-07, ADR-017 — 이전 D-01의 409 복구 안내를 대체).
