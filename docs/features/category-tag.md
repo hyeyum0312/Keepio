@@ -1,6 +1,6 @@
 # FEAT-008 — 카테고리·태그 CRUD와 링크 분류
 
-- Status: 부분 구현 (2026-11-22: 만들기·목록·적용 = AC-01·02·07·08·09·12 / 정렬·고정·링크 응답의 카테고리 이름 = AC-14·15·16 / 고르기 부품 = AC-13. 2026-11-27: 삭제 = AC-04(별칭 제외) / 목록 필터 `categoryId`·`uncategorized` = AC-11(`tag` 제외) / 내 링크 칩 줄·관리 모달의 고정·삭제 = AC-17 일부. 이름 변경·병합·별칭·태그 API는 다음 범위)
+- Status: 부분 구현 (2026-11-22: 만들기·목록·적용 = AC-01·02·07·08·09·12 / 정렬·고정·링크 응답의 카테고리 이름 = AC-14·15·16 / 고르기 부품 = AC-13. 2026-11-27: 삭제 = AC-04(별칭 제외) / 목록 필터 `categoryId`·`uncategorized` = AC-11(`tag` 제외) / 내 링크 칩 줄·관리 모달의 고정·삭제 = AC-17 일부. 2026-12-04: 이름 변경·병합 = AC-05(별칭 제외)·AC-17 관리 모달 이름 바꾸기. 별칭·태그 API는 다음 범위)
 - Updated: 2026-11-27 (내 링크 카테고리 칩 줄·필터·삭제)
 - Related: PRD v0.3 카테고리·태그 정책 / ADR-015 / spec 04 / 화면 CAT-01·LINK-01·LINK-03 / [정책 기획서](https://claude.ai/artifact/TiYqnwWyza9FGxkXQw4jh8) / [홈 와이어프레임](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx)
 
@@ -127,6 +127,12 @@
 - 테스트: `apps/api/src/categories/categories.int.test.ts`(AC-04 2건, AC-11 3건, 칩 줄 수 1건), `apps/web/src/features/bookmarks/ui/AllLinksCategories.test.tsx`(칩 순서·수, 카테고리·미분류 거르기, + 카테고리, 20자 오류, 선택 해제, 관리 모달 삭제 확인·취소·Esc·0개 확인 후 삭제·실패 문구).
 - 실행 명령 및 실제 결과(리눅스 VM): API 통합 131 PASS, API 단위 177 PASS, web 125 PASS, `tsc --noEmit`·eslint·prettier PASS. 브라우저 확인은 미실행.
 - 남은 범위: 관리 모달의 이름 바꾸기·합치기(AC-05·17), 별칭, `tag` 필터, 선택 막대 "카테고리 변경".
+
+### 5차: 관리 모달 이름 바꾸기·같은 이름이면 합치기 (2026-12-04)
+
+- 범위: AC-17 이름 바꾸기(그 자리 편집, Enter·focusout 저장, Esc 취소), AC-05 합치기(이름 바꾸기 409 → 확인 → merge). 별칭(합친 이름으로 다시 만들면 대상 안내)과 줄마다 [합치기] 버튼은 남음.
+- 변경 파일: API `categories/*`(PATCH name·POST merge, 앞 커밋), web `features/categories/ui/CategoryManage.tsx`·`CategoryChips.tsx`, `model/useCategories.ts`(`useRenameCategory`·`useMergeCategory`), `features/bookmarks/ui/AllLinks.tsx`, `shared/ui/ConfirmDialog.tsx`(버튼 문구·색), `shared/lib/josa.ts`.
+- 테스트: `CategoryManage.test.tsx`(Enter 저장·focusout 저장·Esc 취소·그대로/빈 값·409 → 합치기·합치기 취소·실패 문구), `josa.test.ts`. API 통합 4건(앞 커밋).
 
 ### 1차: 카테고리 만들기·목록·적용 (2026-11-22)
 

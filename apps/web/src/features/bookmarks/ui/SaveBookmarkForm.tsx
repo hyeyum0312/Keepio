@@ -18,6 +18,10 @@ import {
   SubmitButton,
   TextField,
 } from "@/shared/ui/FormParts";
+import { Input } from "@/shared/ui/Input";
+import { Label } from "@/shared/ui/Label";
+import { Switch } from "@/shared/ui/Switch";
+import { useToast } from "@/shared/ui/Toast";
 import { useInvalidateBookmarkLists } from "../model/useBookmarkPages";
 import { LinkIcon } from "./LinkIcons";
 import { addTag, TagInput } from "./TagInput";
@@ -30,17 +34,20 @@ type Failure = { message: string; deletedId?: string };
 // FEAT-002 AC-09. 저장하면 목록 맨 위에. 삭제했던 링크면(409 BOOKMARK_DELETED) 서버 문구 + [복구].
 // FEAT-010 AC-01: 제목(선택)과 태그(선택)를 함께 보낸다. 입력 중인 태그 글자도 저장할 때 태그로 넣는다.
 // LINK-01 시안: 제목·태그는 "추가 정보 입력하기"로 펼친다. 접어도 입력한 값은 남고 함께 저장된다.
-// onSaved: 저장(또는 복구)에 성공한 뒤 부르는 콜백(예: 모바일 시트 닫기)
+// onSaved: 저장(또는 복구)에 성공한 뒤 그 링크 ID로 부르는 콜백(예: 모바일 시트 닫기, 홈 최근 추가한 링크를 그 링크로)
 // large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 16px·56px·글자 17px, 포커스면 초록 테두리) +
 // 같은 높이의 둥근 [저장](PC 옆, 모바일 아래 전체 폭). 2026-12-01 사용자 요청(높이 줄이기·토스처럼)
 // autoFocus: 열자마자 링크 칸에 커서(내 링크의 [+ 링크 저장]). defaultUrl: 처음 채울 주소(⌘V로 열었을 때)
+// onExtraChange: "추가 정보" 스위치를 켜고 끌 때(저장 카드 히어로가 펼친 모양으로 바뀐다, 2026-12-04)
 export function SaveBookmarkForm({
   onSaved,
+  onExtraChange,
   large = false,
   autoFocus = false,
   defaultUrl,
 }: {
-  onSaved?: () => void;
+  onSaved?: (bookmarkId: string) => void;
+  onExtraChange?: (open: boolean) => void;
   large?: boolean;
   autoFocus?: boolean;
   defaultUrl?: string;
@@ -48,10 +55,16 @@ export function SaveBookmarkForm({
   const save = useBookmarksControllerSave();
   const restore = useBookmarksControllerRestore();
   const invalidate = useInvalidateBookmarkLists();
+  // 저장·복구 결과 토스트(2026-12-04 사용자 요청). 칸 아래 오류 문구·[복구]는 그대로 둔다
+  const toast = useToast();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
-  const [extraOpen, setExtraOpen] = useState(false);
+  const [extraOpen, setExtraOpenState] = useState(false);
+  const setExtraOpen = (open: boolean) => {
+    setExtraOpenState(open);
+    onExtraChange?.(open);
+  };
   // FEAT-008 AC-18: 저장하면서 넣을 카테고리(large 폼만). 없으면 미분류
   const [categoryId, setCategoryId] = useState<string | null>(null);
 
@@ -83,9 +96,16 @@ export function SaveBookmarkForm({
       // 저장 카드는 다시 접어 다음 링크를 바로 붙여 넣게 한다
       if (large) setExtraOpen(false);
       await invalidate();
-      onSaved?.();
+      // isSuccess가 201·200만 통과시킨다. 본문(저장된 링크) 타입을 좁히려고 상태를 다시 본다
+      if (r.res.status === 201 || r.res.status === 200)
+        onSaved?.(r.res.data.id);
+      // 201 새로 저장, 200 이미 있던 링크(FEAT-001 AC-02)
+      // 이미 있던 링크는 노란 경고 아이콘(2026-12-04 사용자 요청)
+      if (r.res.status === 201) toast("링크를 저장했어요.");
+      else toast("이미 저장한 링크예요.", "warning");
       return;
     }
+    toast(r.message, "error");
     // 복구 대상 ID는 서버가 준다(D-01). 분기는 code로만(ADR-009)
     const deletedId =
       r.res?.status === 409 && r.res.data.code === "BOOKMARK_DELETED"
@@ -102,9 +122,11 @@ export function SaveBookmarkForm({
     if (r.ok) {
       setFailure(null);
       await invalidate();
-      onSaved?.();
+      if (r.res.status === 200) onSaved?.(r.res.data.id);
+      toast("링크를 복구했어요.");
     } else {
       setFailure({ message: r.message });
+      toast(r.message, "error");
     }
   }
 
@@ -114,7 +136,7 @@ export function SaveBookmarkForm({
         className={
           large
             ? // 모바일은 줄을 풀어(contents) [저장]을 폼 맨 아래로 보낸다(추가 정보를 펼친 채 저장하기 쉽게, 2026-12-01)
-              "contents md:flex md:max-w-[880px] md:flex-row md:items-center md:gap-2"
+              "contents md:flex md:max-w-[720px] md:flex-row md:items-center md:gap-2"
             : "flex items-center gap-2"
         }
       >
@@ -129,74 +151,86 @@ export function SaveBookmarkForm({
           >
             <LinkIcon name="link" size={20} />
           </span>
-          <input
-            id="field-url"
-            name="url"
-            autoFocus={autoFocus}
-            defaultValue={defaultUrl}
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            required
-            placeholder="링크를 붙여넣으세요 (https://)"
-            aria-invalid={!!failure || undefined}
-            aria-describedby={failure ? ERROR_ID : undefined}
-            className={
-              large
-                ? `block h-14 w-full rounded-2xl border-2 bg-field-muted pr-4 pl-11 text-[17px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface ${
-                    failure ? "border-destructive" : "border-transparent"
-                  }`
-                : `h-12 w-full kp-field pr-4 pl-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm ${
-                    failure ? "border-destructive" : ""
-                  }`
-            }
-          />
+          {large ? (
+            // 2026-12-04: 저장 폼 칸은 공용 Input(save)으로. PC 40px 알약, 모바일 56px
+            <Input
+              variant="save"
+              invalid={!!failure}
+              id="field-url"
+              name="url"
+              autoFocus={autoFocus}
+              defaultValue={defaultUrl}
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              required
+              placeholder="링크를 붙여넣으세요 (https://)"
+              aria-describedby={failure ? ERROR_ID : undefined}
+              className="pl-11! md:pl-[42px]!"
+            />
+          ) : (
+            <input
+              id="field-url"
+              name="url"
+              autoFocus={autoFocus}
+              defaultValue={defaultUrl}
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              required
+              placeholder="링크를 붙여넣으세요 (https://)"
+              aria-invalid={!!failure || undefined}
+              aria-describedby={failure ? ERROR_ID : undefined}
+              className={`h-12 w-full kp-field pr-4 pl-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm ${
+                failure ? "border-destructive" : ""
+              }`}
+            />
+          )}
         </div>
         {/* 링크 입력칸이 폭을 차지하도록 버튼은 내용 폭(기본 폭 100%가 입력칸을 찌그러뜨렸다) */}
         <SubmitButton
+          tone="save"
           pending={save.isPending}
           className={
             large
-              ? "h-14! rounded-2xl! text-[17px]! font-bold! max-md:order-last md:w-auto! md:shrink-0 md:px-8"
+              ? "h-14! rounded-2xl! text-[17px]! font-bold! max-md:order-last md:h-10! md:w-auto! md:shrink-0 md:rounded-full! md:px-6 md:text-sm!"
               : "w-auto! shrink-0 px-5 md:px-7 md:text-sm"
           }
         >
           저장
         </SubmitButton>
       </div>
-      <button
-        type="button"
-        aria-expanded={extraOpen}
-        aria-controls={EXTRA_ID}
-        onClick={() => setExtraOpen((v) => !v)}
-        className="-my-2 inline-flex min-h-11 items-center gap-1 self-start rounded-lg text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
-      >
-        추가 정보 입력하기 (선택)
-        <span
-          className={`transition-transform ${extraOpen ? "rotate-180" : ""}`}
-        >
-          <LinkIcon name="chevron" size={14} />
-        </span>
-      </button>
+      {/* 2026-12-04: 펼침 단추 → 스위치(사용자 요청, Radix Switch). 켜면 제목·카테고리·태그 칸이 보인다 */}
+      <div className="-my-2 flex">
+        <Switch
+          id={`${EXTRA_ID}-switch`}
+          label="추가 정보 입력하기 (선택)"
+          checked={extraOpen}
+          onCheckedChange={setExtraOpen}
+          controls={EXTRA_ID}
+        />
+      </div>
       {/* 접어도 DOM에 남겨 입력값을 지킨다(hidden이라 화면·보조기기에서는 빠진다) */}
-      <div id={EXTRA_ID} hidden={!extraOpen} className="flex flex-col gap-3">
+      {/* 2026-12-04: 링크 칸과 같은 폭(PC 720px)·같은 모양으로 통일(사용자 요청) */}
+      <div
+        id={EXTRA_ID}
+        hidden={!extraOpen}
+        className={`flex flex-col gap-3 ${large ? "md:max-w-[720px]" : ""}`}
+      >
         {large ? (
-          // 토스 느낌의 채운 칸(2026-12-01): 링크 칸과 같은 회색 둥근 칸, 라벨은 위에 작게
+          // 토스 느낌의 채운 칸(2026-12-01): 링크 칸과 같은 회색 둥근 칸, 라벨은 위에 작게. PC는 링크 칸처럼 40px 알약(2026-12-04)
           <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="field-title"
-              className="text-sm font-medium text-muted-foreground"
-            >
+            <Label htmlFor="field-title">
               제목{" "}
               <span className="font-normal text-muted-foreground">(선택)</span>
-            </label>
-            <input
+            </Label>
+            <Input
+              variant="save"
               id="field-title"
               name="title"
               type="text"
               aria-describedby="field-title-help"
               placeholder="비워 두면 링크의 제목을 써요"
-              className="block h-14 w-full rounded-2xl border-2 border-transparent bg-field-muted px-4 text-[17px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:border-save-line focus:bg-surface"
             />
             <p id="field-title-help" className="sr-only">
               비워 두면 링크의 제목을 써요

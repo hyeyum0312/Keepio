@@ -10,6 +10,15 @@ vi.mock("next/font/local", () => ({
   default: () => ({ className: "font-suit", variable: "font-suit" }),
 }));
 
+// jsdom에는 ResizeObserver가 없다. Radix Popover(위치 계산)가 쓰므로 아무것도 하지 않는 대역을 둔다(ADR-021)
+if (!("ResizeObserver" in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 afterEach(() => {
   cleanup();
 });

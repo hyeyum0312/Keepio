@@ -13,6 +13,8 @@ export const buttonClass = {
   primary: `${BUTTON_BASE} rounded-full bg-primary text-primary-foreground disabled:bg-muted disabled:text-muted-foreground`,
   secondary: `${BUTTON_BASE} rounded-full border border-border bg-muted text-foreground dark:hover:border-muted-foreground`,
   quiet: `${BUTTON_BASE} rounded-full text-muted-foreground`,
+  // 링크 저장 버튼(2026-12-04 사용자 요청: 초록). 로고 초록과 같은 계열
+  save: `${BUTTON_BASE} rounded-full bg-save-action text-save-action-foreground disabled:bg-muted disabled:text-muted-foreground`,
 } as const;
 
 // AC-14(FEAT-006): 라벨 연결, 오류가 있으면 입력이 오류 문구를 가리킨다
@@ -133,10 +135,12 @@ export function SubmitButton({
   disabled = false,
   children,
   className = "",
+  tone = "primary",
 }: {
   pending: boolean;
   disabled?: boolean;
   children: React.ReactNode;
+  tone?: "primary" | "save";
   // 기본은 폭 100%(인증 폼). 입력칸 옆에 둘 때는 폭을 내용에 맞춘다
   className?: string;
 }) {
@@ -145,7 +149,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending || disabled}
       aria-busy={pending || undefined}
-      className={`${buttonClass.primary} ${className}`.trim()}
+      className={`${buttonClass[tone]} ${className}`.trim()}
     >
       {children}
     </button>

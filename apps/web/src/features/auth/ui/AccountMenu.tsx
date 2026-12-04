@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
+import type { DevLink } from "@/shared/lib/preview";
 import { serverMessage, submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
 import { clearSession } from "../model/session-store";
@@ -18,8 +19,15 @@ const ITEM =
   "flex min-h-11 items-center rounded-xl px-3 text-left text-sm hover:bg-muted focus-visible:focus-ring";
 
 // 앱 틀(FEAT-009)의 계정 버튼: 동그란 버튼을 누르면 아이디·이메일 인증 안내·휴지통·설정·화면 모드·로그아웃이 열린다.
-// 위쪽 막대(PC)와 모바일 머리에 두고 아래로 연다. 사용자 아바타가 생기기 전에는 그라데이션 원
-export function AccountMenu({ open = "down" }: { open?: "up" | "down" }) {
+// 위쪽 막대(PC)와 모바일 머리에 두고 아래로 연다. 사용자 아바타가 생기기 전에는 그라데이션 원.
+// devLinks: 개발 환경에서만 넘기는 디자인·와이어프레임 링크(2026-12-04, 사이드바에서 옮김)
+export function AccountMenu({
+  open = "down",
+  devLinks = [],
+}: {
+  open?: "up" | "down";
+  devLinks?: DevLink[];
+}) {
   const me = useMeControllerMe();
   const logout = useAuthControllerLogout();
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +95,33 @@ export function AccountMenu({ open = "down" }: { open?: "up" | "down" }) {
           화면 모드
           <ThemeToggle className="size-9!" />
         </div>
+        {devLinks.length > 0 && (
+          <>
+            <div className="my-1 border-t border-border-subtle" />
+            <p className="px-3 pt-1 text-xs font-semibold text-muted-foreground">
+              개발용
+            </p>
+            {devLinks.map((l) =>
+              l.external ? (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${ITEM} justify-between`}
+                >
+                  {l.label}
+                  <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (새 탭)</span>
+                </a>
+              ) : (
+                <Link key={l.href} href={l.href} className={ITEM}>
+                  {l.label}
+                </Link>
+              ),
+            )}
+          </>
+        )}
         <div className="my-1 border-t border-border-subtle" />
         <button
           type="button"

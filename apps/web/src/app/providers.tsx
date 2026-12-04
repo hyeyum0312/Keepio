@@ -4,6 +4,7 @@ import { configureApiClient } from "@keepio/api-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AuthBootstrap, authFetch } from "@/features/auth";
+import { ToastProvider } from "@/shared/ui/Toast";
 import { createQueryClient } from "./query-client";
 
 const DEV_API_BASE_URL = "http://localhost:7711";
@@ -24,7 +25,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthBootstrap />
-      {children}
+      {/* 앱 전체 토스트(2026-12-04) */}
+      <ToastProvider>{children}</ToastProvider>
     </QueryClientProvider>
   );
 }

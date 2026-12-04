@@ -6,6 +6,8 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   // FEAT-008 AC-15 고정 핀
   pin: "M9 4h6l-1 6 4 3H6l4-3zM12 13v7",
+  // CAT-01 이름 바꾸기(링크 아이콘과 같은 모양)
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   search: "M16 16l4 4M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0",
 } as const;
 

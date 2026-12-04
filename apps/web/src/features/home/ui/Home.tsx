@@ -6,6 +6,7 @@ import {
   FavoriteLinks,
   SaveLinkCard,
   useBookmarkPages,
+  useRenameBookmark,
 } from "@/features/bookmarks";
 import {
   useApplyCategory,
@@ -39,7 +40,8 @@ function isMobile() {
 // 카테고리를 정한 링크도 목록에 남고, 고르기에 그 카테고리가 골라진 채로 보인다(D-19).
 // 버킷·공유용 링크는 각 서버 기능이 붙을 때 채운다. 그 전에는 그리지 않는다.
 // 링크가 하나도 없으면 예시(최근 추가한 링크 1장·버킷 3개·공유용 링크 2개)로 채우고, 첫 링크를 저장하면 예시는 사라진다.
-// 링크 저장: PC는 맨 위 저장 카드, 모바일은 + 버튼과 시트. 사이드바 "링크 추가"(/?save=1)는 모바일이면 시트를 연 채로 시작한다
+// 링크 저장: PC는 맨 위 저장 카드, 모바일은 + 버튼과 시트. 사이드바 "링크 추가"(/?save=1)는 모바일이면 시트를 연 채로 시작한다.
+// 저장·복구하면 최근 추가한 링크 줄을 바로 그 링크로 바꾼다(카테고리를 골라 저장했어도, FEAT-009 AC-13)
 export function Home({ openSave = false }: { openSave?: boolean }) {
   const pages = useBookmarkPages("active");
   // FEAT-015 AC-05. 홈 즐겨찾기(첫 페이지만 쓴다)
@@ -49,6 +51,7 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   const createAndApply = useCreateCategoryAndApply();
   const applyCategory = useApplyCategory();
   const setPinned = useSetCategoryPinned();
+  const rename = useRenameBookmark();
   // 화면 폭은 브라우저에서만 안다(서버 렌더에서는 PC로 본다)
   const mobile = useSyncExternalStore(subscribeWidth, isMobile, () => false);
   // 사용자가 열고 닫기 전에는 /?save=1 + 모바일이면 열린 채로 시작한다
@@ -76,9 +79,17 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
     ...items.filter((i) => i.categoryId),
   ];
   const queue = useTriageQueue(ordered);
+  // 2026-12-04(FEAT-009 AC-17): 아직 정리할(미분류) 링크가 남아 있으면 제목은 "정리할 링크"이고 개수도 미분류만 센다.
+  // 미분류를 다 정리하거나 건너뛰면 "최근 추가한 링크"로 바뀌고 남은 링크 전체를 센다. 미분류가 앞에 오므로 정리할 링크가 먼저 보인다
+  const unsorted = queue.remainingItems.filter((i) => !i.categoryId).length;
+  const sorting = unsorted > 0;
   // 모든 페이지를 받았을 때만 개수를 보여 준다(일부로 세지 않는다)
   const exactCount =
-    pages.data && !pages.hasNextPage ? queue.remaining : undefined;
+    pages.data && !pages.hasNextPage
+      ? sorting
+        ? unsorted
+        : queue.remaining
+      : undefined;
   const showSample =
     pages.data !== undefined && !pages.hasNextPage && items.length === 0;
 
@@ -87,17 +98,22 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
       sample={showSample}
       favorites={
         favoriteItems.length > 0 ? (
-          <FavoriteLinks items={favoriteItems} />
+          <FavoriteLinks
+            items={favoriteItems}
+            // 최근 추가한 링크 옆(좁은 칸)에 놓이면 세로 목록(FEAT-009 AC-14)
+            layout={queue.current ? "list" : "cards"}
+          />
         ) : undefined
       }
       favoriteCount={categories.data?.favoriteCount}
       // 시트가 열린 동안에는 같은 폼이 두 개가 되지 않게 PC 카드를 뺀다(시트는 모바일에서만 열린다)
-      savePanel={sheetOpen ? undefined : <SaveLinkCard />}
+      savePanel={sheetOpen ? undefined : <SaveLinkCard onSaved={queue.show} />}
       mobileAdd={
         <MobileAddLink
           open={sheetOpen}
           onOpenChange={setSheet}
           tip={showSample}
+          onSaved={queue.show}
         />
       }
       triage={
@@ -118,10 +134,17 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
               queue.skip(id);
             }}
             onSkip={() => queue.skip(queue.current!.id)}
+            onRename={(title) => rename(queue.current!.id, title)}
+            // 다 정리한 뒤(최근 추가한 링크): 카테고리는 칩, 바꾸기는 ⋯ 메뉴(FEAT-009 AC-18)
+            mode={sorting ? "sort" : "recent"}
+            onChangeCategory={(categoryId) =>
+              void applyCategory(queue.current!.id, categoryId)
+            }
           />
         ) : null
       }
       triageCount={exactCount}
+      triageTitle={!showSample && sorting ? "정리할 링크" : "최근 추가한 링크"}
       buckets={showSample ? SAMPLE_BUCKETS : []}
       pages={showSample ? SAMPLE_PAGES : []}
     />

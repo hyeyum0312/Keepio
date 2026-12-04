@@ -8,9 +8,11 @@ import { FaviconTile } from "@/shared/ui/FaviconTile";
 
 // row: 5:3 모바일 120×72, PC 160×96(LINK-01 시안. 64×48은 인스타 썸네일 내용을 알아보기 어려웠다)
 // card: 카드 폭을 채우는 16:10
+// mini: 3:2 60×40(홈 즐겨찾기 목록, 2026-12-04)
 const BOXES = {
   row: "h-18 w-30 shrink-0 overflow-hidden rounded-xl bg-muted md:h-24 md:w-40",
   card: "aspect-16/10 w-full overflow-hidden bg-muted",
+  mini: "h-10 w-15 shrink-0 overflow-hidden rounded-lg bg-muted",
 } as const;
 export type ThumbVariant = keyof typeof BOXES;
 
@@ -46,7 +48,12 @@ export function BookmarkThumb({
   const BOX = BOXES[variant];
   const [broken, setBroken] = useState<string[]>([]);
   const src = thumbnailSources(thumbnail).find((s) => !broken.includes(s));
-  const sizes = variant === "row" ? "160px" : "(min-width: 768px) 320px, 50vw";
+  const sizes =
+    variant === "row"
+      ? "160px"
+      : variant === "mini"
+        ? "60px"
+        : "(min-width: 768px) 320px, 50vw";
   const pending = !src && thumbnail.status === "pending";
 
   let content: React.ReactNode;
@@ -87,7 +94,7 @@ export function BookmarkThumb({
       <FaviconTile
         faviconUrl={faviconUrl}
         pageUrl={pageUrl}
-        size={variant === "row" ? "sm" : "md"}
+        size={variant === "card" ? "md" : "sm"}
       />
     );
   }

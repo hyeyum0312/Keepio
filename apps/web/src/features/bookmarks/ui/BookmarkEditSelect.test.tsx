@@ -106,7 +106,7 @@ describe("LINK-03 수정 모달 (FEAT-011 2026-12-01 후속)", () => {
 
     await userEvent.clear(title);
     await userEvent.type(title, "새 제목");
-    expect(within(dialog).getByText("4/100")).toBeInTheDocument();
+    expect(within(dialog).getByText("4/500")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
 
     await waitFor(() => expect(calls).toContain("PATCH /api/bookmarks/id-1"));
@@ -176,7 +176,7 @@ describe("LINK-03 수정 모달 (FEAT-011 2026-12-01 후속)", () => {
     expect(calls.some((c) => c.startsWith("PATCH"))).toBe(false);
   });
 
-  it("서버가 거부하면 모달을 연 채로 서버 문구를 보여 준다. 100자를 넘으면 [저장]을 막는다", async () => {
+  it("서버가 거부하면 모달을 연 채로 서버 문구를 보여 준다. 500자를 넘으면 [저장]을 막는다", async () => {
     setup([item(1)], (method) =>
       method === "PATCH"
         ? json(422, {
@@ -196,9 +196,9 @@ describe("LINK-03 수정 모달 (FEAT-011 2026-12-01 후속)", () => {
 
     await userEvent.clear(title);
     await userEvent.click(title);
-    await userEvent.paste("가".repeat(101));
+    await userEvent.paste("가".repeat(501));
     expect(title).toHaveAttribute("aria-invalid", "true");
-    expect(within(dialog).getByText("101/100")).toBeInTheDocument();
+    expect(within(dialog).getByText("501/500")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
   });
 

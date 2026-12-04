@@ -28,12 +28,13 @@ const URL_ERROR_MESSAGES: Record<NormalizeUrlError, string> = {
 const NOT_FOUND_MESSAGE = "링크를 찾을 수 없어요.";
 const ALREADY_SAVED_MESSAGE = "같은 링크가 이미 저장되어 있어요.";
 // docs/features/bookmark-meta.md 오류 표(FEAT-010)
-const META_INVALID_MESSAGE = "제목은 100자, 태그는 30자까지 입력할 수 있어요.";
-const TITLE_INVALID_MESSAGE = "제목은 100자까지 입력할 수 있어요.";
+const META_INVALID_MESSAGE = "제목은 500자, 태그는 30자까지 입력할 수 있어요.";
+const TITLE_INVALID_MESSAGE = "제목은 500자까지 입력할 수 있어요.";
 const NOTHING_TO_UPDATE_MESSAGE = "고칠 내용을 보내 주세요.";
 const BOOKMARK_TAG_LIMIT_MESSAGE = "링크 하나에 태그는 10개까지 달 수 있어요.";
 const TAG_LIMIT_MESSAGE = "태그는 500개까지 만들 수 있어요.";
-export const MAX_TITLE_LENGTH = 100;
+// 2026-12-03 100 → 500(사용자 요청). DB title varchar(500)과 같게
+export const MAX_TITLE_LENGTH = 500;
 
 export type SaveBookmarkInput = {
   url: string;

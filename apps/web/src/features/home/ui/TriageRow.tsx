@@ -1,5 +1,6 @@
 "use client";
 
+import * as Popover from "@radix-ui/react-popover";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FaviconTile } from "@/shared/ui/FaviconTile";
@@ -57,6 +58,9 @@ export function TriageRow({
   onCreate,
   onPin,
   onSkip,
+  onRename,
+  mode = "sort",
+  onChangeCategory,
 }: {
   link: TriageLink;
   categories?: TriageCategory[];
@@ -68,6 +72,15 @@ export function TriageRow({
   // 고르기 목록에서 바로 고정·해제(FEAT-008 AC-15)
   onPin?: (categoryId: string, pinned: boolean) => void;
   onSkip: () => void;
+  // ⋯ → 제목 수정(2026-12-04, 우선 제목만). 없으면 ⋯를 그리지 않는다(예시 화면)
+  onRename?: (
+    title: string,
+  ) => Promise<{ ok: true } | { ok: false; message: string }>;
+  // sort: 정리할 링크(카테고리 고르기·저장·건너뛰기). recent: 다 정리한 뒤 "최근 추가한 링크"(2026-12-04, FEAT-009 AC-18) —
+  // 카테고리는 읽기 전용 칩, 바꾸기는 ⋯ → 카테고리 변경, 아래 버튼은 [다음]만
+  mode?: "sort" | "recent";
+  // recent에서 카테고리를 바꾼다(다음 링크로 넘기지 않는다)
+  onChangeCategory?: (categoryId: string) => void;
 }) {
   const [broken, setBroken] = useState<string[]>([]);
   // 고르기 전에는 비어 있다(자동으로 첫 카테고리를 고르지 않는다). 이미 정한 링크는 그 값으로 시작
@@ -79,6 +92,21 @@ export function TriageRow({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const nameBox = useRef<HTMLInputElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renameSaving, setRenameSaving] = useState(false);
+  const titleBox = useRef<HTMLInputElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const [changing, setChanging] = useState(false);
+  // 바꾸기 창에서 새로 만든 카테고리는 만들 때 이미 적용됐다. 이어지는 고르기에서 같은 요청을 다시 보내지 않는다
+  const appliedOnCreate = useRef<string | null>(null);
+  // ⋯ 메뉴가 다 닫힌 뒤에 고르기 창을 연다. 메뉴가 포커스를 ⋯로 돌려주면 새 창이 "바깥으로 포커스가 나갔다"며 바로 닫힌다
+  const changeAfterMenu = useRef(false);
+  const recent = mode === "recent";
+  const currentCategory = categories.find((c) => c.id === categoryId) ?? null;
+  const canChange = recent && !!onChangeCategory && categories.length > 0;
   const trimmed = name.trim();
   const tooLong = trimmed.length > MAX_CATEGORY_LENGTH;
   const canCreate = trimmed.length > 0 && !tooLong && !saving;
@@ -113,10 +141,36 @@ export function TriageRow({
   );
   const title = link.displayTitle ?? link.title ?? origin(link.url);
 
+  // 제목 수정(⋯ → 제목 수정): 지금 보이는 제목을 채운 입력칸. Enter·[저장] 저장, Esc·[취소] 닫기
+  function startRename() {
+    setMenuOpen(false);
+    setDraft(title);
+    setRenameError(null);
+    setRenaming(true);
+    requestAnimationFrame(() => titleBox.current?.select());
+  }
+
+  function stopRename() {
+    setRenaming(false);
+    setRenameError(null);
+    requestAnimationFrame(() => moreButton.current?.focus());
+  }
+
+  async function saveRename() {
+    if (!onRename || renameSaving) return;
+    if (draft.trim() === title) return stopRename();
+    setRenameSaving(true);
+    const r = await onRename(draft);
+    setRenameSaving(false);
+    if (r.ok) stopRename();
+    else setRenameError(r.message);
+  }
+
   return (
     <article
       aria-label="최근 추가한 링크"
-      className="flex flex-col gap-4 rounded-[20px] bg-surface p-3.5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:flex-row md:items-center md:gap-4 md:px-4"
+      // 2026-12-04(FEAT-009 AC-14): 즐겨찾기와 나란히 놓이며 폭이 좁아져 버튼 줄을 늘 아래로 내린다
+      className="flex flex-col gap-4 rounded-[20px] bg-surface p-3.5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:p-5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -140,15 +194,77 @@ export function TriageRow({
             />
           )}
         </span>
-        <div className="min-w-0">
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block truncate text-sm font-bold hover:underline focus-visible:focus-ring"
-          >
-            {title}
-          </a>
+        <div className="min-w-0 flex-1">
+          {renaming ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`triage-title-${link.id}`} className="sr-only">
+                제목
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={titleBox}
+                  id={`triage-title-${link.id}`}
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setRenameError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      stopRename();
+                    } else if (
+                      e.key === "Enter" &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      void saveRename();
+                    }
+                  }}
+                  aria-invalid={!!renameError || undefined}
+                  aria-describedby={
+                    renameError ? `triage-title-err-${link.id}` : undefined
+                  }
+                  placeholder="비워 두면 페이지 제목을 써요"
+                  className={`min-h-11 min-w-0 flex-1 kp-field text-sm ${renameError ? "border-destructive" : ""}`}
+                />
+                <button
+                  type="button"
+                  onClick={stopRename}
+                  className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground focus-visible:focus-ring"
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveRename()}
+                  disabled={renameSaving}
+                  className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:opacity-50"
+                >
+                  저장
+                </button>
+              </div>
+              {renameError && (
+                <p
+                  id={`triage-title-err-${link.id}`}
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
+                  {renameError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              // 줄을 아래로 내려 폭이 남으니 제목은 두 줄까지(2026-12-04)
+              className="line-clamp-2 text-sm font-bold break-all hover:underline focus-visible:focus-ring md:text-[15px]"
+            >
+              {title}
+            </a>
+          )}
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {link.meta ?? origin(link.url)}
           </p>
@@ -169,137 +285,237 @@ export function TriageRow({
             </ul>
           )}
         </div>
+        {/* ⋯ 메뉴(2026-12-04): 우선 제목 수정만. 링크 수정 모달(LINK-03) 입구는 나중에 */}
+        {(onRename || canChange) && !renaming && (
+          <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
+            <Popover.Trigger
+              ref={moreButton}
+              aria-label={`${title} 더 보기`}
+              className="-mt-1 -mr-1 inline-flex size-10 shrink-0 items-center justify-center self-start rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:focus-ring"
+            >
+              <HomeIcon name="more" size={20} />
+            </Popover.Trigger>
+            <Popover.Content
+              aria-label="링크 메뉴"
+              onCloseAutoFocus={(e) => {
+                if (!changeAfterMenu.current) return;
+                changeAfterMenu.current = false;
+                e.preventDefault();
+                setChanging(true);
+              }}
+              side="bottom"
+              align="end"
+              sideOffset={4}
+              collisionPadding={8}
+              className="z-50 w-40 rounded-xl border border-border-subtle bg-surface p-1.5 shadow-[0_8px_24px_var(--shadow-soft)]"
+            >
+              {onRename && (
+                <button
+                  type="button"
+                  onClick={startRename}
+                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:focus-ring"
+                >
+                  제목 수정
+                </button>
+              )}
+              {canChange && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeAfterMenu.current = true;
+                    setMenuOpen(false);
+                  }}
+                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:focus-ring"
+                >
+                  카테고리 변경
+                </button>
+              )}
+            </Popover.Content>
+          </Popover.Root>
+        )}
       </div>
-      <div className="flex flex-col gap-2 md:flex-row md:items-start">
-        {creating ? (
-          // FEAT-008 AC-13 만드는 중: 입력칸 + [취소] [저장]. Enter면 저장, Esc면 취소
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <label htmlFor={`triage-new-cat-${link.id}`} className="sr-only">
-                새 카테고리 이름
-              </label>
-              <input
-                ref={nameBox}
-                id={`triage-new-cat-${link.id}`}
-                type="text"
-                value={name}
-                placeholder="카테고리 이름"
-                aria-invalid={tooLong || !!error ? true : undefined}
-                aria-describedby={
-                  tooLong || error ? `triage-new-cat-err-${link.id}` : undefined
+      {recent ? (
+        // 다 정리한 뒤: 할 일이 아니라 보는 카드. 카테고리는 칩으로만, 바꾸기는 ⋯ 메뉴에서
+        <div className="flex items-center gap-2 border-t border-border-subtle pt-4">
+          {changing ? (
+            <CategoryPicker
+              defaultOpen
+              value={categoryId}
+              categories={categories}
+              onSelect={(next) => {
+                setCategoryId(next);
+                setChanging(false);
+                if (appliedOnCreate.current === next) {
+                  appliedOnCreate.current = null;
+                  return;
                 }
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void submitName();
+                onChangeCategory?.(next);
+              }}
+              onCreate={
+                onCreate &&
+                (async (name) => {
+                  const r = await onCreate(name);
+                  if (r.ok) appliedOnCreate.current = r.categoryId;
+                  return r;
+                })
+              }
+              onPin={onPin}
+            />
+          ) : (
+            <span className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-medium">
+              <HomeIcon name="folder" size={15} />
+              <span className="truncate">
+                {currentCategory?.name ?? "미분류"}
+              </span>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onSkip}
+            className="ml-auto min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
+          >
+            다음
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 border-t border-border-subtle pt-4 md:flex-row md:items-start">
+          {creating ? (
+            // FEAT-008 AC-13 만드는 중: 입력칸 + [취소] [저장]. Enter면 저장, Esc면 취소
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor={`triage-new-cat-${link.id}`}
+                  className="sr-only"
+                >
+                  새 카테고리 이름
+                </label>
+                <input
+                  ref={nameBox}
+                  id={`triage-new-cat-${link.id}`}
+                  type="text"
+                  value={name}
+                  placeholder="카테고리 이름"
+                  aria-invalid={tooLong || !!error ? true : undefined}
+                  aria-describedby={
+                    tooLong || error
+                      ? `triage-new-cat-err-${link.id}`
+                      : undefined
                   }
-                  if (e.key === "Escape") setCreating(false);
-                }}
-                className="min-h-11 min-w-0 flex-1 kp-field text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setCreating(false)}
-                className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground focus-visible:focus-ring"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={() => void submitName()}
-                disabled={!canCreate}
-                className="min-h-11 shrink-0 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:bg-muted disabled:text-muted-foreground"
-              >
-                저장
-              </button>
-            </div>
-            {(tooLong || error) && (
-              <p
-                id={`triage-new-cat-err-${link.id}`}
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {error ?? NAME_INVALID_MESSAGE}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            {categories.length > 0 && (
-              <CategoryPicker
-                value={categoryId}
-                categories={categories}
-                onSelect={setCategoryId}
-                onCreate={onCreate}
-                onPin={onPin}
-              />
-            )}
-            {categories.length === 0 &&
-              createCategory &&
-              (onCreate ? (
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void submitName();
+                    }
+                    if (e.key === "Escape") setCreating(false);
+                  }}
+                  className="min-h-11 min-w-0 flex-1 kp-field text-sm"
+                />
                 <button
                   type="button"
-                  onClick={startCreating}
-                  className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-muted-foreground/60 px-3.5 text-sm font-medium focus-visible:focus-ring md:flex-none"
+                  onClick={() => setCreating(false)}
+                  className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground focus-visible:focus-ring"
                 >
-                  <HomeIcon name="plus" size={16} />
-                  카테고리 만들기
+                  취소
                 </button>
-              ) : (
                 <button
                   type="button"
-                  aria-disabled="true"
-                  title="준비 중"
-                  className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-muted-foreground/60 px-3.5 text-sm font-medium focus-visible:focus-ring md:flex-none"
-                >
-                  <HomeIcon name="plus" size={16} />
-                  카테고리 만들기
-                  <span className="sr-only">(준비 중)</span>
-                </button>
-              ))}
-            {categories.length > 0 ? (
-              // 고른 카테고리가 없으면 저장할 것이 없다(시안 ①)
-              <button
-                type="button"
-                onClick={() => categoryId && onSave?.(categoryId)}
-                aria-disabled={categoryId ? undefined : "true"}
-                title={categoryId ? undefined : "카테고리를 골라 주세요"}
-                className={`min-h-11 shrink-0 rounded-xl px-5 text-sm font-semibold focus-visible:focus-ring ${
-                  categoryId
-                    ? "bg-primary text-primary-foreground"
-                    : "cursor-default bg-muted text-muted-foreground"
-                }`}
-              >
-                저장
-              </button>
-            ) : (
-              createCategory && (
-                // 고를 카테고리가 없어 아직 저장할 것이 없다(먼저 만들어야 한다)
-                <button
-                  type="button"
-                  aria-disabled="true"
-                  title={onCreate ? "카테고리를 먼저 만들어 주세요" : "준비 중"}
-                  className="min-h-11 shrink-0 cursor-default rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-50 focus-visible:focus-ring"
+                  onClick={() => void submitName()}
+                  disabled={!canCreate}
+                  className="min-h-11 shrink-0 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:bg-muted disabled:text-muted-foreground"
                 >
                   저장
-                  {!onCreate && <span className="sr-only"> (준비 중)</span>}
                 </button>
-              )
-            )}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onSkip}
-          className="min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
-        >
-          건너뛰기
-        </button>
-      </div>
+              </div>
+              {(tooLong || error) && (
+                <p
+                  id={`triage-new-cat-err-${link.id}`}
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
+                  {error ?? NAME_INVALID_MESSAGE}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              {categories.length > 0 && (
+                <CategoryPicker
+                  value={categoryId}
+                  categories={categories}
+                  onSelect={setCategoryId}
+                  onCreate={onCreate}
+                  onPin={onPin}
+                />
+              )}
+              {categories.length === 0 &&
+                createCategory &&
+                (onCreate ? (
+                  <button
+                    type="button"
+                    onClick={startCreating}
+                    className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-muted-foreground/60 px-3.5 text-sm font-medium focus-visible:focus-ring md:flex-none"
+                  >
+                    <HomeIcon name="plus" size={16} />
+                    카테고리 만들기
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    title="준비 중"
+                    className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-muted-foreground/60 px-3.5 text-sm font-medium focus-visible:focus-ring md:flex-none"
+                  >
+                    <HomeIcon name="plus" size={16} />
+                    카테고리 만들기
+                    <span className="sr-only">(준비 중)</span>
+                  </button>
+                ))}
+              {categories.length > 0 ? (
+                // 고른 카테고리가 없으면 저장할 것이 없다(시안 ①)
+                <button
+                  type="button"
+                  onClick={() => categoryId && onSave?.(categoryId)}
+                  aria-disabled={categoryId ? undefined : "true"}
+                  title={categoryId ? undefined : "카테고리를 골라 주세요"}
+                  className={`min-h-11 shrink-0 rounded-xl px-5 text-sm font-semibold focus-visible:focus-ring ${
+                    categoryId
+                      ? "bg-primary text-primary-foreground"
+                      : "cursor-default bg-muted text-muted-foreground"
+                  }`}
+                >
+                  저장
+                </button>
+              ) : (
+                createCategory && (
+                  // 고를 카테고리가 없어 아직 저장할 것이 없다(먼저 만들어야 한다)
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    title={
+                      onCreate ? "카테고리를 먼저 만들어 주세요" : "준비 중"
+                    }
+                    className="min-h-11 shrink-0 cursor-default rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-50 focus-visible:focus-ring"
+                  >
+                    저장
+                    {!onCreate && <span className="sr-only"> (준비 중)</span>}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onSkip}
+            className="min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
+          >
+            건너뛰기
+          </button>
+        </div>
+      )}
     </article>
   );
 }

@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SaveBookmarkForm } from "@/features/bookmarks";
+import { useScrollLock } from "@/shared/lib/useScrollLock";
 import { HomeIcon } from "./HomeIcons";
 
 const TIP_KEY = "keepio.home.firstSaveTipDismissed";
@@ -25,17 +26,19 @@ function tipDismissed() {
 }
 
 // 모바일 링크 추가(07-BRAND, 2026-11-21 상태 시트 6번): 본문 저장 칸 대신 오른쪽 아래 + 버튼.
-// 누르면 아래에서 시트가 올라오고 같은 저장 폼을 쓴다. 저장하면 시트를 닫는다.
+// 누르면 아래에서 시트가 올라오고 같은 저장 폼을 쓴다. 저장하면 onSaved(링크 ID)를 부르고 시트를 닫는다.
 // tip: 처음 온 사용자(링크 0개)에게만 버튼 옆 말풍선. 닫으면 이 기기에서는 다시 나오지 않고, 첫 저장 뒤에는 tip이 꺼진다.
 // PC(md 이상)에서는 그리지 않는다(본문 저장 카드)
 export function MobileAddLink({
   open,
   onOpenChange,
   tip = false,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tip?: boolean;
+  onSaved?: (bookmarkId: string) => void;
 }) {
   const titleId = useId();
   const fabRef = useRef<HTMLButtonElement>(null);
@@ -44,12 +47,15 @@ export function MobileAddLink({
   const storedDismissed = useSyncExternalStore(noop, tipDismissed, () => true);
   const [closedNow, setClosedNow] = useState(false);
   const hideTip = storedDismissed || closedNow;
+  // 시트가 열려 있는 동안 뒤 화면 스크롤을 막는다(2026-12-04)
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
     sheetRef.current?.querySelector<HTMLInputElement>("input")?.focus();
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onOpenChange(false);
+      // 안쪽(카테고리 고르기 Popover 등)이 이미 닫으며 처리한 Esc는 넘긴다
+      if (e.key === "Escape" && !e.defaultPrevented) onOpenChange(false);
     }
     // 시트가 열린 채 PC 폭이 되면 닫는다(PC는 본문 저장 카드)
     const wide = window.matchMedia?.("(min-width: 768px)");
@@ -142,10 +148,16 @@ export function MobileAddLink({
               </button>
             </div>
             {/* 홈 v3 모바일 시트 시안: 초록 안내 한 줄 + 큰 밑줄 칸 + 전체 폭 [저장](2026-12-01) */}
-            <p className="text-[13px] font-medium text-save-line">
+            <p className="text-[13px] text-muted-foreground">
               링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요.
             </p>
-            <SaveBookmarkForm onSaved={close} large />
+            <SaveBookmarkForm
+              onSaved={(id) => {
+                onSaved?.(id);
+                close();
+              }}
+              large
+            />
           </div>
         </div>
       )}

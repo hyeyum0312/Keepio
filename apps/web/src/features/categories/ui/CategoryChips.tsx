@@ -1,7 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { CreateCategoryResult } from "../model/useCategories";
+import type {
+  CreateCategoryResult,
+  RenameCategoryResult,
+} from "../model/useCategories";
 import { CatIcon } from "./CatIcons";
 import { CategoryManage } from "./CategoryManage";
 
@@ -36,6 +39,8 @@ export function CategoryChips({
   onCreate,
   onDelete,
   onPin,
+  onRename,
+  onMerge,
 }: {
   categories: ChipCategory[];
   totalCount?: number;
@@ -48,6 +53,12 @@ export function CategoryChips({
   // 관리 모달. 실패하면 서버 문구
   onDelete?: (categoryId: string) => Promise<string | null>;
   onPin?: (categoryId: string, pinned: boolean) => Promise<string | null>;
+  // 관리 모달의 이름 바꾸기·합치기(AC-05·17)
+  onRename?: (
+    categoryId: string,
+    name: string,
+  ) => Promise<RenameCategoryResult>;
+  onMerge?: (sourceId: string, targetId: string) => Promise<string | null>;
 }) {
   const id = useId();
   const [managing, setManaging] = useState(false);
@@ -83,125 +94,132 @@ export function CategoryChips({
 
   return (
     <div className="flex flex-col gap-1.5">
+      {/* [+ 카테고리]·[관리]는 늘 맨 앞에 고정하고, 칩만 옆으로 민다(2026-12-04 사용자 요청). 묶음 이름은 줄 전체에 */}
       <div
         role="group"
         aria-label="카테고리"
-        className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5"
+        className="flex items-center gap-2"
       >
-        {favoriteCount !== undefined && (
-          <Chip
-            label="즐겨찾기"
-            icon={
-              <svg
-                aria-hidden="true"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className={
-                  value.kind === "favorite"
-                    ? "shrink-0 text-primary-foreground"
-                    : "shrink-0 text-favorite"
-                }
+        {(onCreate || (onDelete && categories.length > 0)) && (
+          <div className="flex shrink-0 items-center gap-1 border-r border-border-subtle pr-2">
+            {onCreate &&
+              (creating ? (
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <label htmlFor={`${id}-new`} className="sr-only">
+                    새 카테고리 이름
+                  </label>
+                  <input
+                    id={`${id}-new`}
+                    autoFocus
+                    type="text"
+                    value={name}
+                    placeholder="카테고리 이름"
+                    disabled={saving}
+                    aria-invalid={shownError ? true : undefined}
+                    aria-describedby={shownError ? `${id}-err` : undefined}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        void save();
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        closeCreate();
+                      }
+                    }}
+                    className="min-h-11 w-40 kp-field text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={closeCreate}
+                    disabled={saving}
+                    className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground focus-visible:focus-ring"
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void save()}
+                    disabled={!canSave}
+                    className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:bg-muted disabled:text-muted-foreground"
+                  >
+                    저장
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCreating(true)}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-dashed border-muted-foreground/60 px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
+                >
+                  <CatIcon name="plus" size={16} />
+                  카테고리
+                </button>
+              ))}
+            {onDelete && categories.length > 0 && (
+              <button
+                ref={manageButton}
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={managing}
+                onClick={() => setManaging(true)}
+                className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
               >
-                <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
-              </svg>
-            }
-            count={favoriteCount}
-            pressed={value.kind === "favorite"}
-            onClick={() => onChange({ kind: "favorite" })}
-          />
+                관리
+              </button>
+            )}
+          </div>
         )}
-        <Chip
-          label="전체"
-          count={totalCount}
-          pressed={value.kind === "all"}
-          onClick={() => onChange({ kind: "all" })}
-        />
-        <Chip
-          label="미분류"
-          count={uncategorizedCount}
-          pressed={value.kind === "uncategorized"}
-          onClick={() => onChange({ kind: "uncategorized" })}
-        />
-        {categories.map((c) => (
-          <Chip
-            key={c.id}
-            label={c.name}
-            count={c.bookmarkCount}
-            pressed={value.kind === "category" && value.id === c.id}
-            onClick={() => onChange({ kind: "category", id: c.id })}
-          />
-        ))}
-        {onCreate &&
-          (creating ? (
-            <span className="flex shrink-0 items-center gap-1.5">
-              <label htmlFor={`${id}-new`} className="sr-only">
-                새 카테고리 이름
-              </label>
-              <input
-                id={`${id}-new`}
-                autoFocus
-                type="text"
-                value={name}
-                placeholder="카테고리 이름"
-                disabled={saving}
-                aria-invalid={shownError ? true : undefined}
-                aria-describedby={shownError ? `${id}-err` : undefined}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    void save();
-                  } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    closeCreate();
+        <div className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-0.5">
+          {favoriteCount !== undefined && (
+            <Chip
+              label="즐겨찾기"
+              icon={
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className={
+                    value.kind === "favorite"
+                      ? "shrink-0 text-chip-on-foreground"
+                      : "shrink-0 text-favorite"
                   }
-                }}
-                className="min-h-11 w-40 kp-field text-sm"
-              />
-              <button
-                type="button"
-                onClick={closeCreate}
-                disabled={saving}
-                className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground focus-visible:focus-ring"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={() => void save()}
-                disabled={!canSave}
-                className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:bg-muted disabled:text-muted-foreground"
-              >
-                저장
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setCreating(true)}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-dashed border-muted-foreground/60 px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
-            >
-              <CatIcon name="plus" size={16} />
-              카테고리
-            </button>
+                >
+                  <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
+                </svg>
+              }
+              count={favoriteCount}
+              pressed={value.kind === "favorite"}
+              onClick={() => onChange({ kind: "favorite" })}
+            />
+          )}
+          <Chip
+            label="전체"
+            count={totalCount}
+            pressed={value.kind === "all"}
+            onClick={() => onChange({ kind: "all" })}
+          />
+          <Chip
+            label="미분류"
+            count={uncategorizedCount}
+            pressed={value.kind === "uncategorized"}
+            onClick={() => onChange({ kind: "uncategorized" })}
+          />
+          {categories.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.name}
+              count={c.bookmarkCount}
+              pressed={value.kind === "category" && value.id === c.id}
+              onClick={() => onChange({ kind: "category", id: c.id })}
+            />
           ))}
-        {onDelete && categories.length > 0 && (
-          <button
-            ref={manageButton}
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={managing}
-            onClick={() => setManaging(true)}
-            className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
-          >
-            관리
-          </button>
-        )}
+        </div>
       </div>
       {managing && onDelete && (
         <CategoryManage
@@ -219,6 +237,22 @@ export function CategoryChips({
             return message;
           }}
           onPin={onPin}
+          onRename={onRename}
+          onMerge={
+            onMerge &&
+            (async (sourceId, targetId) => {
+              const message = await onMerge(sourceId, targetId);
+              // 보던 칩이 합쳐져 사라지면 합친 쪽 칩으로
+              if (
+                !message &&
+                value.kind === "category" &&
+                value.id === sourceId
+              ) {
+                onChange({ kind: "category", id: targetId });
+              }
+              return message;
+            })
+          }
           onClose={() => {
             setManaging(false);
             manageButton.current?.focus();
@@ -234,6 +268,7 @@ export function CategoryChips({
   );
 }
 
+// 선택된 칩은 연두(--chip-on) + 진한 연두 테두리(--chip-on-border, 2026-12-04 사용자 요청: 노랑 → 연두). 고르지 않은 칩은 흰 면 + 연한 선 그대로
 function Chip({
   label,
   icon,
@@ -254,7 +289,7 @@ function Chip({
       onClick={onClick}
       className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap focus-visible:focus-ring ${
         pressed
-          ? "bg-primary text-primary-foreground"
+          ? "border border-chip-on-border bg-chip-on font-semibold text-chip-on-foreground"
           : "border border-border-subtle bg-surface text-foreground hover:bg-muted"
       }`}
     >
@@ -264,7 +299,7 @@ function Chip({
         <span
           className={
             pressed
-              ? "text-xs text-primary-foreground/80"
+              ? "text-xs text-chip-on-foreground"
               : "text-xs text-muted-foreground"
           }
         >

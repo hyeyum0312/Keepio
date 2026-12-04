@@ -116,14 +116,14 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
   it("제목·태그는 접혀 있다가 펼치면 보이고, 다시 접어도 입력한 값은 함께 저장된다", async () => {
     const { bodies } = setup();
     await userEvent.click(screen.getByRole("button", { name: "링크 저장" }));
-    const toggle = screen.getByRole("button", {
+    const toggle = screen.getByRole("switch", {
       name: "추가 정보 입력하기 (선택)",
     });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(screen.getByLabelText("제목 (선택)")).not.toBeVisible();
 
     await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-checked", "true");
     await userEvent.type(screen.getByLabelText("제목 (선택)"), "랜딩");
     await userEvent.click(toggle);
 

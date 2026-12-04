@@ -121,6 +121,9 @@ function stubWidth(mobile: boolean) {
   }));
 }
 
+// 섹션 제목: 미분류가 남아 있으면 "정리할 링크", 다 정리했으면 "최근 추가한 링크"(AC-17)
+const TRIAGE_HEADING = /정리할 링크|최근 추가한 링크/;
+
 describe("홈 (FEAT-009)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -162,31 +165,54 @@ describe("홈 (FEAT-009)", () => {
     unmount();
 
     renderHome([link(2)]);
-    await screen.findByRole("heading", { name: /최근 추가한 링크/ });
+    await screen.findByRole("heading", { name: TRIAGE_HEADING });
     expect(
       screen.queryByRole("heading", { name: /즐겨찾기/ }),
     ).not.toBeInTheDocument();
   });
 
-  it("FEAT-015 AC-05: 즐겨찾기가 여러 개면 카드 배열을 유지한다", async () => {
-    renderHome([
-      { ...link(1), favorite: true },
-      { ...link(2), favorite: true },
-    ]);
-    const section = (
-      await screen.findByRole("heading", { name: /즐겨찾기/ })
-    ).closest("section")!;
-    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(section).getByRole("list")).toHaveClass("md:grid");
+  it("FEAT-009 AC-14: 최근 추가한 링크가 있으면 그 뒤(옆 칸)에 즐겨찾기를 세로 목록으로 10개까지, 넘으면 맨 아래 전체 보기. 다 건너뛰면 카드 배열(최대 6개)", async () => {
+    renderHome(
+      Array.from({ length: 12 }, (_, i) => ({
+        ...link(i + 1),
+        favorite: true,
+      })),
+    );
+    const triage = await screen.findByRole("heading", {
+      name: TRIAGE_HEADING,
+    });
+    const favHeading = await screen.findByRole("heading", { name: /즐겨찾기/ });
+    // 읽는 순서: 최근 추가한 링크 → 즐겨찾기
+    expect(
+      triage.compareDocumentPosition(favHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const section = favHeading.closest("section")!;
+    expect(within(section).getAllByRole("listitem")).toHaveLength(10);
+    expect(
+      within(section).getByRole("link", { name: "… 즐겨찾기 전체 보기" }),
+    ).toHaveAttribute("href", "/links?chip=favorite");
+    expect(within(section).getByRole("list")).not.toHaveClass("md:grid");
     expect(
       within(section).getAllByRole("button", { name: /즐겨찾기:/ }),
-    ).toHaveLength(2);
+    ).toHaveLength(10);
+
+    for (let i = 0; i < 12; i++)
+      await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+    expect(
+      screen.queryByRole("heading", { name: TRIAGE_HEADING }),
+    ).not.toBeInTheDocument();
+    const cards = screen
+      .getByRole("heading", { name: /즐겨찾기/ })
+      .closest("section")!;
+    expect(within(cards).getByRole("list")).toHaveClass("md:grid");
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(6);
   });
 
   it("링크가 하나도 없으면 예시로 채운다: 세 섹션에 예시 표시, 카테고리 만들기, 버킷·공유용 링크 예시", async () => {
     renderHome([]);
     const triage = await screen.findByRole("heading", {
-      name: /최근 추가한 링크/,
+      name: TRIAGE_HEADING,
     });
     expect(triage).toHaveTextContent("예시");
     expect(screen.getByRole("heading", { name: /버킷/ })).toHaveTextContent(
@@ -216,7 +242,7 @@ describe("홈 (FEAT-009)", () => {
   it("링크가 있으면 예시를 보여 주지 않고 개수를 보여 준다", async () => {
     renderHome([link(1)]);
     const heading = await screen.findByRole("heading", {
-      name: /최근 추가한 링크/,
+      name: TRIAGE_HEADING,
     });
     await screen.findByRole("link", { name: "site1.example" });
     expect(heading).not.toHaveTextContent("예시");
@@ -233,8 +259,13 @@ describe("홈 (FEAT-009)", () => {
     });
     const names = within(card)
       .getAllByRole("button")
+      // 제목 옆 ⋯(제목 수정, 2026-12-04)은 아래 줄 버튼 순서와 따로 본다
+      .filter((b) => !b.getAttribute("aria-label")?.endsWith("더 보기"))
       .map((b) => b.textContent?.trim());
     expect(names).toEqual(["카테고리 만들기", "저장", "건너뛰기"]);
+    expect(
+      within(card).getByRole("button", { name: "site1.example 더 보기" }),
+    ).toBeInTheDocument();
     // 만들기는 누를 수 있고, 고를 카테고리가 없으니 저장만 막는다
     expect(
       within(card).getByRole("button", { name: "카테고리 만들기" }),
@@ -287,20 +318,72 @@ describe("홈 (FEAT-009)", () => {
     );
   });
 
-  it("FEAT-008 AC-09·D-19: 카테고리가 있으면 고르기가 보이고, 이미 정한 카테고리가 골라진 채로 나온다", async () => {
-    renderHome([{ ...link(1), categoryId: "c-2" }], null, false, [
+  it("FEAT-009 AC-18: 다 정리한 뒤(최근 추가한 링크)에는 카테고리를 칩으로만 보이고 [다음]만 둔다. ⋯ → 카테고리 변경으로 고르면 그 링크에 적용하고 넘기지 않는다", async () => {
+    const { calls } = renderHome(
+      [{ ...link(1), categoryId: "c-2" }],
+      null,
+      false,
+      [
+        { id: "c-1", name: "디자인", bookmarkCount: 0, pinned: false },
+        { id: "c-2", name: "여행", bookmarkCount: 1, pinned: false },
+      ],
+    );
+    const card = await screen.findByRole("article", {
+      name: "최근 추가한 링크",
+    });
+    await waitFor(() =>
+      expect(within(card).getByText("여행")).toBeInTheDocument(),
+    );
+    expect(
+      within(card).queryByRole("button", { name: /^저장/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "다음" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: "site1.example 더 보기" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "카테고리 변경" }),
+    );
+    // 고르기 창이 바로 열린다
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "카테고리 고르기" })).getByRole(
+        "option",
+        { name: /디자인/ },
+      ),
+    );
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "PATCH",
+        path: "/api/bookmarks/id-1",
+        body: { categoryId: "c-1" },
+      }),
+    );
+    // 넘기지 않고 같은 링크에 바뀐 칩
+    expect(within(card).getByText("디자인")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("link", { name: "site1.example" }),
+    ).toBeInTheDocument();
+  });
+
+  it("FEAT-008 AC-09·D-19: 정리할 링크가 남아 있으면 이미 정한 링크도 고르기에 그 카테고리가 골라진 채로 나온다", async () => {
+    renderHome([link(2), { ...link(1), categoryId: "c-2" }], null, false, [
       { id: "c-1", name: "디자인", bookmarkCount: 0, pinned: false },
       { id: "c-2", name: "여행", bookmarkCount: 1, pinned: false },
     ]);
     const card = await screen.findByRole("article", {
       name: "최근 추가한 링크",
     });
-    // 고르기 버튼에 이미 정한 카테고리 이름이 보인다
     await waitFor(() =>
       expect(
-        within(card).getByRole("button", { name: /여행/ }),
+        within(card).getByRole("button", { name: /카테고리 선택/ }),
       ).toBeInTheDocument(),
     );
+    expect(
+      within(card).getByRole("button", { name: "건너뛰기" }),
+    ).toBeInTheDocument();
   });
 
   it("카테고리를 고를 수 있으면 [카테고리 선택] [저장] [건너뛰기] 순서 (미리보기)", async () => {
@@ -328,15 +411,95 @@ describe("홈 (FEAT-009)", () => {
       await screen.findByRole("link", { name: "site1.example" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /최근 추가한 링크/ }),
+      screen.getByRole("heading", { name: TRIAGE_HEADING }),
     ).toHaveTextContent("2개");
     await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
     expect(
       screen.getByRole("link", { name: "site2.example" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("heading", { name: TRIAGE_HEADING }),
+    ).toHaveTextContent("1개");
+  });
+
+  it.each([
+    ["PC 저장 카드", false],
+    ["모바일 시트", true],
+  ])(
+    "AC-13 %s: 링크를 저장하면 최근 추가한 링크가 바로 그 링크로 바뀐다(카테고리가 있어 뒤에 놓여도)",
+    async (_, mobile) => {
+      stubWidth(mobile);
+      const items = [link(1), link(2)];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+          const url = new URL(String(input), "http://local");
+          if (url.pathname === "/api/categories")
+            return json(200, { items: [] });
+          if (url.pathname === "/api/bookmarks" && init.method === "POST") {
+            const saved = { ...link(3), categoryId: "c-1" };
+            items.push(saved);
+            return json(201, saved);
+          }
+          if (url.searchParams.get("favorite"))
+            return json(200, { items: [], nextCursor: null });
+          return json(200, { items, nextCursor: null });
+        }),
+      );
+      render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <Home />
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("link", { name: "site1.example" });
+      if (mobile)
+        await userEvent.click(
+          screen.getByRole("button", { name: "링크 추가" }),
+        );
+      const form = mobile
+        ? screen.getByRole("dialog", { name: "링크 추가" })
+        : screen.getByRole("region", { name: "링크 저장" });
+      await userEvent.type(
+        within(form).getByLabelText("링크 주소"),
+        "https://site3.example/page",
+      );
+      await userEvent.click(within(form).getByRole("button", { name: "저장" }));
+      expect(
+        await screen.findByRole("link", { name: "site3.example" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "site1.example" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("FEAT-009 AC-17: 미분류가 남아 있으면 '정리할 링크'로 미분류만 세고 먼저 보여 준다. 다 건너뛰면 '최근 추가한 링크'로 바뀌고 남은 링크를 센다", async () => {
+    renderHome([{ ...link(3), categoryId: "c-1" }, link(2), link(1)]);
+    const heading = await screen.findByRole("heading", { name: /정리할 링크/ });
+    expect(heading).toHaveTextContent("2개");
+    expect(
+      screen.getByRole("link", { name: "site2.example" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+    expect(
+      screen.getByRole("heading", { name: /정리할 링크/ }),
+    ).toHaveTextContent("1개");
+    await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+
+    expect(
+      screen.queryByRole("heading", { name: /정리할 링크/ }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("heading", { name: /최근 추가한 링크/ }),
     ).toHaveTextContent("1개");
+    expect(
+      screen.getByRole("link", { name: "site3.example" }),
+    ).toBeInTheDocument();
   });
 
   it("모든 링크를 건너뛰면 최근 추가한 링크 섹션이 사라진다", async () => {
@@ -345,7 +508,7 @@ describe("홈 (FEAT-009)", () => {
       await screen.findByRole("button", { name: "건너뛰기" }),
     );
     expect(
-      screen.queryByRole("heading", { name: /최근 추가한 링크/ }),
+      screen.queryByRole("heading", { name: TRIAGE_HEADING }),
     ).not.toBeInTheDocument();
   });
 
@@ -353,7 +516,7 @@ describe("홈 (FEAT-009)", () => {
     renderHome([link(1), link(2)], "next");
     await screen.findByRole("link", { name: "site1.example" });
     expect(
-      screen.getByRole("heading", { name: /최근 추가한 링크/ }),
+      screen.getByRole("heading", { name: TRIAGE_HEADING }),
     ).not.toHaveTextContent("개");
   });
 
@@ -536,7 +699,7 @@ describe("홈 미리보기", () => {
     // 세 섹션 모두 제목 줄 끝에 "전체 보기"(목록 화면 전에는 준비 중)
     // 최근 추가한 링크의 전체 보기는 내 링크(/links)로 간다(2026-11-21)
     expect(
-      screen.getByRole("link", { name: "최근 추가한 링크 전체 보기" }),
+      screen.getByRole("link", { name: /(정리할|최근 추가한) 링크 전체 보기/ }),
     ).toHaveAttribute("href", "/links");
     for (const section of ["버킷", "공유용 링크"]) {
       expect(

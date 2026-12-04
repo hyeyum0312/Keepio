@@ -30,4 +30,28 @@ describe("useTriageQueue (FEAT-009)", () => {
     rerender({ items: [a, c] });
     expect(result.current.current).toBe(c);
   });
+
+  it("show: 저장한 링크로 바로 바꾸고, 목록에 아직 없으면 들어올 때 바꾼다. 건너뛴 링크도 다시 보여 준다 (AC-13)", () => {
+    const { result, rerender } = renderHook(
+      ({ items }) => useTriageQueue(items),
+      { initialProps: { items: [a, b] } },
+    );
+    act(() => result.current.skip("a"));
+    expect(result.current.current).toBe(b);
+
+    // 목록을 다시 받기 전: 보던 링크를 둔다
+    act(() => result.current.show("c"));
+    expect(result.current.current).toBe(b);
+    // 새 링크가 들어오면 그 링크로(카테고리가 있어 뒤에 있어도)
+    rerender({ items: [a, b, c] });
+    expect(result.current.current).toBe(c);
+    // 그 뒤로는 다시 그 자리를 지킨다
+    rerender({ items: [b, a, c] });
+    expect(result.current.current).toBe(c);
+
+    // 건너뛴 링크를 다시 저장(복구)하면 다시 보인다
+    act(() => result.current.show("a"));
+    expect(result.current.current).toBe(a);
+    expect(result.current.remaining).toBe(3);
+  });
 });

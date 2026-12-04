@@ -5,6 +5,7 @@ import {
   getCategoriesControllerListQueryKey,
   useBookmarksControllerUpdate,
   useCategoriesControllerCreate,
+  useCategoriesControllerMerge,
   useCategoriesControllerRemove,
   useCategoriesControllerUpdate,
 } from "@keepio/api-client";
@@ -111,6 +112,66 @@ export function useDeleteCategory() {
     const res = await submit(
       () => remove.mutateAsync({ id: categoryId }),
       (r) => r.status === 204,
+    );
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: getCategoriesControllerListQueryKey(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: getBookmarksControllerListQueryKey(),
+      }),
+    ]);
+    return res.ok ? null : res.message;
+  };
+}
+
+// 이름 바꾸기 결과. 같은 이름이 이미 있으면(409 CATEGORY_DUPLICATE) conflictId로 그 카테고리를 알려 준다 — 화면은 합치기를 권한다(AC-05·17)
+export type RenameCategoryResult =
+  { ok: true } | { ok: false; message: string; conflictId?: string };
+
+// FEAT-008 AC-17. 이름만 바꾼다(링크 연결 그대로). 끝나면 카테고리 목록과 링크 목록(줄의 카테고리 이름)을 다시 받는다
+export function useRenameCategory() {
+  const update = useCategoriesControllerUpdate();
+  const queryClient = useQueryClient();
+
+  return async function renameCategory(
+    categoryId: string,
+    name: string,
+  ): Promise<RenameCategoryResult> {
+    const res = await submit(
+      () => update.mutateAsync({ id: categoryId, data: { name } }),
+      (r) => r.status === 200,
+    );
+    if (res.ok) {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getCategoriesControllerListQueryKey(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getBookmarksControllerListQueryKey(),
+        }),
+      ]);
+      return { ok: true };
+    }
+    const conflictId =
+      res.res?.status === 409 ? res.res.data.categoryId : undefined;
+    return { ok: false, message: res.message, conflictId };
+  };
+}
+
+// FEAT-008 AC-05. source의 링크를 모두 target으로 옮기고 source를 지운다. 끝나면 카테고리 목록과 링크 목록을 다시 받는다.
+// 실패하면 서버 문구를 돌려준다
+export function useMergeCategory() {
+  const merge = useCategoriesControllerMerge();
+  const queryClient = useQueryClient();
+
+  return async function mergeCategory(
+    sourceId: string,
+    targetId: string,
+  ): Promise<string | null> {
+    const res = await submit(
+      () => merge.mutateAsync({ id: sourceId, data: { targetId } }),
+      (r) => r.status === 200,
     );
     await Promise.all([
       queryClient.invalidateQueries({

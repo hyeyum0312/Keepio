@@ -14,11 +14,12 @@ import {
   useSetCategoryPinned,
 } from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
+import { useScrollLock } from "@/shared/lib/useScrollLock";
 import { BookmarkThumb } from "./BookmarkThumb";
 import { addTag, TagInput } from "./TagInput";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
-const MAX_TITLE = 100;
+const MAX_TITLE = 500;
 
 type Snapshot = { title: string; categoryId: string | null; tags: string[] };
 
@@ -35,6 +36,8 @@ export function LinkEditModal({
   // saved: 서버에 무엇이든 반영했는지(목록을 다시 받을지)
   onClose: (saved: boolean) => void;
 }) {
+  // 열려 있는 동안 뒤 화면 스크롤을 막는다(2026-12-04)
+  useScrollLock();
   const id = useId();
   const update = useBookmarksControllerUpdate();
   const upload = useBookmarksControllerUploadThumbnail();

@@ -106,20 +106,20 @@ describe("PATCH /api/bookmarks/:id (FEAT-011)", () => {
     expect(again.body.title).toBeNull();
   });
 
-  it("AC-03: 100자를 넘기면 400 VALIDATION_FAILED, title이 없거나 문자열이 아니면 400", async () => {
+  it("AC-03: 500자를 넘기면 400 VALIDATION_FAILED, title이 없거나 문자열이 아니면 400", async () => {
     const userId = await newUser();
     const saved = await save(userId, { url: "https://example.com/long" });
 
     const long = await patch(userId, saved.body.id, {
-      title: "가".repeat(101),
+      title: "가".repeat(501),
     });
     expect(long.status).toBe(400);
     expect(long.body).toMatchObject({
       code: "VALIDATION_FAILED",
-      message: "제목은 100자까지 입력할 수 있어요.",
+      message: "제목은 500자까지 입력할 수 있어요.",
     });
     expect(
-      (await patch(userId, saved.body.id, { title: "가".repeat(100) })).status,
+      (await patch(userId, saved.body.id, { title: "가".repeat(500) })).status,
     ).toBe(200);
     // 고칠 항목이 하나도 없는 요청과 문자열이 아닌 제목은 400(FEAT-008로 categoryId가 생긴 뒤에도 유지)
     expect((await patch(userId, saved.body.id, {})).status).toBe(400);

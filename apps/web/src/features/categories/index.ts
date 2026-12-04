@@ -8,10 +8,13 @@ export { CategoryManage, type ManagedCategory } from "./ui/CategoryManage";
 export { CategoryPicker, type PickerCategory } from "./ui/CategoryPicker";
 export {
   type CreateCategoryResult,
+  type RenameCategoryResult,
   useApplyCategory,
   useCategories,
   useCreateCategory,
   useCreateCategoryAndApply,
   useDeleteCategory,
+  useMergeCategory,
+  useRenameCategory,
   useSetCategoryPinned,
 } from "./model/useCategories";

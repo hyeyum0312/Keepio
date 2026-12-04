@@ -1,22 +1,31 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useScrollLock } from "@/shared/lib/useScrollLock";
 
 export function ConfirmDialog({
   title,
   description,
   onCancel,
   onConfirm,
+  confirmLabel = "삭제",
+  busyLabel = "삭제 중…",
+  tone = "destructive",
 }: {
   title: string;
   description: string;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
+  // 기본은 삭제 확인. 합치기처럼 지우지 않는 확인은 tone="primary"(CAT-01, 2026-12-04)
+  confirmLabel?: string;
+  busyLabel?: string;
+  tone?: "destructive" | "primary";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const [busy, setBusy] = useState(false);
+  useScrollLock();
 
   useEffect(() => {
     const element = dialog.current;
@@ -70,9 +79,11 @@ export function ConfirmDialog({
           type="button"
           disabled={busy}
           onClick={() => void confirm()}
-          className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:opacity-50"
+          className={`min-h-11 rounded-xl px-4 text-sm font-semibold text-primary-foreground focus-visible:focus-ring disabled:opacity-50 ${
+            tone === "primary" ? "bg-primary" : "bg-destructive"
+          }`}
         >
-          {busy ? "삭제 중…" : "삭제"}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>

@@ -8,6 +8,8 @@ import {
   useCategories,
   useCreateCategory,
   useDeleteCategory,
+  useMergeCategory,
+  useRenameCategory,
   useSetCategoryPinned,
 } from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
@@ -40,6 +42,8 @@ export function AllLinks() {
   const createCategory = useCreateCategory();
   const deleteCategory = useDeleteCategory();
   const setPinned = useSetCategoryPinned();
+  const renameCategory = useRenameCategory();
+  const mergeCategory = useMergeCategory();
   // 홈 즐겨찾기 "전체 보기"(/links?chip=favorite)로 오면 즐겨찾기 칩을 고른 채 시작한다(FEAT-015 AC-06)
   const [chosen, setChosen] = useState<CategoryChip>(() =>
     typeof window !== "undefined" &&
@@ -211,7 +215,7 @@ export function AllLinks() {
           aria-expanded={adding !== null}
           aria-controls="links-save-card"
           onClick={() => (adding ? closeAdd() : setAdding({ n: Date.now() }))}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-save-action px-4 text-sm font-bold text-save-action-foreground focus-visible:focus-ring"
         >
           <LinkIcon name="plus" size={16} />
           링크 저장
@@ -245,122 +249,128 @@ export function AllLinks() {
           onCreate={createCategory}
           onDelete={deleteCategory}
           onPin={setPinned}
+          onRename={renameCategory}
+          onMerge={mergeCategory}
         />
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-1">
-            {/* 모두 선택: PC는 늘, 모바일은 선택 모드에서만. 고를 링크가 0개면 그리지 않는다 */}
-            {ids.length > 0 && (
-              <label
-                className={`relative size-11 shrink-0 cursor-pointer items-center justify-center ${
-                  selecting ? "flex" : "hidden md:flex"
-                }`}
-              >
-                <input
-                  ref={allBox}
-                  type="checkbox"
-                  checked={all}
-                  onChange={(e) => toggleAll(e.target.checked)}
-                  aria-label="이 화면의 링크 모두 선택"
-                  className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                />
-                <span
-                  aria-hidden="true"
-                  className="kp-thumb-check size-[22px] rounded-[7px] shadow-none! peer-focus-visible:focus-ring"
-                />
-              </label>
-            )}
-            <h2 id="links-list" className="truncate text-base font-bold">
-              <span className={selecting ? "hidden md:inline" : ""}>
-                {title}
-              </span>
-              {selecting && (
-                <span className="md:hidden">{selected.length}개 선택</span>
-              )}
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {(ids.length > 0 || selecting) && (
-              <button
-                type="button"
-                onClick={() => (selecting ? clear() : setMobileMode(true))}
-                className="min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:focus-ring md:hidden"
-              >
-                {selecting ? "완료" : "선택"}
-              </button>
-            )}
-            {!isAllEmpty && (
-              <div
-                role="group"
-                aria-label="보기 방식"
-                className="flex rounded-xl border border-border-subtle bg-surface p-1"
-              >
-                {VIEWS.map((v) => (
-                  <button
-                    key={v.view}
-                    type="button"
-                    aria-pressed={view === v.view}
-                    aria-label={v.label}
-                    title={v.label}
-                    onClick={() => setView(v.view)}
-                    className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:focus-ring aria-pressed:bg-muted aria-pressed:text-foreground"
-                  >
-                    <LinkIcon name={v.icon} size={20} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        <p
-          role="status"
-          className={result ? "text-sm text-muted-foreground" : "sr-only"}
-        >
-          {result}
-        </p>
-        <BookmarkList
-          status="active"
-          view={view}
-          filter={filter}
-          editId={editId}
-          onEditChange={setEditId}
-          emptyMessage={
-            chip.kind === "all"
-              ? undefined
-              : chip.kind === "favorite"
-                ? "즐겨찾기한 링크가 없어요. 목록의 ★을 눌러 추가해요."
-                : chip.kind === "uncategorized"
-                  ? "미분류 링크가 없어요."
-                  : "이 카테고리에 링크가 없어요."
-          }
-          emptyContent={
-            isAllEmpty ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface px-6 py-16 text-center">
-                <div
-                  className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
-                  aria-hidden="true"
+        {/* 목록 묶음(제목·보기 방식·목록)을 흰 카드 + 그림자로 감싼다(2026-12-04 사용자 요청, 홈 즐겨찾기와 같은 면) */}
+        <div className="flex flex-col gap-4 rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-1">
+              {/* 모두 선택: PC는 늘, 모바일은 선택 모드에서만. 고를 링크가 0개면 그리지 않는다 */}
+              {ids.length > 0 && (
+                <label
+                  className={`relative size-11 shrink-0 cursor-pointer items-center justify-center ${
+                    selecting ? "flex" : "hidden md:flex"
+                  }`}
                 >
-                  <LinkIcon name="link" size={28} />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-base font-bold">
-                    아직 저장한 링크가 없어요
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    나중에 다시 보고 싶은 페이지 주소를 저장해 보세요.
-                  </p>
-                </div>
+                  <input
+                    ref={allBox}
+                    type="checkbox"
+                    checked={all}
+                    onChange={(e) => toggleAll(e.target.checked)}
+                    aria-label="이 화면의 링크 모두 선택"
+                    className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="kp-thumb-check size-[22px] rounded-[7px] shadow-none! peer-focus-visible:focus-ring"
+                  />
+                </label>
+              )}
+              <h2 id="links-list" className="truncate text-base font-bold">
+                <span className={selecting ? "hidden md:inline" : ""}>
+                  {title}
+                </span>
+                {selecting && (
+                  <span className="md:hidden">{selected.length}개 선택</span>
+                )}
+              </h2>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {(ids.length > 0 || selecting) && (
                 <button
                   type="button"
-                  onClick={() => setAdding({ n: Date.now() })}
-                  className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+                  onClick={() => (selecting ? clear() : setMobileMode(true))}
+                  className="min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:focus-ring md:hidden"
                 >
-                  첫 링크 저장하기
+                  {selecting ? "완료" : "선택"}
                 </button>
-              </div>
-            ) : undefined
-          }
-          selection={{ selected, onToggle: toggle, always: selecting }}
-        />
+              )}
+              {!isAllEmpty && (
+                <div
+                  role="group"
+                  aria-label="보기 방식"
+                  className="flex rounded-xl border border-border-subtle bg-surface p-1"
+                >
+                  {VIEWS.map((v) => (
+                    <button
+                      key={v.view}
+                      type="button"
+                      aria-pressed={view === v.view}
+                      aria-label={v.label}
+                      title={v.label}
+                      onClick={() => setView(v.view)}
+                      className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:focus-ring aria-pressed:bg-muted aria-pressed:text-foreground"
+                    >
+                      <LinkIcon name={v.icon} size={20} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <p
+            role="status"
+            className={result ? "text-sm text-muted-foreground" : "sr-only"}
+          >
+            {result}
+          </p>
+          <BookmarkList
+            status="active"
+            view={view}
+            filter={filter}
+            editId={editId}
+            onEditChange={setEditId}
+            emptyMessage={
+              chip.kind === "all"
+                ? undefined
+                : chip.kind === "favorite"
+                  ? "즐겨찾기한 링크가 없어요. 목록의 ★을 눌러 추가해요."
+                  : chip.kind === "uncategorized"
+                    ? "미분류 링크가 없어요."
+                    : "이 카테고리에 링크가 없어요."
+            }
+            emptyContent={
+              isAllEmpty ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+                  <div
+                    className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    <LinkIcon name="link" size={28} />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-base font-bold">
+                      아직 저장한 링크가 없어요
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      나중에 다시 보고 싶은 페이지 주소를 저장해 보세요.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAdding({ n: Date.now() })}
+                    className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground focus-visible:focus-ring"
+                  >
+                    첫 링크 저장하기
+                  </button>
+                </div>
+              ) : undefined
+            }
+            selection={{ selected, onToggle: toggle, always: selecting }}
+            bare
+          />
+        </div>
         {selecting && (
           <SelectionBar
             count={selected.length}

@@ -6,6 +6,11 @@
  */
 
 export interface UpdateCategoryDto {
+  /**
+   * 새 이름. 공백·대소문자만 다른 다른 카테고리가 있으면 409와 그 ID(합치기를 권할 때 쓴다)
+   * @maxLength 20
+   */
+  name?: string;
   /** 고정 여부. 고정한 카테고리는 목록 맨 위에 온다(사용자당 8개까지). 같은 값을 다시 보내도 성공한다 */
   pinned?: boolean;
 }

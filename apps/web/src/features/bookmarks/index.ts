@@ -7,3 +7,7 @@ export { FavoriteLinks } from "./ui/FavoriteLinks";
 export { SaveBookmarkForm } from "./ui/SaveBookmarkForm";
 export { SaveLinkCard } from "./ui/SaveLinkCard";
 export { useBookmarkPages } from "./model/useBookmarkPages";
+export {
+  type RenameResult,
+  useRenameBookmark,
+} from "./model/useRenameBookmark";

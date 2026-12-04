@@ -13,8 +13,8 @@ export class SaveBookmarkDto {
   @IsString()
   url!: string;
 
-  // FEAT-010 AC-01. 1~100자(공백 정리 후). 비우면 없음
-  @ApiPropertyOptional({ example: "랜딩 모션 레퍼런스", maxLength: 100 })
+  // FEAT-010 AC-01. 1~500자(공백 정리 후, 2026-12-03 100→500). 비우면 없음
+  @ApiPropertyOptional({ example: "랜딩 모션 레퍼런스", maxLength: 500 })
   @IsOptional()
   @IsString()
   title?: string;

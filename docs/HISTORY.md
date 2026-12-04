@@ -5,6 +5,249 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-04 | feat(web): 링크 저장 성공·실패 토스트 (Radix Toast)
+
+- Feature: FEAT-001(저장)·FEAT-002 AC-05(복구) 화면, ADR-021 §6
+- 목적: 저장이 됐는지 바로 알 수 있게 토스트로 알린다(사용자 요청, Radix 사용 허락).
+- 변경: `@radix-ui/react-toast` 1.3.1 추가(apps/web/package.json만, **lock은 Mac에서 `npm install`로 갱신**). `shared/ui/Toast.tsx`(`ToastProvider`·`useToast`, 3초·아래 가운데·아래로 밀어 닫기·최대 3개), `app/providers.tsx`에 Provider. `SaveBookmarkForm`: 201 "링크를 저장했어요.", 200 "이미 저장한 링크예요."(노란 경고 아이콘, tone `warning`), 복구 "링크를 복구했어요.", 실패는 서버 문구(error). 칸 아래 오류 문구·[복구]는 그대로. 토큰 `--toast`·`--toast-foreground`·`--toast-success`·`--toast-warning`·`--toast-error`, `.kp-toast` 나타남·사라짐·밀기. 테스트 `Toast.test.tsx` 2건·`SaveToast.test.tsx` 3건. 문서 ADR-021·FRONTEND·DESIGN·HOME-02.
+- 영향: 웹만. API·DB·비용 영향 없음. 의존성 1개(+하위 패키지) 추가.
+- 검증: 리눅스 VM 사본(Node 22, toast 설치) apps/web `vitest run` PASS(31파일, 165건) · `tsc --noEmit` PASS · eslint(src) PASS · prettier 적용 · `next build` PASS. Mac `npm install` 후 lock 변경분 확인 필요. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert 후 `npm install`.
+
+## 2026-12-04 | style(web): 링크 저장 버튼 초록, 고른 칩 연두, 즐겨찾기 ★ 반짝임, 홈 즐겨찾기 3줄 스크롤
+
+- Feature: FEAT-015 AC-01(★ 동작), LINK-01·HOME-02(색)
+- 목적: 사용자 요청 — 링크 저장 버튼을 초록으로, 내 링크 고른 칩을 노랑 → 연두로, ★를 켜면 마이크로인터랙션.
+- 변경: 토큰 `--save-action`(라이트 #3F7A2E/흰 글자 5.2:1, 다크 #B4E1A5/#141722) → `SubmitButton tone="save"`(저장 폼 [저장])·내 링크 [+ 링크 저장]. `--chip-on` 라이트 #C8F07A·다크 #B4E36F, 테두리 토큰 `--chip-on-border`(라이트 #5F9A1C 바탕 대비 3.2:1). 홈 즐겨찾기 목록은 3줄(168px)까지 보이고 나머지는 목록 안에서 스크롤 + 위·아래 그림자(`kp-scroll-shadow`, 토큰 `--scroll-shadow`, JS 없이 배경 local/scroll). 카드는 옆 칸 높이까지 늘이지 않고 내용 높이(`Section scrollFill` 제거). `FavoriteButton`: 켤 때만 ★이 2초 둥둥(`.kp-star-float`) + 오른쪽 위 ★의 약 절반 크기 별 3개 반짝임(호버 원 밖까지)(`.kp-sparkle`), 끌 때·실패·동작 줄이기 설정이면 없음. 문서 DESIGN·LINK-01·HOME-02·FEAT-015.
+- 영향: 웹 색·애니메이션만. API·DB·비용 영향 없음.
+- 검증: 아래 항목과 같이 실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 카테고리 관리 모달 이름 바꾸기·같은 이름이면 합치기, [+ 카테고리]·[관리] 맨 앞 고정 (FEAT-008 AC-05·17)
+
+- Feature: FEAT-008 AC-05·17, 화면 CAT-01·LINK-01
+- 목적: 관리 모달에서 이름을 그 자리에서 바꾸고, 이미 있는 이름이면 합치기를 권한다(사용자 결정). 칩이 많아도 [+ 카테고리]·[관리]를 찾기 쉽게 맨 앞에 고정(사용자 요청).
+- 변경: `CategoryManage` 이름(+ 늘 보이는 연필, 마우스를 올리면 밑줄)을 누르면 입력칸, Enter·focusout 저장, Esc 취소(모달은 그대로), 비우거나 그대로면 저장 안 함, 20자 초과는 줄 아래 문구. 409(`CATEGORY_DUPLICATE`)면 "○○으로 합칠까요? ‘△△’의 링크 N개가 ‘○○’으로 옮겨지고 ‘△△’은 사라져요. 태그는 그대로예요." → [합치기]면 merge, [취소]면 입력하던 이름으로 편집 복귀. 보던 칩이 합쳐지면 합친 칩으로. 훅 `useRenameCategory`·`useMergeCategory`, `ConfirmDialog`에 버튼 문구·색(`tone`), 조사 도우미 `shared/lib/josa.ts`. 칩 줄은 [+ 카테고리]·[관리] | 칩들(칩만 가로 스크롤), 묶음 이름 "카테고리"는 줄 전체에. 테스트 `CategoryManage.test.tsx` 7건·`josa.test.ts` 2건, 칩 순서 테스트 갱신. 문서 CAT-01·FEAT-008 5차·LINK-01. 줄마다 따로 두는 [합치기] 버튼과 별칭은 남음.
+- 영향: 웹만(API는 앞 커밋). DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(29파일, 160건) · `tsc --noEmit` PASS · eslint(src) PASS · 바뀐 파일 prettier 적용 · `next build` PASS. api 통합 테스트(앞 커밋 4건)는 미실행 → Mac에서 필요. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(API는 남아도 화면 동작은 이전으로).
+
+## 2026-12-04 | feat(api): 카테고리 이름 바꾸기·합치기 API (FEAT-008 AC-05·17, 화면은 다음 작업)
+
+- Feature: FEAT-008 AC-05(합치기)·AC-17(관리 모달 이름 바꾸기), 화면 CAT-01
+- 목적: 관리 모달에서 이름을 바로 바꾸고, 같은 이름이면 합치기를 권한다(사용자 결정: 합치기까지 이번에).
+- 변경: `PATCH /api/categories/:id`에 `name`(1~20자, 정규화 후 다른 카테고리와 같으면 409 `CATEGORY_DUPLICATE` + `categoryId`, 공백·대소문자만 바꾸는 것은 저장). `POST /api/categories/:id/merge { targetId }`(한 트랜잭션에서 링크(휴지통 포함)를 대상으로 옮기고 원래 카테고리 삭제, 대상 반환. 자기 자신 400, 없거나 남의 것 404). OpenAPI·api-client 재생성(VM에서 nest build → export → orval). 통합 테스트 4건 추가. 별칭(합친 이름으로 다시 만들면 대상 안내)은 아직 없음.
+- 영향: API 추가만(기존 PATCH의 pinned 그대로). DB 구조 변경 없음. 비용 영향 없음.
+- 검증: 리눅스 VM 사본 apps/api `tsc --noEmit` PASS · eslint(categories) PASS · `nest build` PASS. **api 단위·통합 테스트 미실행**(VM에서 SWC 네이티브 바인딩을 못 올림, 통합은 DB 필요) → Mac에서 `npm run test:integration -w @keepio/api` 필요. 관리 모달 화면(이름 칸·focusout 저장·합치기 확인)은 아직 구현 전.
+- 주의/롤백: 이 커밋 revert(API만 추가). 화면이 붙기 전까지 사용자 동작 변화 없음.
+
+## 2026-12-04 | fix(web): 모달·시트가 열려 있으면 뒤 화면이 스크롤되지 않게
+
+- Feature: N/A(공통 UI)
+- 목적: 모달이 떠 있는 동안 뒤 화면이 스크롤됐다(사용자 제보).
+- 변경: `shared/lib/useScrollLock`(html `overflow: hidden`, 겹쳐 열리면 마지막 것이 닫힐 때 푼다, `scrollbar-gutter: stable`이라 가로로 밀리지 않음). 링크 수정 모달·카테고리 관리 모달·확인 모달·모바일 저장 시트에 적용. 테스트 `useScrollLock.test.ts`. FRONTEND.md에 규칙 한 줄.
+- 영향: 위 네 곳이 열려 있는 동안 페이지 스크롤. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(27파일, 151건) · `tsc --noEmit` PASS · eslint(src) PASS. 브라우저(특히 iOS Safari) 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 새 모달·시트를 만들면 `useScrollLock`을 같이 쓴다.
+
+## 2026-12-04 | style(web): 내 링크 고른 칩을 노랑으로
+
+- Feature: FEAT-008 AC-11 화면, LINK-01
+- 목적: 고른 칩 색을 노란 계열로(사용자 요청, 직전에는 파랑).
+- 변경: `--chip-on` 라이트 #FFD43B·다크 #F5C04A, 글자 `--chip-on-foreground` #20212A·#141722. 라이트 바탕과 대비가 낮아 고른 칩에 `--favorite` 테두리. 문서 DESIGN·LINK-01.
+- 영향: 내 링크 칩 줄. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 149건) · `tsc --noEmit` PASS · eslint(src) PASS · 전체 prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 다 정리한 뒤 카드는 카테고리 칩 + [다음], 바꾸기는 ⋯ → 카테고리 변경
+
+- Feature: FEAT-009 AC-18(새로), 화면 HOME-02
+- 목적: 다 정리한 뒤에도 고르기·[저장]이 있으면 할 일이 남은 것처럼 보인다. 카테고리는 보여 주기만 하고 바꾸기는 메뉴 한 단계 안으로(사용자 결정).
+- 변경: `TriageRow mode`(sort | recent)·`onChangeCategory`. recent: 칩 + [다음], ⋯에 "카테고리 변경"(메뉴가 닫힌 뒤 그 자리에 `CategoryPicker defaultOpen`). 고르면 적용하고 넘기지 않음, 바꾸기 창에서 만든 카테고리는 다시 적용하지 않음. `Home`이 미분류 유무로 mode를 넘긴다. 테스트 `Home.test.tsx` AC-18·D-19(정리할 링크 상태로 범위 좁힘). 문서 FEAT-009·HOME-02.
+- 영향: 홈 최근 추가한 링크 카드(정리 후). API는 기존 PATCH. DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 149건) · `tsc --noEmit` PASS · eslint(src) PASS · 전체 prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 미분류가 남아 있으면 "정리할 링크", 다 정리하면 "최근 추가한 링크"
+
+- Feature: FEAT-009 AC-17(새로), 화면 HOME-02
+- 목적: 정리할 링크가 있으면 그것만 먼저, 제목도 "정리할 링크"로 보여 주고, 다 정리되면 "최근 추가한 링크"로 바꾼다(사용자 요청).
+- 변경: `Home`이 남은(건너뛰지 않은) 미분류 수로 제목·개수를 정한다(`useTriageQueue.remainingItems` 추가). `HomeView` `triageTitle`. `Home.test.tsx` 제목 찾기를 두 이름 모두로, AC-17 테스트 추가. 문서 FEAT-009·HOME-02.
+- 영향: 홈 섹션 제목·개수 문구. 순서(미분류 먼저)·요청 수는 그대로. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 148건) · `tsc --noEmit` PASS · eslint(home) PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 마지막 미분류 링크에 카테고리를 만들어 적용하면, 그 카드를 보는 중에 제목이 "최근 추가한 링크"로 바뀐다.
+
+## 2026-12-04 | feat(web): 최근 추가한 링크 ⋯ → 제목 수정, 카테고리 고르기는 아래가 좁으면 위로
+
+- Feature: FEAT-009 AC-16(새로), FEAT-008 AC-13 화면, 화면 HOME-02·LINK-03
+- 목적: 홈에서 바로 제목을 고치고(우선 제목만), 화면 아래쪽에서 카테고리 고르기·만들기를 열 때 창이 잘리지 않게 한다(사용자 요청).
+- 변경: `TriageRow`에 ⋯(Radix Popover, 항목 "제목 수정" 하나)와 줄 안 제목 입력칸(Enter·저장 / Esc·취소, 서버 문구 표시). `useRenameBookmark`(bookmarks 공개 API, PATCH title, 성공하면 목록 다시 받기), `Home`이 연결. `CategoryPicker`는 열 때 버튼 아래 공간(약 360px 미만이고 위가 더 넓으면)으로 위·아래를 한 번 정하고, 창 높이를 남은 화면 높이로 제한·안 스크롤. 테스트 `CategoryPicker.test.tsx`(새로), `TriageRow.test.tsx` 2건, `Home.test.tsx` 버튼 순서. 문서 FEAT-009·HOME-02·LINK-03.
+- 영향: 홈 최근 추가한 링크 줄, 카테고리 고르기(홈·저장 폼·링크 수정 모달). API는 기존 PATCH 그대로. DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(26파일, 147건) · `tsc --noEmit` PASS · eslint(src) PASS. 브라우저 확인 미실행(위로 열리는 위치는 화면에서 확인 필요).
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | feat(web): 홈 즐겨찾기 10개까지, 넘치면 카드 안 스크롤·전체 보기
+
+- Feature: FEAT-009 AC-14·FEAT-015 AC-05, 화면 HOME-02
+- 목적: 즐겨찾기 카드가 옆 칸(최근 추가한 링크)보다 길어지지 않게 하고, 더 많이 보여 주되 넘치면 안에서 스크롤, 10개를 넘으면 전체 보기로 보낸다(사용자 요청).
+- 변경: `FavoriteLinks` 목록 모양 최대 5 → 10개, 10개를 넘으면 맨 아래 "… 즐겨찾기 전체 보기"(`/links?chip=favorite`). `HomeView` `Section scrollFill`: 1280px 이상 2분할에서 카드가 행 높이를 키우지 않고(`h-0 flex-1`) 넘치면 `overflow-y-auto`. `Home.test.tsx` 12개 기준으로 갱신. 문서 HOME-02·FEAT-009·FEAT-015.
+- 영향: 홈 즐겨찾기. 요청 수 그대로(첫 페이지만 쓴다). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건) · `tsc --noEmit` PASS · eslint(home·bookmarks) PASS · prettier PASS. 브라우저 확인 미실행(스크롤 높이는 화면에서 확인 필요).
+- 주의/롤백: 이 커밋 revert. 최근 추가한 링크 카드가 낮으면 즐겨찾기 카드도 낮아져 몇 줄만 보이고 스크롤된다.
+
+## 2026-12-04 | feat(web): 링크 저장 카드 왼쪽 히어로(초록 아트 + 문구, 펼치면 캐릭터가 떨어짐)
+
+- Feature: N/A (화면 SAVE-01·HOME-02·LINK-01 저장 카드)
+- 목적: 사용자 요청 — PC 저장 카드의 오른쪽이 비어 보여 폼을 오른쪽으로, 왼쪽에 인스타 피드 같은 세로 히어로를 둔다.
+- 변경: `SaveLinkCard` 왼쪽 240px 히어로(1024px 이상). 배경은 버킷 아트 teal-facet을 4:5로 자른 `public/save-hero-teal.webp`(600×750, 52KB, unoptimized), 문구 "내 관심사를 한곳에 모아 관리해요!". 접힘은 카드 높이에 맞춘 배경 + 문구, "추가 정보"를 펼치면 4:5로 늘어나며 문구가 맨 아래로 내려앉고(FLIP) Keepio 캐릭터 SVG 5개가 차례로 떨어진다(Web Animations, 동작 줄이기면 생략). `SaveBookmarkForm`에 `onExtraChange`. 카드에 `useState`가 생겨 `"use client"`. 문서 SAVE-01.
+- 영향: 웹 저장 카드(홈 PC·내 링크 펼친 카드)만. API·DB 영향 없음. 비용: 정적 이미지 1개(52KB) 추가, 그 밖에 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(31파일, 165건) · eslint(바뀐 파일) PASS · prettier PASS · `tsc --noEmit` PASS. 브라우저: 사용자가 dev 서버에서 접힘·펼침 확인. 히어로 전용 테스트는 없음.
+- 주의/롤백: 이 커밋 revert. 처음 이름 `save-hero.webp`에는 캐릭터가 박힌 이미지가 캐시될 수 있어 이름을 바꿨다.
+
+## 2026-12-04 | feat(web): 입력칸·선택·스위치를 Radix Primitives 위로 (ADR-021)
+
+- Feature: N/A(디자인 시스템 기반, ADR-021). 화면 HOME-02·LINK-01·LINK-03
+- 목적: 입력칸·카테고리 고르기·스위치를 Radix(headless) 위에 만들어 모양과 접근성 동작을 한 곳에서 관리한다(사용자 요청).
+- 변경: 의존성 `@radix-ui/react-popover` 1.3.1·`react-switch` 1.4.1·`react-label` 2.1.17(정확한 버전). `shared/ui/Input`(save·search·muted), `shared/ui/Label`, `shared/ui/Switch` 추가. `CategoryPicker`를 Radix Popover로(검색·목록·만들기·고정 로직 그대로, Portal 없음, 모바일 아래 시트 → 버튼 아래). 저장 폼 링크·제목 칸·추가 정보 스위치, 태그 라벨, 위쪽 막대 검색이 새 부품을 쓴다. `MobileAddLink` Esc는 안쪽이 처리한 것을 넘긴다. `vitest.setup.ts` ResizeObserver 대역. `TriageRow.test.tsx`의 `aria-haspopup` 기대값 listbox → dialog(실제 여는 것). ADR-021, FRONTEND.md.
+- 영향: 저장 폼·홈 최근 추가한 링크·링크 수정 모달의 카테고리 고르기, 위쪽 막대 검색. 화면 코드에 Radix와 하위 패키지(lock 69항목)가 들어온다. 서버·API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22, `npm install` 후) apps/web `vitest run` PASS(25파일, 144건) · `tsc --noEmit` PASS · eslint(src) PASS · `next build` PASS. `npm audit --omit=dev` 새 경고 없음. 브라우저 확인·Mac `npm install`·`npm run verify` 미실행.
+- 주의/롤백: Mac에서 `npm install`로 새 패키지를 받아야 개발 서버가 뜬다. lockfile은 VM의 npm 10으로 갱신했다. 되돌리려면 이 커밋 revert 후 `npm install`.
+
+## 2026-12-04 | style(web): 홈 즐겨찾기 제목은 카드 밖, 목록만 흰 카드
+
+- Feature: FEAT-015 AC-05 화면, HOME-02
+- 목적: 최근 추가한 링크처럼 제목은 묶지 않고 내용 목록만 묶는다(사용자 요청).
+- 변경: `HomeView` `Section boxed`가 섹션 전체 대신 내용 칸만 흰 카드 + 그림자로 감싸고, 카드가 남는 높이를 채운다(2분할에서 아래 끝 맞춤). 문서 HOME-02.
+- 영향: 홈 즐겨찾기 모양. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web 홈 테스트 PASS(42건) · `tsc --noEmit` PASS · eslint(home) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 켜진 ★ 윤곽을 채움색과 같게, 모서리 조금 둥글게
+
+- Feature: FEAT-015 AC-01 화면
+- 목적: 켜진 별의 진한 윤곽이 채움과 달라 보였다. 윤곽을 채움과 같은 노랑으로, 모서리를 조금 둥글게(사용자 요청).
+- 변경: `StarIcon` 켜짐일 때 `stroke = var(--favorite-fill)`, 선 2.4px·둥근 이음·끝. 꺼짐은 그대로(보조 글자색 윤곽 1.6px). 문서 DESIGN.
+- 영향: 내 링크 줄·카드, 홈 즐겨찾기의 ★ 버튼. 흰 면에서 노랑 별의 가장자리 대비가 낮아진다(상태는 `aria-pressed`와 채움으로 구분). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건) · `tsc --noEmit` PASS · eslint(bookmarks) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 링크 저장 안내 글자를 일반 보조 글자색으로
+
+- Feature: N/A(HOME-02·LINK-01 저장 카드, 모바일 시트)
+- 목적: "링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요." 초록 굵은 글씨가 AI스럽다(사용자 의견).
+- 변경: `SaveLinkCard`·`MobileAddLink` 안내 글자 `text-save-line font-medium` → `text-muted-foreground`(보통 굵기). 문서 HOME-02.
+- 영향: 저장 카드·모바일 시트의 안내 한 줄 색. 대비는 기준 이상(라이트 흰 면 6.3:1, 다크 저장 카드 면 5.7:1). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) 전체 `prettier --check .` PASS · apps/web `vitest run` PASS(25파일, 144건) · typecheck PASS · eslint PASS · `next build` PASS, apps/api `tsc --noEmit`·eslint PASS. `openapi:check`는 VM에서 Prisma 엔진을 받지 못해 미실행. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 내 링크 목록 흰 카드 묶음, 고른 칩은 파랑
+
+- Feature: FEAT-008 AC-11 화면, LINK-01
+- 목적: 내 링크 목록을 하나의 면으로 묶고(사용자 요청), 칩 줄에서 고른 칩이 검정이 아니게 한다(사용자 요청: 조금 컬러풀하게, 초록이 아니어도 됨).
+- 변경: `AllLinks` 제목 줄·보기 방식·목록을 흰 카드 + 그림자로 감쌈(칩 줄은 밖). `BookmarkList bare`(목록형 바깥 테두리·면 없이 구분선만, 휴지통은 그대로). 빈 상태 상자의 테두리·면 제거. 토큰 `--chip-on`·`--chip-on-foreground`(라이트 #2563EB/#FFFFFF, 다크 #8AB4FF/#141722), `CategoryChips` 고른 칩에 사용(즐겨찾기 별·개수 글자도). 문서 LINK-01·DESIGN.
+- 영향: 내 링크 화면 모양. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건) · `tsc --noEmit` PASS · eslint(src) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | fix(web): 내 링크 칩을 바꿀 때 화면 전체가 흔들리던 문제
+
+- Feature: FEAT-008 AC-11(칩 거르기), 화면 LINK-01
+- 목적: 칩을 바꾸면 목록이 "불러오는 중이에요…" 한 줄로 줄었다가 늘어나, 페이지 높이와 스크롤바가 바뀌며 가운데 정렬된 화면 전체가 좌우·위아래로 흔들렸다(사용자 제보).
+- 변경: `useBookmarkPages`에 `placeholderData: keepPreviousData`(필터를 바꾸는 동안 직전 목록을 그대로, 추가 요청·보관 없음). `BookmarkList`는 그동안 `aria-busy` + 흐리게(opacity 60%). `html { scrollbar-gutter: stable }`로 스크롤바가 생기고 없어져도 가로 위치가 그대로.
+- 영향: 내 링크 칩 전환, 홈·휴지통 목록(같은 훅, 첫 로딩은 그대로 "불러오는 중"). API·DB·비용 영향 없음(요청 수 그대로).
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건. 새 회귀 테스트는 수정 전 코드에서 실패 확인) · `tsc --noEmit` PASS · eslint(src) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 바뀌는 동안 이전 칩의 목록이 잠깐(흐리게) 보인다.
+
+## 2026-12-04 | feat(web): 사이드바 → 위쪽 막대 메뉴, 개발용 링크는 계정 메뉴로
+
+- Feature: FEAT-009 AC-15(새로)·AC-02(폐기), 화면 HOME-02·LINK-01
+- 목적: 바탕 #F8F8F8에서 사이드바를 면 색·선으로 나눠 봤지만 어색했다. 사이드바를 없애고 메뉴를 위쪽 막대에 넣는다. 디자인·와이어프레임은 계정(MY) 메뉴로(사용자 결정). 시안 HOME-02 v5.
+- 변경: `AppShell` 사이드바·접기(`useSidebarCollapsed` 삭제)·홍보 카드·`devLinks` 제거, 위쪽 막대 = 로고 · 주요 메뉴(홈·내 링크·버킷·공유한 페이지·MCP) | 검색(lg 이상, 흰 면 + 선) · 알림 · 계정, 1024px 가운데·아래 선. `AccountMenu devLinks` + `DEV_MENU_LINKS`(디자인 = claude.ai 시안 새 탭, 와이어프레임 = `/preview/wireflow`), 홈·내 링크·휴지통에서 개발 환경일 때만. 문서 FEAT-009·HOME-02·LINK-01.
+- 영향: 로그인 뒤 모든 화면의 PC 틀. 모바일 머리·하단 탭 그대로. `/?save=1`은 주소로만 남는다. `localStorage keepio.sidebarCollapsed`는 더 읽지 않는다(남은 값 무해). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(25파일, 144건, `AppShell.test.tsx` 바꿈·`AccountMenu.test.tsx` 새로) · `tsc --noEmit` PASS · eslint(src) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert. 768~1024px에서는 검색칸을 숨겨 메뉴가 먼저 보인다.
+
+## 2026-12-04 | style(web): 사이드바·헤더 구분선, 즐겨찾기 카드 높이 맞춤
+
+- Feature: N/A(앱 틀 FEAT-009, 화면 HOME-02)
+- 목적: 바탕이 #F8F8F8이 된 뒤 사이드바·위쪽 막대를 구분하고(흰 면을 먼저 해 봤으나 어색해 연한 선으로, 사용자 결정), 2분할에서 즐겨찾기 카드를 최근 추가한 링크와 같은 높이로 맞춘다(사용자 요청).
+- 변경: `AppShell` 사이드바 오른쪽 선, 위쪽 막대 아래 선(`border-border-subtle`)과 위아래 여백(py-4·md:py-5). `HomeView` 2분할에서 `items-start`를 빼 두 칸이 같은 높이로 늘어난다. 문서 HOME-02.
+- 영향: 모든 로그인 화면의 사이드바·위쪽 막대 구분선, 홈 2분할 높이. 검색칸(#F2F3F6)·선택 메뉴(#F6F6F8)는 바탕과 대비가 낮다(1.04·1.02). API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(home·app-shell) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 홈 즐겨찾기 섹션 전체를 흰 카드로
+
+- Feature: FEAT-015 AC-05 화면, HOME-02
+- 목적: 바탕이 #F8F8F8이 되어, 즐겨찾기 영역 전체(제목·목록)를 흰 면으로 묶는다(사용자 요청).
+- 변경: `HomeView` `Section`에 `boxed`(흰 면·반경 20px·안쪽 20px·저장 카드와 같은 그림자, 모바일은 좌우 24px 띄움), 즐겨찾기에 적용. `FavoriteLinks` 목록·한 줄 모양의 테두리·면 제거, 모바일 카드 가로 밀기 여백을 카드 안쪽(-mx-5/px-5)에 맞춤. 문서 HOME-02.
+- 영향: 홈 즐겨찾기 섹션 모양만. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(home·bookmarks) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 링크 저장 카드 테두리 → 그림자
+
+- Feature: N/A(HOME-02·LINK-01 저장 카드)
+- 목적: 저장 카드에 테두리 대신 그림자를 준다(사용자 요청). 바탕이 #F8F8F8이 되어 흰 카드가 그림자로 뜬다.
+- 변경: `SaveLinkCard` 테두리 제거, 최근 추가한 링크 카드와 같은 그림자. 쓰지 않게 된 `--save-card-border` 토큰 삭제(다크의 초록빛 테두리도 빠짐, 다크는 면 색 #232838로 뜬다). 문서 DESIGN·HOME-02.
+- 영향: 홈·내 링크 저장 카드 모양. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(bookmarks) PASS · prettier PASS. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
+## 2026-12-04 | style(web): 라이트 바탕색 #F8F8F8
+
+- Feature: N/A(디자인 토큰)
+- 목적: 라이트 바탕을 흰색에서 아주 연한 회색으로(사용자 지정 `var(--ch-bg, #f8f8f8)`의 값). 흰 카드가 바탕 위로 뜨게 한다.
+- 변경: `globals.css` 라이트 `--background` #FFFFFF → #F8F8F8. 문서 07-BRAND(background 값)·DESIGN.
+- 영향: 라이트 모드 전 화면의 페이지 바탕. 글자 대비는 그대로 기준 이상(본문 15.07, 보조 5.88). 바탕 위에 바로 놓인 검색칸(#F2F3F6)·사이드바 선택 메뉴(#F6F6F8)는 바탕과 거의 같아진다(1.04·1.02). 다크·API·DB·비용 영향 없음.
+- 검증: CSS 값만 바꿔 테스트 대상 없음. 대비는 계산으로 확인. 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert(값 하나).
+
+## 2026-12-04 | feat(web): 다크 모드 깊이·대비 정리, 저장 영역 띄우기, 추가 정보 스위치
+
+- Feature: N/A(HOME-02·LINK-01 저장 카드 색)
+- 목적: 다크에서 바탕(#141722)·카드 면(#191C27)·칸(#20232F)이 거의 같아(대비 1.05) 저장 영역과 카드가 묻혔다(사용자 의견). 다크 모드 가이드(순수 검정·흰색 피하기, 글자 4.5:1, 그림자 대신 색으로 깊이)에 맞춘다. "추가 정보 입력하기"는 스위치로(사용자 요청).
+- 변경: 다크 토큰 surface #191C27→#1F2333, muted·field-muted #20232F→#2A2F40, border-subtle #2A2E3A→#313647, border #303440→#3B4152(글자 대비는 모든 면에서 4.5:1 이상 계산 확인). 토큰 `--save-card`·`--save-card-border`·`--save-field` 추가(라이트는 기존 값, 다크 #232838·#3D5A37·#30364A). `SaveLinkCard`와 저장 폼 칸이 이 토큰을 쓴다. "추가 정보 입력하기 (선택)"을 `role="switch"` 스위치로(테스트 3개 파일의 역할 이름 갱신). 문서 DESIGN·HOME-02·LINK-01.
+- 영향: 다크 모드 전 화면의 카드·칸·선 색(라이트 변화 없음), 저장 폼의 추가 정보 단추 모양. API·DB·비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(bookmarks·categories) PASS · prettier PASS. 다크 화면 브라우저 확인·`npm run verify` 미실행.
+- 주의/롤백: 이 커밋 revert. 다크 전 화면(카드·모달·시트·칩)에서 층이 자연스러운지 직접 확인해야 한다.
+
+## 2026-12-04 | feat(web): 저장 폼 칸 모양 통일, 넓은 화면 가운데 정렬
+
+- Feature: FEAT-009(후속), FEAT-008 AC-18·FEAT-010 AC-01 화면, 화면 HOME-02·LINK-01
+- 목적: 저장 폼의 링크 칸만 작아져 제목·카테고리·태그 칸과 모양이 달랐다. 1400px 이상 화면에서 본문이 왼쪽으로 쏠렸다(사용자 요청).
+- 변경: 제목 칸·카테고리 고르기(filled)·태그 칸(filled)을 PC에서 링크 칸과 같은 40px 알약·14px로, 추가 정보 폭 720px. 사이드바 + 위쪽 막대 + 본문(1024px)을 한 덩어리로 가운데 정렬(최대 폭 1264px, 사이드바 접으면 1100px. 검색칸 왼쪽 끝 = 본문 왼쪽 끝). 문서 HOME-02·LINK-01·FEAT-009.
+- 영향: 홈·내 링크·미리보기 화면 배치. filled 변형은 저장 폼에서만 쓴다. 모바일 그대로. API·DB 변경 없음, 비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(features·app) PASS · prettier PASS. 브라우저 확인·`npm run verify` 미실행.
+- 주의/롤백: 이 커밋 revert. 태그 칩이 여러 줄일 때 칸 모양은 화면에서 확인 필요.
+
+## 2026-12-04 | feat(web): 홈 배치 — 저장 히어로 + 최근 추가한 링크·즐겨찾기 2분할
+
+- Feature: FEAT-009 AC-14(새로), FEAT-015 AC-05, 화면 HOME-02
+- 목적: 홈 섹션이 한 줄로 길게 쌓여 PC 첫 화면에 보이는 것이 적고 저장 칸이 너무 컸다(사용자 제안·요청). 시안 HOME-02 v4.
+- 변경: `HomeView` 순서를 저장 → [최근 추가한 링크 | 즐겨찾기] → 버킷 → 공유용 링크로, 1280px 이상 2분할(오른쪽 360px). `FavoriteLinks`에 `layout="list"`(작은 썸네일 세로 목록 5개)와 `BookmarkThumb variant="mini"`. `TriageRow` 버튼 줄을 늘 아래로·제목 두 줄. `SaveBookmarkForm large` PC 입력칸·[저장]을 검색바와 같은 40px 알약으로(모바일 시트 그대로). 문서 HOME-02·FEAT-009·FEAT-015.
+- 영향: 홈 화면과 내 링크 저장 카드(같은 부품이라 PC 입력칸 크기가 함께 바뀜). API·DB 변경 없음, 비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 142건) · `tsc --noEmit` PASS · eslint(home·bookmarks) PASS · prettier PASS. 브라우저 확인·`npm run verify` 미실행.
+- 주의/롤백: 이 커밋 revert. 내 링크 화면의 저장 칸 크기도 같이 바뀌었으니 화면에서 확인 필요.
+
+## 2026-12-03 | feat: 링크 제목 최대 길이 100 → 500자
+
+- Feature: FEAT-010 AC-01, FEAT-011·bookmark-edit-select AC-01·03, 화면 LINK-01·LINK-03
+- 목적: 100자는 상품명·글 제목을 넣기에 짧다(사용자 요청). 사용자 제목을 500자까지 받고 501자부터 막는다.
+- 변경: DB `bookmarks.title` varchar(100) → varchar(500)(마이그레이션 `20261203010000_widen_bookmarks_title`). API `MAX_TITLE_LENGTH`·저장·수정 DTO `maxLength` 500, 오류 문구 "500자까지". OpenAPI·api-client 모델 주석 500. 웹 수정 모달 글자 수 n/500. 자동 제목(`page_title`, og:title 300자)과 메모 자동 제목(FEAT-014 100자, 미구현)은 그대로. 문서 bookmark-meta·bookmark-edit-select·LINK-01·LINK-03.
+- 영향: 넓히기만 하는 컬럼 변경이라 기존 값·요청 그대로. 행당 최대 저장량만 늘고 추가 요청 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(24파일, 141건) · `tsc --noEmit` PASS, apps/api `tsc --noEmit` PASS · eslint(bookmarks) PASS, prettier PASS. 미실행: api 단위·통합 테스트(VM에서 SWC 네이티브 바인딩을 못 올림, 통합은 DB 필요), 마이그레이션 적용, `npm run verify`, OpenAPI 재생성(api-client는 손으로 맞춤, `openapi:check`로 확인 필요).
+- 주의/롤백: 배포 시 마이그레이션 필요. 되돌리려면 이 커밋 revert 전에 100자 넘는 제목을 잘라야 컬럼을 줄일 수 있다.
+
+## 2026-12-03 | fix(web): 홈에서 링크를 저장하면 최근 추가한 링크에 바로 보이기
+
+- Feature: FEAT-009 AC-13(새로), 화면 HOME-02
+- 목적: 저장해도 최근 추가한 링크 줄이 보고 있던 링크에 머물러 새 링크가 바로 보이지 않았다(사용자 요청). 카테고리를 골라 저장하면 미분류 뒤로 밀려 더 늦게 나왔다.
+- 변경: `SaveBookmarkForm`·`SaveLinkCard`의 `onSaved`가 저장·복구된 링크 ID(서버 응답)를 넘긴다. `useTriageQueue`에 `show(id)`: 그 링크로 바꾸고(건너뛴 것이면 다시 보이게), 목록에 아직 없으면 들어오는 렌더에서 바꾼다. 홈 PC 저장 카드·모바일 시트가 `show`를 부른다. 문서 FEAT-009·HOME-02.
+- 영향: 홈 최근 추가한 링크 줄만. 내 링크의 `onSaved`(카드 접기)는 인자를 쓰지 않아 그대로. API·DB 변경 없음, 비용 영향 없음(추가 요청 없음).
+- 검증: apps/web `vitest run` PASS(24파일, 141건, 새 3건. 새 홈 테스트 2건은 수정 전 코드에서 실패 확인) · `tsc --noEmit` PASS · eslint(home·bookmarks) PASS · prettier PASS. 리눅스 VM 사본(Node 22). `npm run verify` 미실행(VM에서 Prisma 엔진 다운로드가 막혀 api 쪽을 못 돌림). 브라우저 확인 미실행.
+- 주의/롤백: 이 커밋 revert.
+
 ## 2026-12-01 | feat(web): 홈 즐겨찾기 한 줄 보기·해제와 선명한 노란 별
 
 - Feature: FEAT-015 AC-01·05, 화면 HOME-02

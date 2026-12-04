@@ -117,13 +117,17 @@ describe("즐겨찾기 ★ (FEAT-015)", () => {
     expect(off).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("칩 줄 맨 앞 ★ 즐겨찾기 칩(수 포함)을 누르면 즐겨찾기만 받는다", async () => {
+  it("칩 줄 첫 칩 ★ 즐겨찾기 칩(수 포함)을 누르면 즐겨찾기만 받는다", async () => {
     const { calls } = setup();
     const chips = await screen.findByRole("group", { name: "카테고리" });
     const fav = await within(chips).findByRole("button", {
       name: /즐겨찾기\s*1/,
     });
-    expect(within(chips).getAllByRole("button")[0]).toBe(fav);
+    // 맨 앞 고정 [+ 카테고리]·[관리] 다음의 첫 칩(2026-12-04)
+    const chipButtons = within(chips)
+      .getAllByRole("button")
+      .filter((b) => !["카테고리", "관리"].includes(b.textContent ?? ""));
+    expect(chipButtons[0]).toBe(fav);
     await userEvent.click(fav);
     await vi.waitFor(() =>
       expect(
