@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-04 | style(web): 내 링크 카테고리 칩 12px·로고 색
+
+- Feature: LINK-01·CAT-01
+- 목적: 카테고리 칩 모서리를 12px로 줄이고 선택 색을 Keepio 로고 북마크 색으로 맞춘다(사용자 요청).
+- 변경: `CategoryChips`의 칩·추가·관리 버튼을 `rounded-xl`로 바꾸고, `--chip-on`을 `--logo-mark`에 연결. 화면·디자인 정책 갱신.
+- 영향: 웹 표시만. API·DB·서버 비용 영향 없음.
+- 검증: `npm run test:related -w @keepio/web -- src/features/categories/ui/CategoryChips.tsx` PASS(10파일, 94건). `npm run verify` PASS(샌드박스 밖 재실행, 8작업). 샌드박스 안에서는 API 테스트의 127.0.0.1 바인딩이 EPERM으로 실패.
+- 주의/롤백: 이 커밋 revert.
+
 ## 2026-12-04 | feat(web): 링크 저장 성공·실패 토스트 (Radix Toast)
 
 - Feature: FEAT-001(저장)·FEAT-002 AC-05(복구) 화면, ADR-021 §6

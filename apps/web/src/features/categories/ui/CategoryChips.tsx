@@ -27,7 +27,7 @@ const MAX_CATEGORY_LENGTH = 20;
 const NAME_INVALID_MESSAGE = "카테고리 이름은 1~20자로 입력해 주세요.";
 
 // CAT-01 칩 줄(내 링크 목록 위): 전체 · 미분류는 늘 맨 앞, 그다음은 서버가 정한 순서(고정 → 한글 → 영문 → 숫자 → 그 밖, AC-14).
-// 칩마다 이름 + 링크 수(서버 값). 고른 칩은 잉크 배경. 줄 끝 + 카테고리(점선)는 이름을 넣어 만들고 그 칩을 고른다.
+// 칩마다 이름 + 링크 수(서버 값). 고른 칩은 로고 북마크 색. + 카테고리(점선)는 이름을 넣어 만들고 그 칩을 고른다.
 // 그 뒤 [관리]는 관리 모달(고정·삭제)을 연다. 카테고리가 없으면 [관리]를 그리지 않는다. 닫으면 [관리]로 포커스를 돌린다
 export function CategoryChips({
   categories,
@@ -153,7 +153,7 @@ export function CategoryChips({
                 <button
                   type="button"
                   onClick={() => setCreating(true)}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-dashed border-muted-foreground/60 px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-dashed border-muted-foreground/60 px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
                 >
                   <CatIcon name="plus" size={16} />
                   카테고리
@@ -166,7 +166,7 @@ export function CategoryChips({
                 aria-haspopup="dialog"
                 aria-expanded={managing}
                 onClick={() => setManaging(true)}
-                className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
+                className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:focus-ring"
               >
                 관리
               </button>
@@ -268,7 +268,7 @@ export function CategoryChips({
   );
 }
 
-// 선택된 칩은 연두(--chip-on) + 진한 연두 테두리(--chip-on-border, 2026-12-04 사용자 요청: 노랑 → 연두). 고르지 않은 칩은 흰 면 + 연한 선 그대로
+// 선택된 칩은 로고 북마크 색(--chip-on), 고르지 않은 칩은 흰 면 + 연한 선.
 function Chip({
   label,
   icon,
@@ -287,7 +287,7 @@ function Chip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap focus-visible:focus-ring ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium whitespace-nowrap focus-visible:focus-ring ${
         pressed
           ? "border border-chip-on-border bg-chip-on font-semibold text-chip-on-foreground"
           : "border border-border-subtle bg-surface text-foreground hover:bg-muted"
