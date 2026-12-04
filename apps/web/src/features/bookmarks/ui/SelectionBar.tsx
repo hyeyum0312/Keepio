@@ -3,12 +3,11 @@
 import { LinkIcon } from "./LinkIcons";
 
 // FEAT-011 AC-08. 하나라도 고르면 화면 아래에 붙는 작업 막대. PC는 가운데 알약, 모바일은 하단 탭 자리.
-// 버킷·공유 페이지·카테고리는 서버 기능 전까지 "준비 중"(누를 수 없음)
-const SOON = ["버킷에 추가", "공유 페이지 만들기", "카테고리 변경"] as const;
+// 버킷·공유 페이지는 준비 중. 카테고리 변경은 모달을 연다(FEAT-008 AC-19).
+const SOON = ["버킷에 추가", "공유 페이지 만들기"] as const;
 const SOON_SHORT: Record<(typeof SOON)[number], string> = {
   "버킷에 추가": "버킷에 추가",
   "공유 페이지 만들기": "공유 페이지",
-  "카테고리 변경": "카테고리",
 };
 
 export function SelectionBar({
@@ -16,6 +15,7 @@ export function SelectionBar({
   showPc,
   deleting,
   onDelete,
+  onCategory,
   onClear,
 }: {
   count: number;
@@ -23,6 +23,7 @@ export function SelectionBar({
   showPc: boolean;
   deleting: boolean;
   onDelete: () => void;
+  onCategory: () => void;
   onClear: () => void;
 }) {
   return (
@@ -49,6 +50,14 @@ export function SelectionBar({
             <span className="sr-only"> (준비 중)</span>
           </span>
         ))}
+        <button
+          type="button"
+          onClick={onCategory}
+          disabled={count === 0 || deleting}
+          className="inline-flex min-h-10 items-center rounded-full bg-primary-foreground/15 px-3.5 text-[13px] focus-visible:focus-ring disabled:opacity-50"
+        >
+          카테고리 변경
+        </button>
         <button
           type="button"
           onClick={onDelete}
@@ -84,6 +93,14 @@ export function SelectionBar({
             <span className="sr-only"> (준비 중)</span>
           </span>
         ))}
+        <button
+          type="button"
+          onClick={onCategory}
+          disabled={count === 0 || deleting}
+          className="flex min-h-13 items-center justify-center rounded-xl text-caption font-semibold focus-visible:focus-ring disabled:opacity-50"
+        >
+          카테고리
+        </button>
         <button
           type="button"
           onClick={onDelete}

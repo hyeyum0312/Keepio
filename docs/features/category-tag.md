@@ -52,42 +52,49 @@
 - [x] AC-14 정렬: 목록 순서는 서버가 정한다(DB collation은 환경마다 달라 쓰지 않는다). **고정한 것 먼저(고정한 순서) → 첫 글자 종류(한글 → 영문 → 숫자 → 그 밖: 특수문자·한자·일본어 등) → 같은 종류 안에서는 한국어 기준 이름순**(2026-11-22 사용자 결정).
 - [x] AC-15 고정: 자주 쓰는 카테고리를 목록 맨 위에 고정한다. `PATCH /api/categories/:id { pinned }`로 켜고 끄며, 같은 상태를 다시 보내도 성공한다(멱등). 고정은 **사용자당 8개까지**이고 넘으면 422. 고르기 목록에서 고정 묶음을 "고정" 머리글 아래 먼저 보여 준다. 자동으로 자주 쓰는 것을 추려 주는 기능은 넣지 않는다(손으로 고정한다).
 
+- [x] AC-19 내 링크에서 체크박스로 1개 이상 고르고 [카테고리 변경]을 누르면 모달이 열린다. 검색은 AC-13과 같고 목록에서 한 카테고리를 고르거나 새로 만들 수 있다. 이 모달에는 삭제·이름 바꾸기·고정이 없다. [변경] 전에는 링크가 바뀌지 않는다. 취소·✕·Esc는 링크 선택을 유지한다. 성공하면 선택한 활성 링크 전부의 `categoryId`가 한 번에 바뀌고, 목록·카테고리 개수를 다시 받은 뒤 선택을 푼다. 실패하면 어느 링크도 바뀌지 않고 모달·선택을 유지하며 서버 `message`를 보여 준다. 공유 페이지 만들기는 범위 밖이다(2026-12-04 사용자 결정).
+
 ## 데이터 계약
 
 - 서버 소유 값: 이름 정규화(앞뒤 공백 제거, 연속 공백 1칸, NFC, 영문 소문자)와 중복 판정, 정렬(이름순, `ko` collation), 링크 수, 상한, 미분류 판정.
 - 프론트 전용 파생 값: 없음. 화면은 서버 값만 그린다.
 - API 요청/응답/오류:
 
-  | 메서드 | 경로                      | 설명                                                                                                                                                     |
-  | ------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | GET    | /api/categories           | `{ items: [{ id, name, bookmarkCount, pinned }], totalCount, uncategorizedCount }` 정렬은 AC-14. 뒤의 두 수는 칩 줄의 전체·미분류(활성 링크, 2026-11-27) |
-  | POST   | /api/categories           | `{ name }` → 201 카테고리                                                                                                                                |
-  | PATCH  | /api/categories/:id       | `{ name?, pinned? }` 이름 변경·고정(보낸 항목만)                                                                                                         |
-  | DELETE | /api/categories/:id       | 204. 링크는 미분류로                                                                                                                                     |
-  | POST   | /api/categories/:id/merge | `{ targetId }` → 200 대상 카테고리                                                                                                                       |
-  | GET    | /api/tags                 | `?categoryId=` 선택. `{ items: [{ id, name }] }` 이름순                                                                                                  |
-  | PATCH  | /api/tags/:id             | `{ name }`                                                                                                                                               |
-  | DELETE | /api/tags/:id             | 204. 연결만 사라짐                                                                                                                                       |
-  | POST   | /api/bookmarks            | 기존 + `categoryId?`                                                                                                                                     |
-  | PATCH  | /api/bookmarks/:id        | `{ title?, categoryId?: string \| null }` 보낸 항목만 고친다. 둘 다 없으면 400                                                                           |
-  | PUT    | /api/bookmarks/:id/tags   | `{ names: string[] }` 통째 교체                                                                                                                          |
-  | GET    | /api/bookmarks            | 기존 + `categoryId`·`uncategorized`·`tag` 필터                                                                                                           |
+  | 메서드 | 경로                      | 설명                                                                                                                                                                                                                                          |
+  | ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | GET    | /api/categories           | `{ items: [{ id, name, bookmarkCount, pinned }], totalCount, uncategorizedCount }` 정렬은 AC-14. 뒤의 두 수는 칩 줄의 전체·미분류(활성 링크, 2026-11-27)                                                                                      |
+  | POST   | /api/categories           | `{ name }` → 201 카테고리                                                                                                                                                                                                                     |
+  | PATCH  | /api/categories/:id       | `{ name?, pinned? }` 이름 변경·고정(보낸 항목만)                                                                                                                                                                                              |
+  | DELETE | /api/categories/:id       | 204. 링크는 미분류로                                                                                                                                                                                                                          |
+  | POST   | /api/categories/:id/merge | `{ targetId }` → 200 대상 카테고리                                                                                                                                                                                                            |
+  | GET    | /api/tags                 | `?categoryId=` 선택. `{ items: [{ id, name }] }` 이름순                                                                                                                                                                                       |
+  | PATCH  | /api/tags/:id             | `{ name }`                                                                                                                                                                                                                                    |
+  | DELETE | /api/tags/:id             | 204. 연결만 사라짐                                                                                                                                                                                                                            |
+  | POST   | /api/bookmarks            | 기존 + `categoryId?`                                                                                                                                                                                                                          |
+  | PATCH  | /api/bookmarks/:id        | `{ title?, categoryId?: string \| null }` 보낸 항목만 고친다. 둘 다 없으면 400                                                                                                                                                                |
+  | POST   | /api/bookmarks/bulk       | `{ ids: string[], categoryId: string }` → `{ updatedCount: number }`. 중복 없는 활성 링크 ID 1~100개, 같은 사용자 소유여야 한다. 권한·상태·카테고리를 모두 확인한 뒤 한 트랜잭션에서 적용한다. 하나라도 실패하면 전부 변경하지 않는다(AC-19). |
+  | PUT    | /api/bookmarks/:id/tags   | `{ names: string[] }` 통째 교체                                                                                                                                                                                                               |
+  | GET    | /api/bookmarks            | 기존 + `categoryId`·`uncategorized`·`tag` 필터                                                                                                                                                                                                |
 
 - 오류 문구(ADR-009, 서버 `message` 그대로 표시):
 
-  | status | code               | 상황                        | 문구                                                  |
-  | ------ | ------------------ | --------------------------- | ----------------------------------------------------- |
-  | 409    | CATEGORY_DUPLICATE | 같은 이름(별칭 포함) 존재   | 이미 같은 이름의 카테고리가 있어요.                   |
-  | 409    | TAG_DUPLICATE      | 태그 이름 변경 시 중복      | 이미 같은 이름의 태그가 있어요.                       |
-  | 400    | VALIDATION_FAILED  | 카테고리 1~20자·태그 1~30자 | 카테고리 이름은 1~20자로 입력해 주세요. (태그 1~30자) |
-  | 400    | MERGE_SAME         | 자기 자신에게 병합          | 다른 카테고리를 골라 주세요.                          |
-  | 422    | CATEGORY_LIMIT     | 사용자당 100개 초과         | 카테고리는 100개까지 만들 수 있어요.                  |
-  | 422    | CATEGORY_PIN_LIMIT | 고정 8개 초과               | 고정은 8개까지 할 수 있어요.                          |
-  | 422    | TAG_LIMIT          | 사용자당 500개 초과         | 태그는 500개까지 만들 수 있어요.                      |
-  | 422    | BOOKMARK_TAG_LIMIT | 링크당 10개 초과            | 링크 하나에 태그는 10개까지 달 수 있어요.             |
-  | 404    | NOT_FOUND          | 없거나 남의 항목            | 카테고리를 찾을 수 없어요. (태그는 "태그를")          |
+  | status | code               | 상황                                                  | 문구                                                                |
+  | ------ | ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------- |
+  | 409    | CATEGORY_DUPLICATE | 같은 이름(별칭 포함) 존재                             | 이미 같은 이름의 카테고리가 있어요.                                 |
+  | 409    | TAG_DUPLICATE      | 태그 이름 변경 시 중복                                | 이미 같은 이름의 태그가 있어요.                                     |
+  | 400    | VALIDATION_FAILED  | 카테고리 1~20자·태그 1~30자                           | 카테고리 이름은 1~20자로 입력해 주세요. (태그 1~30자)               |
+  | 400    | MERGE_SAME         | 자기 자신에게 병합                                    | 다른 카테고리를 골라 주세요.                                        |
+  | 422    | CATEGORY_LIMIT     | 사용자당 100개 초과                                   | 카테고리는 100개까지 만들 수 있어요.                                |
+  | 422    | CATEGORY_PIN_LIMIT | 고정 8개 초과                                         | 고정은 8개까지 할 수 있어요.                                        |
+  | 422    | TAG_LIMIT          | 사용자당 500개 초과                                   | 태그는 500개까지 만들 수 있어요.                                    |
+  | 422    | BOOKMARK_TAG_LIMIT | 링크당 10개 초과                                      | 링크 하나에 태그는 10개까지 달 수 있어요.                           |
+  | 404    | NOT_FOUND          | 없거나 남의 항목                                      | 카테고리를 찾을 수 없어요. (태그는 "태그를")                        |
+  | 404    | NOT_FOUND          | 일괄 변경 대상 중 없거나 남의 링크·휴지통 링크가 있음 | 링크를 찾을 수 없어요.                                              |
+  | 400    | VALIDATION_FAILED  | 일괄 변경 ID가 비었거나 중복·형식 오류                | 선택한 링크를 확인해 주세요.                                        |
+  | 400    | VALIDATION_FAILED  | 일괄 변경 대상이 100개 초과                           | 입력한 내용을 확인해 주세요. (모달에서 100개 초과를 미리 막고 안내) |
 
 - DB 변경/마이그레이션:
+  - AC-19는 기존 `bookmarks.category_id`만 갱신한다. 새 테이블·마이그레이션은 없다. 대상 검증과 갱신은 같은 트랜잭션에서 수행하고 `user_id`·활성 상태로 범위를 제한한다.
   - `categories(id, user_id, name, normalized_name, created_at, updated_at, pinned_at)` UNIQUE `(user_id, normalized_name)`. `pinned_at`은 NULL이면 고정 안 함이고, 고정한 순서를 그 값으로 정렬한다(AC-15)
   - `category_aliases(id, category_id, user_id, normalized_alias)` UNIQUE `(user_id, normalized_alias)`, 카테고리 삭제 시 CASCADE
   - `tags(id, user_id, name, normalized_name, …)` UNIQUE `(user_id, normalized_name)`
@@ -104,6 +111,9 @@
 ## 영향도 및 주의사항
 
 - 기존 Feature 및 회귀 위험: FEAT-001 저장(중복 반환 시 카테고리 처리, AC-03), FEAT-002 목록(필터 추가, 키셋 페이지 유지), 휴지통 링크의 카테고리·태그 연결은 유지된다(복구 시 그대로).
+- AC-19 회귀 위험: 여러 목록 페이지에서 고른 ID, 적용 도중 삭제되거나 권한이 바뀐 링크, 카테고리 칩 수·현재 필터의 갱신. 단일 링크 수정·삭제와 저장 동작은 그대로여야 한다.
+- AC-19 검증 범위(구현 단계): API 통합 테스트 `apps/api/src/bookmarks/bookmark-bulk.int.test.ts`(전체 성공·일부 대상 없음/휴지통/남의 링크·카테고리 권한·100개 초과·원자성), 웹 `apps/web/src/features/bookmarks/ui/AllLinksCategories.test.tsx`(모달 열기·검색·만들기·취소·성공·실패·선택 유지), 카테고리 고르기 기존 테스트.
+- AC-19 비용: DB 행은 새로 만들지 않고 선택한 링크의 기존 `category_id`를 갱신한다. 카테고리 새로 만들기를 누를 때만 카테고리 행 1개가 늘어난다. 적용 요청은 1회, 성공 후 링크·카테고리 목록을 재조회한다. 외부·AI 호출·파일 저장은 없다.
 - 캐시/호출 빈도/무효화: 카테고리 목록·링크 수는 링크 저장·삭제·복구·이동 후 무효화(TanStack Query 키는 FEAT-009에서).
 - 메모리/동시성/비용/보안: 이름 중복·동시 생성은 UNIQUE로 막고 충돌 시 기존 행 반환. 모든 쿼리는 `user_id`로 범위 제한. 링크 수는 `GROUP BY`(카테고리 100개 상한).
 - 롤백 및 데이터 호환성: 새 테이블과 NULL 허용 컬럼만 추가하므로 down 마이그레이션은 테이블·컬럼 삭제. 기존 북마크 데이터 영향 없음.

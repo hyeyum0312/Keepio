@@ -1,9 +1,13 @@
 "use client";
 
-import { useBookmarksControllerRemove } from "@keepio/api-client";
+import {
+  useBookmarksControllerBulkCategory,
+  useBookmarksControllerRemove,
+} from "@keepio/api-client";
 import { useEffect, useRef, useState } from "react";
 import {
   type CategoryChip,
+  BulkCategoryModal,
   CategoryChips,
   useCategories,
   useCreateCategory,
@@ -70,11 +74,13 @@ export function AllLinks() {
           : (categoryList.find((c) => c.id === chip.id)?.name ?? "전체");
   const pages = useBookmarkPages("active", filter);
   const remove = useBookmarksControllerRemove();
+  const bulkCategory = useBookmarksControllerBulkCategory();
   const invalidate = useInvalidateBookmarkLists();
   const [picked, setPicked] = useState<string[]>([]);
   const [mobileMode, setMobileMode] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [categoryModal, setCategoryModal] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
   // 펼친 저장 카드(null이면 접힘). url: ⌘V로 연 주소, n: 다시 열 때 칸을 새로 시작하는 키
@@ -122,7 +128,7 @@ export function AllLinks() {
 
   // Esc로 선택을 푼다(입력칸·메뉴의 Esc는 각자 먼저 처리한다. 수정 모달이 열려 있으면 모달이 쓴다)
   useEffect(() => {
-    if (selected.length === 0 || editId) return;
+    if (selected.length === 0 || editId || categoryModal) return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (e.key !== "Escape" || target?.tagName === "INPUT") return;
@@ -131,7 +137,7 @@ export function AllLinks() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selected.length, editId]);
+  }, [selected.length, editId, categoryModal]);
 
   // 화면 아무 데서나 링크를 붙여 넣으면(입력칸 밖, 수정 모달이 닫혀 있을 때) 저장 카드를 그 주소로 연다
   useEffect(() => {
@@ -139,6 +145,7 @@ export function AllLinks() {
       const target = e.target as HTMLElement | null;
       if (
         editId ||
+        categoryModal ||
         target?.closest("input, textarea, [contenteditable='true']")
       ) {
         return;
@@ -150,7 +157,7 @@ export function AllLinks() {
     }
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [editId]);
+  }, [editId, categoryModal]);
 
   function toggle(id: string, checked: boolean) {
     setResult(null);
@@ -377,7 +384,30 @@ export function AllLinks() {
             showPc={selected.length > 0}
             deleting={deleting}
             onDelete={() => setConfirmDelete(true)}
+            onCategory={() => setCategoryModal(true)}
             onClear={clear}
+          />
+        )}
+        {categoryModal && (
+          <BulkCategoryModal
+            count={selected.length}
+            categories={categoryList}
+            onCreate={createCategory}
+            onClose={() => setCategoryModal(false)}
+            onApply={async (categoryId) => {
+              const response = await submit(
+                () =>
+                  bulkCategory.mutateAsync({
+                    data: { ids: selected, categoryId },
+                  }),
+                (res) => res.status === 200,
+              );
+              if (!response.ok) return response.message;
+              await invalidate();
+              setCategoryModal(false);
+              clear();
+              return null;
+            }}
           />
         )}
         {confirmDelete && (

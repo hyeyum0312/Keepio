@@ -110,6 +110,8 @@
 | GET              | /p/:slug                           | 공개 페이지                            |
 | GET              | /api/usage                         | 사용량 조회                            |
 
+FEAT-008 AC-19의 `POST /api/bookmarks/bulk`는 `{ ids: string[], categoryId: string }`를 받아 `{ updatedCount: number }`를 반환한다. 중복 없는 활성 링크 ID 1~100개를 같은 사용자 범위에서 검증하고, 모두 유효할 때만 한 트랜잭션에서 카테고리를 바꾼다. 하나라도 없거나 휴지통에 있거나 다른 사용자 소유면 404로 전체를 취소한다.
+
 ## 저장 응답 예시
 
 ```json
