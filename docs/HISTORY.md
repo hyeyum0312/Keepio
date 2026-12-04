@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-04 | feat(web): 링크 저장 카드 왼쪽 히어로(초록 아트 + 문구, 펼치면 캐릭터가 떨어짐)
+
+- Feature: N/A (화면 SAVE-01·HOME-02·LINK-01 저장 카드)
+- 목적: 사용자 요청 — PC 저장 카드의 오른쪽이 비어 보여 폼을 오른쪽으로, 왼쪽에 인스타 피드 같은 세로 히어로를 둔다.
+- 변경: `SaveLinkCard` 왼쪽 240px 히어로(1024px 이상). 배경은 버킷 아트 teal-facet을 4:5로 자른 `public/save-hero-teal.webp`(600×750, 52KB, unoptimized), 문구 "내 관심사를 한곳에 모아 관리해요!". 접힘은 카드 높이에 맞춘 배경 + 문구, "추가 정보"를 펼치면 4:5로 늘어나며 문구가 맨 아래로 내려앉고(FLIP) Keepio 캐릭터 SVG 5개가 차례로 떨어진다(Web Animations, 동작 줄이기면 생략). `SaveBookmarkForm`에 `onExtraChange`. 카드에 `useState`가 생겨 `"use client"`. 문서 SAVE-01.
+- 영향: 웹 저장 카드(홈 PC·내 링크 펼친 카드)만. API·DB 영향 없음. 비용: 정적 이미지 1개(52KB) 추가, 그 밖에 없음.
+- 검증: 리눅스 VM 사본(Node 22) apps/web `vitest run` PASS(31파일, 165건) · eslint(바뀐 파일) PASS · prettier PASS · `tsc --noEmit` PASS. 브라우저: 사용자가 dev 서버에서 접힘·펼침 확인. 히어로 전용 테스트는 없음.
+- 주의/롤백: 이 커밋 revert. 처음 이름 `save-hero.webp`에는 캐릭터가 박힌 이미지가 캐시될 수 있어 이름을 바꿨다.
+
 ## 2026-12-04 | feat(web): 입력칸·선택·스위치를 Radix Primitives 위로 (ADR-021)
 
 - Feature: N/A(디자인 시스템 기반, ADR-021). 화면 HOME-02·LINK-01·LINK-03

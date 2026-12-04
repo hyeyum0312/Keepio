@@ -37,13 +37,16 @@ type Failure = { message: string; deletedId?: string };
 // large: 홈·내 링크 저장 카드·모바일 시트 — 토스 느낌의 채운 칸(회색 면·둥근 16px·56px·글자 17px, 포커스면 초록 테두리) +
 // 같은 높이의 둥근 [저장](PC 옆, 모바일 아래 전체 폭). 2026-12-01 사용자 요청(높이 줄이기·토스처럼)
 // autoFocus: 열자마자 링크 칸에 커서(내 링크의 [+ 링크 저장]). defaultUrl: 처음 채울 주소(⌘V로 열었을 때)
+// onExtraChange: "추가 정보" 스위치를 켜고 끌 때(저장 카드 히어로가 펼친 모양으로 바뀐다, 2026-12-04)
 export function SaveBookmarkForm({
   onSaved,
+  onExtraChange,
   large = false,
   autoFocus = false,
   defaultUrl,
 }: {
   onSaved?: (bookmarkId: string) => void;
+  onExtraChange?: (open: boolean) => void;
   large?: boolean;
   autoFocus?: boolean;
   defaultUrl?: string;
@@ -54,7 +57,11 @@ export function SaveBookmarkForm({
   const [failure, setFailure] = useState<Failure | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
-  const [extraOpen, setExtraOpen] = useState(false);
+  const [extraOpen, setExtraOpenState] = useState(false);
+  const setExtraOpen = (open: boolean) => {
+    setExtraOpenState(open);
+    onExtraChange?.(open);
+  };
   // FEAT-008 AC-18: 저장하면서 넣을 카테고리(large 폼만). 없으면 미분류
   const [categoryId, setCategoryId] = useState<string | null>(null);
 
