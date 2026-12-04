@@ -100,7 +100,7 @@ export function CategoryChips({
                 fill="currentColor"
                 className={
                   value.kind === "favorite"
-                    ? "shrink-0 text-primary-foreground"
+                    ? "shrink-0 text-chip-on-foreground"
                     : "shrink-0 text-favorite"
                 }
               >
@@ -234,6 +234,7 @@ export function CategoryChips({
   );
 }
 
+// 선택된 칩은 검정 대신 파랑(--chip-on, 2026-12-04 사용자 요청). 고르지 않은 칩은 흰 면 + 연한 선 그대로
 function Chip({
   label,
   icon,
@@ -254,7 +255,7 @@ function Chip({
       onClick={onClick}
       className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap focus-visible:focus-ring ${
         pressed
-          ? "bg-primary text-primary-foreground"
+          ? "bg-chip-on font-semibold text-chip-on-foreground"
           : "border border-border-subtle bg-surface text-foreground hover:bg-muted"
       }`}
     >
@@ -264,7 +265,7 @@ function Chip({
         <span
           className={
             pressed
-              ? "text-xs text-primary-foreground/80"
+              ? "text-xs text-chip-on-foreground"
               : "text-xs text-muted-foreground"
           }
         >

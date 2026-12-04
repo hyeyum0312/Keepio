@@ -96,7 +96,7 @@ model Bookmark {
   updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(3)
   // FEAT-010. 사용자가 저장할 때 넣은 제목(선택)과 링크 페이지의 og:title(자동, 표시 제목 대체용)
-  title              String?          @db.VarChar(100)
+  title              String?          @db.VarChar(500)
   pageTitle          String?          @map("page_title") @db.VarChar(300)
   // 썸네일 파일 키(서버가 만든 무작위 이름). 기존 행은 썸네일 없음(failed)
   thumbnailKey       String?          @map("thumbnail_key")

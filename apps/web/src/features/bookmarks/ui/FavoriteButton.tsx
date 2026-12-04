@@ -8,6 +8,7 @@ import { useInvalidateBookmarkLists } from "../model/useBookmarkPages";
 export const STAR_PATH =
   "M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z";
 
+// 켜짐: 윤곽도 채움과 같은 노랑 + 굵은 둥근 선으로 모서리를 조금 둥글게(2026-12-04 사용자 요청). 꺼짐: 윤곽만
 export function StarIcon({ on, size = 20 }: { on: boolean; size?: number }) {
   return (
     <svg
@@ -16,9 +17,10 @@ export function StarIcon({ on, size = 20 }: { on: boolean; size?: number }) {
       height={size}
       viewBox="0 0 24 24"
       fill={on ? "var(--favorite-fill)" : "none"}
-      stroke="currentColor"
-      strokeWidth={1.6}
+      stroke={on ? "var(--favorite-fill)" : "currentColor"}
+      strokeWidth={on ? 2.4 : 1.6}
       strokeLinejoin="round"
+      strokeLinecap="round"
       className="shrink-0"
     >
       <path d={STAR_PATH} />

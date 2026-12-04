@@ -17,7 +17,8 @@
 /* 디자인 토큰 원본(ADR-002). 값과 근거: docs/spec/07-BRAND.md, 규칙: docs/standards/DESIGN.md
    D-09 부분 확정(2026-11-13): 인증 화면(FEAT-007)에 쓰는 토큰. 나머지는 내 링크 화면 디자인 때 확정 */
 :root {
-  --background: #ffffff;
+  /* 2026-12-04: 흰 바탕 → 아주 연한 회색(사용자 지정 #F8F8F8). 카드·시트(--surface)는 흰색이라 바탕 위로 뜬다 */
+  --background: #f8f8f8;
   --foreground: #20212a;
   --surface: #ffffff;
   --muted: #f6f6f8;
@@ -25,6 +26,12 @@
   --field-muted: #f2f3f6;
   /* 저장 칸 밑줄(홈 v3 시안 초록, 2026-12-01) */
   --save-line: #3f7a2e;
+  /* 링크 저장 카드 면·칸(2026-12-04). 테두리 없이 그림자. 라이트는 흰 면 + 회색 칸 */
+  /* 내 링크 칩 줄의 선택된 칩(2026-12-04 사용자 요청: 검정 대신 색). 흰 글자 대비 5.17:1 */
+  --chip-on: #2563eb;
+  --chip-on-foreground: #ffffff;
+  --save-card: #ffffff;
+  --save-field: #f2f3f6;
   /* FEAT-015 즐겨찾기 ★(흰 바탕 3:1 이상) */
   --favorite: #b07a00;
   --favorite-fill: #ffd400;
@@ -88,18 +95,26 @@
   color-scheme: light;
 }
 /* 다크 토큰: 시스템 설정을 따르되, 화면 테마 버튼으로 고른 값(html[data-theme])이 우선 */
+/* 다크 깊이(2026-12-04, 다크 모드 가이드): 순수 검정·흰색은 쓰지 않고, 그림자 대신 면 색을 단계별로 밝혀 층을 나눈다.
+   바탕 #141722 → 면(surface) #1F2333 → 칸·칩(muted) #2A2F40. 글자는 모든 면에서 4.5:1 이상 */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: #141722;
   --foreground: #f3f3f7;
-  --surface: #191c27;
-  --muted: #20232f;
-  --field-muted: #20232f;
+  --surface: #1f2333;
+  --muted: #2a2f40;
+  --field-muted: #2a2f40;
   --save-line: #b4e1a5;
+  /* 다크는 바탕·면·칸이 비슷해 저장 영역이 묻혔다(2026-12-04): 면을 한 단계 띄우고(그림자는 다크에서 안 보이므로 색으로), 칸은 면보다 밝게 */
+  --save-card: #232838;
+  /* 선택된 칩: 밝은 파랑 + 어두운 글자(대비 8.55:1) */
+  --chip-on: #8ab4ff;
+  --chip-on-foreground: #141722;
+  --save-field: #30364a;
   --favorite: #f5c04a;
   --favorite-fill: #ffd400;
   --muted-foreground: #9da1b0;
-  --border: #303440;
+  --border: #3b4152;
   --input: #6e7383;
   --primary: #f3f3f7;
   --primary-foreground: #20212a;
@@ -110,7 +125,7 @@
   --warning: #f5b54a;
   --focus-ring: #f3f3f7;
   --ai: #a9a3f0;
-  --border-subtle: #2a2e3a;
+  --border-subtle: #313647;
   --shadow-soft: rgba(0, 0, 0, 0.35);
   --face-yellow: #3a3322;
   --face-blue: #1f2a48;
@@ -133,14 +148,20 @@
     color-scheme: dark;
     --background: #141722;
     --foreground: #f3f3f7;
-    --surface: #191c27;
-    --muted: #20232f;
-    --field-muted: #20232f;
+    --surface: #1f2333;
+    --muted: #2a2f40;
+    --field-muted: #2a2f40;
     --save-line: #b4e1a5;
+    /* 다크는 바탕·면·칸이 비슷해 저장 영역이 묻혔다(2026-12-04): 면을 한 단계 띄우고(그림자는 다크에서 안 보이므로 색으로), 칸은 면보다 밝게 */
+    --save-card: #232838;
+    /* 선택된 칩: 밝은 파랑 + 어두운 글자(대비 8.55:1) */
+    --chip-on: #8ab4ff;
+    --chip-on-foreground: #141722;
+    --save-field: #30364a;
     --favorite: #f5c04a;
     --favorite-fill: #ffd400;
     --muted-foreground: #9da1b0;
-    --border: #303440;
+    --border: #3b4152;
     --input: #6e7383;
     --primary: #f3f3f7;
     --primary-foreground: #20212a;
@@ -151,7 +172,7 @@
     --warning: #f5b54a;
     --focus-ring: #f3f3f7;
     --ai: #a9a3f0;
-    --border-subtle: #2a2e3a;
+    --border-subtle: #313647;
     --shadow-soft: rgba(0, 0, 0, 0.35);
     --face-yellow: #3a3322;
     --face-blue: #1f2a48;
@@ -178,6 +199,10 @@
   --color-muted: var(--muted);
   --color-field-muted: var(--field-muted);
   --color-save-line: var(--save-line);
+  --color-save-card: var(--save-card);
+  --color-chip-on: var(--chip-on);
+  --color-chip-on-foreground: var(--chip-on-foreground);
+  --color-save-field: var(--save-field);
   --color-favorite: var(--favorite);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -212,6 +237,11 @@
   --font-sans:
     var(--font-suit), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+/* 스크롤바가 생기거나 없어져도 가운데 정렬된 화면이 좌우로 흔들리지 않게 자리를 늘 비워 둔다(2026-12-04, 내 링크 칩 바꿀 때 흔들림) */
+html {
+  scrollbar-gutter: stable;
 }
 
 body {

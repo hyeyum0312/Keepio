@@ -53,6 +53,7 @@ export function BookmarkList({
   emptyContent,
   editId: editIdProp,
   onEditChange,
+  bare = false,
 }: {
   status: BookmarkStatus;
   view?: ListView;
@@ -65,6 +66,8 @@ export function BookmarkList({
   // 수정 모달로 연 링크(부모가 주소와 맞춘다). 없으면 이 목록이 스스로 갖는다
   editId?: string | null;
   onEditChange?: (id: string | null) => void;
+  // 바깥이 이미 흰 카드일 때(내 링크 목록 묶음, 2026-12-04): 목록형의 테두리·면을 그리지 않는다
+  bare?: boolean;
 }) {
   const pages = useBookmarkPages(status, filter);
   const remove = useBookmarksControllerRemove();
@@ -201,12 +204,22 @@ export function BookmarkList({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    // 칩을 바꿔 새 목록을 받는 동안: 이전 목록을 흐리게 두고 바쁨으로 알린다(높이가 그대로라 흔들리지 않는다)
+    <div
+      aria-busy={pages.isPlaceholderData || undefined}
+      className={`flex flex-col gap-3 transition-opacity ${pages.isPlaceholderData ? "opacity-60" : ""}`}
+    >
       <FormError message={actionError} id={ERROR_ID} />
       {items.length === 0 ? (
         (emptyContent ?? <Notice>{emptyMessage ?? EMPTY[status]}</Notice>)
       ) : view === "list" ? (
-        <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface">
+        <ul
+          className={
+            bare
+              ? "-mx-1 divide-y divide-border-subtle"
+              : "divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface"
+          }
+        >
           {items.map((b) => (
             <li
               key={b.id}

@@ -156,11 +156,11 @@ describe("링크 저장 시 제목·태그와 썸네일 (실제 PostgreSQL, FEAT
     expect(await prisma.tag.count({ where: { userId } })).toBe(1);
   });
 
-  it("AC-01: 제목 100자·태그 30자를 넘으면 400, 태그 10개를 넘으면 422로 거부하고 저장하지 않는다", async () => {
+  it("AC-01: 제목 500자·태그 30자를 넘으면 400, 태그 10개를 넘으면 422로 거부하고 저장하지 않는다", async () => {
     const userId = await newUser();
     const longTitle = await save(userId, {
       url: "https://example.com/c",
-      title: "가".repeat(101),
+      title: "가".repeat(501),
     });
     const longTag = await save(userId, {
       url: "https://example.com/c",
@@ -174,7 +174,7 @@ describe("링크 저장 시 제목·태그와 썸네일 (실제 PostgreSQL, FEAT
     expect(longTitle.status).toBe(400);
     expect(longTitle.body).toMatchObject({
       code: "VALIDATION_FAILED",
-      message: "제목은 100자, 태그는 30자까지 입력할 수 있어요.",
+      message: "제목은 500자, 태그는 30자까지 입력할 수 있어요.",
     });
     expect(longTag.status).toBe(400);
     expect(tooMany.status).toBe(422);

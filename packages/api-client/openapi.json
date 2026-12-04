@@ -1397,7 +1397,7 @@
           "title": {
             "type": "string",
             "example": "랜딩 모션 레퍼런스",
-            "maxLength": 100
+            "maxLength": 500
           },
           "tags": {
             "example": ["모션", "랜딩"],
@@ -1603,7 +1603,7 @@
           "title": {
             "type": "string",
             "nullable": true,
-            "maxLength": 100,
+            "maxLength": 500,
             "example": "다이어리 데이 체크 다이어리",
             "description": "비우거나 null이면 사용자 제목을 지운다. 보내지 않으면 그대로"
           },

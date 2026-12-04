@@ -18,7 +18,7 @@ import { BookmarkThumb } from "./BookmarkThumb";
 import { addTag, TagInput } from "./TagInput";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
-const MAX_TITLE = 100;
+const MAX_TITLE = 500;
 
 type Snapshot = { title: string; categoryId: string | null; tags: string[] };
 

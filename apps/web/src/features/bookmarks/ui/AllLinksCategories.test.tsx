@@ -125,6 +125,34 @@ describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
     ).toBeInTheDocument();
   });
 
+  it("칩을 바꾸는 동안 이전 목록을 흐리게 둔 채(aria-busy) 기다리고, '불러오는 중' 한 줄로 줄지 않는다(화면 흔들림, 2026-12-04)", async () => {
+    const { fetchMock } = setup();
+    await screen.findByRole("link", { name: "레퍼런스 2" });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (new URL(String(input), "http://x").searchParams.get("categoryId"))
+        await gate;
+      return base(input, init);
+    });
+
+    await userEvent.click(chips().getByRole("button", { name: /여행/ }));
+    expect(screen.queryByText("불러오는 중이에요…")).not.toBeInTheDocument();
+    const old = screen.getByRole("link", { name: "레퍼런스 2" });
+    expect(old.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+
+    release();
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: "레퍼런스 2" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("link", { name: "레퍼런스 3" }).closest("[aria-busy]"),
+    ).toBeNull();
+  });
+
   it("카테고리 칩을 고르면 서버에 그 카테고리로 거르고, 목록 제목이 그 이름이 된다", async () => {
     const { listQueries } = setup();
     await userEvent.click(await chips().findByRole("button", { name: /여행/ }));

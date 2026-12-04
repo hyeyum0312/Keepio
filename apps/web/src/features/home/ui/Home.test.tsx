@@ -168,19 +168,36 @@ describe("홈 (FEAT-009)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("FEAT-015 AC-05: 즐겨찾기가 여러 개면 카드 배열을 유지한다", async () => {
-    renderHome([
-      { ...link(1), favorite: true },
-      { ...link(2), favorite: true },
-    ]);
-    const section = (
-      await screen.findByRole("heading", { name: /즐겨찾기/ })
-    ).closest("section")!;
-    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(section).getByRole("list")).toHaveClass("md:grid");
+  it("FEAT-009 AC-14: 최근 추가한 링크가 있으면 그 뒤(옆 칸)에 즐겨찾기를 세로 목록으로 5개까지, 다 건너뛰면 카드 배열(최대 6개)", async () => {
+    renderHome(
+      Array.from({ length: 6 }, (_, i) => ({ ...link(i + 1), favorite: true })),
+    );
+    const triage = await screen.findByRole("heading", {
+      name: /최근 추가한 링크/,
+    });
+    const favHeading = await screen.findByRole("heading", { name: /즐겨찾기/ });
+    // 읽는 순서: 최근 추가한 링크 → 즐겨찾기
+    expect(
+      triage.compareDocumentPosition(favHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const section = favHeading.closest("section")!;
+    expect(within(section).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(section).getByRole("list")).not.toHaveClass("md:grid");
     expect(
       within(section).getAllByRole("button", { name: /즐겨찾기:/ }),
-    ).toHaveLength(2);
+    ).toHaveLength(5);
+
+    for (let i = 0; i < 6; i++)
+      await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+    expect(
+      screen.queryByRole("heading", { name: /최근 추가한 링크/ }),
+    ).not.toBeInTheDocument();
+    const cards = screen
+      .getByRole("heading", { name: /즐겨찾기/ })
+      .closest("section")!;
+    expect(within(cards).getByRole("list")).toHaveClass("md:grid");
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(6);
   });
 
   it("링크가 하나도 없으면 예시로 채운다: 세 섹션에 예시 표시, 카테고리 만들기, 버킷·공유용 링크 예시", async () => {
@@ -338,6 +355,61 @@ describe("홈 (FEAT-009)", () => {
       screen.getByRole("heading", { name: /최근 추가한 링크/ }),
     ).toHaveTextContent("1개");
   });
+
+  it.each([
+    ["PC 저장 카드", false],
+    ["모바일 시트", true],
+  ])(
+    "AC-13 %s: 링크를 저장하면 최근 추가한 링크가 바로 그 링크로 바뀐다(카테고리가 있어 뒤에 놓여도)",
+    async (_, mobile) => {
+      stubWidth(mobile);
+      const items = [link(1), link(2)];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+          const url = new URL(String(input), "http://local");
+          if (url.pathname === "/api/categories")
+            return json(200, { items: [] });
+          if (url.pathname === "/api/bookmarks" && init.method === "POST") {
+            const saved = { ...link(3), categoryId: "c-1" };
+            items.push(saved);
+            return json(201, saved);
+          }
+          if (url.searchParams.get("favorite"))
+            return json(200, { items: [], nextCursor: null });
+          return json(200, { items, nextCursor: null });
+        }),
+      );
+      render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <Home />
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("link", { name: "site1.example" });
+      if (mobile)
+        await userEvent.click(
+          screen.getByRole("button", { name: "링크 추가" }),
+        );
+      const form = mobile
+        ? screen.getByRole("dialog", { name: "링크 추가" })
+        : screen.getByRole("region", { name: "링크 저장" });
+      await userEvent.type(
+        within(form).getByLabelText("링크 주소"),
+        "https://site3.example/page",
+      );
+      await userEvent.click(within(form).getByRole("button", { name: "저장" }));
+      expect(
+        await screen.findByRole("link", { name: "site3.example" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "site1.example" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("모든 링크를 건너뛰면 최근 추가한 링크 섹션이 사라진다", async () => {
     renderHome([link(1)]);

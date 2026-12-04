@@ -8,7 +8,7 @@
 export interface UpdateBookmarkDto {
   /**
    * 비우거나 null이면 사용자 제목을 지운다. 보내지 않으면 그대로
-   * @maxLength 100
+   * @maxLength 500
    * @nullable
    */
   title?: string | null;

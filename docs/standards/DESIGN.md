@@ -23,7 +23,18 @@ Defined in `apps/web/src/app/globals.css` (`:root` CSS variables → `@theme inl
 | App headings: page title `text-lg` (18px), section title `text-base` (16px), both bold (auth screens keep `text-title`)                                                                                  | decided (2026-11-21, user)                                                |
 | Input shapes by role (07-BRAND §6): write = bottom border only (`kp-field`), search = muted fill + pill, tags = chip row, no box, with a chip-shaped input pinned first (dashed → ink on focus)          | decided (2026-11-22, user)                                                |
 
-즐겨찾기 ★는 `--favorite-fill`의 선명한 노란 채움과 `--favorite`의 대비되는 윤곽을 사용한다(라이트·다크 값: FEAT-015).
+즐겨찾기 ★는 켜지면 `--favorite-fill` 노랑으로 채우고 윤곽도 같은 노랑, 굵은 둥근 선(2.4px)으로 모서리를 조금 둥글게 한다(2026-12-04 사용자 요청, 이전에는 `--favorite` 윤곽). 꺼지면 보조 글자색 윤곽만. 상태는 `aria-pressed`로도 알린다(라이트·다크 값: FEAT-015).
+
+라이트 바탕(`--background`)은 `#F8F8F8`(2026-12-04 사용자 지정). 카드·시트·모달(`--surface`)은 흰색이라 바탕 위로 뜬다. 바탕 위에 바로 놓이는 회색 면(`--muted` `#F6F6F8`, `--field-muted` `#F2F3F6`)은 바탕과 대비가 1.02~1.04라 거의 안 보이므로, 새로 둘 때는 흰 면 위에 두거나 따로 확인한다.
+
+칩 줄에서 고른 칩은 검정이 아니라 파랑 `--chip-on`(라이트 `#2563EB` + 흰 글자 5.17:1, 다크 `#8AB4FF` + `#141722` 글자 8.55:1)을 쓴다(2026-12-04 사용자 요청).
+
+다크 모드(2026-12-04, 다크 모드 가이드 반영):
+
+- 순수 검정(`#000`)·순수 흰색(`#FFF`)을 쓰지 않는다. 바탕 `#141722`, 글자 `#F3F3F7`.
+- 깊이는 그림자가 아니라 면 색으로 나눈다. 바탕 `#141722` → 면(`--surface`, 카드·시트·모달) `#1F2333` → 칸·칩(`--muted`·`--field-muted`) `#2A2F40`. 선은 `--border-subtle` `#313647`, `--border` `#3B4152`. 그림자는 남겨 두되 층 구분을 그림자에 기대지 않는다.
+- 글자는 놓이는 모든 면에서 4.5:1 이상(보조 글자 `#9DA1B0`도 가장 밝은 칸 `#30364A`에서 4.66:1). 새 면 색을 더할 때 이 기준으로 확인한다.
+- 링크 저장 카드는 `--save-card`(면)·`--save-field`(칸), 테두리 없이 그림자(최근 추가한 링크 카드와 같은 `--shadow-soft` 두 겹, 2026-12-04 사용자 요청). 라이트는 흰 면·`#F2F3F6` 칸, 다크는 그림자가 안 보이므로 일반 면보다 밝은 `#232838` 면·`#30364A` 칸으로 띄운다.
 
 Candidate values, the 3-layer token structure (palette → semantic → brand) and three proposed additions (`muted-foreground`, `input`, `accent`; `primary` is a neutral ink, the brand red moves to `accent`) are in `docs/spec/07-BRAND.md`. Values and rationale are in `docs/spec/07-BRAND.md`; add new colors only through that document (D-09 remaining scope: confirm with the LINK-01 design).
 

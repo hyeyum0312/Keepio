@@ -7,7 +7,7 @@
 
 export interface SaveBookmarkDto {
   url: string;
-  /** @maxLength 100 */
+  /** @maxLength 500 */
   title?: string;
   tags?: string[];
   /** 저장하면서 넣을 카테고리. 보내지 않으면 미분류 */

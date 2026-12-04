@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { SaveBookmarkForm } from "./SaveBookmarkForm";
 
 // 링크 저장 카드(공통 컴포넌트). 홈 PC와 내 링크가 같은 모양을 쓴다.
+// 2026-12-04: 테두리 없이 그림자(최근 추가한 링크 카드와 같은 그림자, 사용자 요청). 다크는 면 색 차이로 뜬다
 // 2026-12-01: 홈 v3 시안 카드(흰 면 + 얇은 테두리, 제목 "링크 저장" + 초록 안내 한 줄) + 토스 느낌의 채운 칸·둥근 [저장](사용자 요청).
 // note: 제목 아래 안내 문구, action: 오른쪽 아래 보조 버튼(예: 닫기)
-// onClose(내 링크의 펼친 카드, 2026-12-01): 오른쪽 위 ✕ · Esc로 닫는다. onSaved: 저장에 성공하면(예: 접기)
+// onClose(내 링크의 펼친 카드, 2026-12-01): 오른쪽 위 ✕ · Esc로 닫는다. onSaved: 저장에 성공하면 그 링크 ID로(예: 접기, 홈 최근 추가한 링크)
 export function SaveLinkCard({
   note = "링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요.",
   action,
@@ -16,7 +17,7 @@ export function SaveLinkCard({
   note?: ReactNode;
   action?: ReactNode;
   onClose?: () => void;
-  onSaved?: () => void;
+  onSaved?: (bookmarkId: string) => void;
   autoFocus?: boolean;
   defaultUrl?: string;
 }) {
@@ -30,7 +31,7 @@ export function SaveLinkCard({
           onClose();
         }
       }}
-      className="relative rounded-[18px] border border-border-subtle bg-surface md:rounded-[20px]"
+      className="relative rounded-[18px] bg-save-card shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:rounded-[20px]"
     >
       {onClose && (
         <button
@@ -60,8 +61,9 @@ export function SaveLinkCard({
         >
           링크 저장
         </h2>
+        {/* 안내 한 줄은 일반 보조 글자색(2026-12-04: 초록 굵은 글씨가 AI스럽다는 사용자 의견) */}
         {note && (
-          <div className="mb-3.5 text-[13px] font-medium text-save-line md:mb-[18px] md:text-sm">
+          <div className="mb-3.5 text-[13px] text-muted-foreground md:mb-[18px] md:text-sm">
             {note}
           </div>
         )}

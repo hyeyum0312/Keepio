@@ -10,6 +10,7 @@ function Section({
   sample = false,
   intro,
   seeAllHref,
+  boxed = false,
   children,
 }: {
   id: string;
@@ -22,6 +23,9 @@ function Section({
   intro?: string;
   // "전체 보기"가 갈 곳. 없으면 준비 중
   seeAllHref?: string;
+  // 내용(목록)만 흰 카드 + 그림자로 감싼다. 제목은 카드 밖(최근 추가한 링크와 같은 구조, 2026-12-04 사용자 요청).
+  // 카드는 남는 높이를 채워 2분할에서 옆 칸과 아래 끝이 맞는다
+  boxed?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -47,7 +51,15 @@ function Section({
         </div>
         {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
       </div>
-      <div className="px-6 md:px-0">{children}</div>
+      <div
+        className={
+          boxed
+            ? "mx-6 flex-1 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:mx-0"
+            : "px-6 md:px-0"
+        }
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -82,8 +94,8 @@ function SeeAll({ href, section }: { href?: string; section: string }) {
   );
 }
 
-// 홈(FEAT-009, 2026-11-21 시안): (즐겨찾기) → 최근 추가한 링크 → 버킷 → 공유용 링크. 비어 있는 섹션은 그리지 않는다.
-// 즐겨찾기(FEAT-015, 2026-12-01)는 저장 카드 바로 아래. 하나도 없으면 그리지 않는다(예시 화면에도 없음)
+// 홈(FEAT-009, HOME-02 v4 2026-12-04): 링크 저장 → [최근 추가한 링크 | 즐겨찾기] → 버킷 → 공유용 링크. 비어 있는 섹션은 그리지 않는다.
+// 즐겨찾기(FEAT-015)는 하나도 없으면 그리지 않는다(예시 화면에도 없음)
 // 검색·알림·계정은 앱 틀 위쪽 막대에 있다. PC는 맨 위에 링크 저장 카드(savePanel),
 // 모바일은 본문 저장 칸 없이 오른쪽 아래 + 버튼(mobileAdd)으로 연다
 export function HomeView({
@@ -109,30 +121,43 @@ export function HomeView({
   sample?: boolean;
 }) {
   return (
-    // 위쪽 검색 막대와 왼쪽 끝을 맞춘다(시안). 아주 넓은 화면에서는 오른쪽에 여백이 남는다
-    <main className="flex w-full max-w-5xl flex-col gap-10 pt-6 pb-16 md:gap-12 md:px-10 md:pt-8">
+    // 위쪽 막대와 같은 폭(max-w-5xl)으로 가운데 정렬한다(2026-12-04). 검색칸과 왼쪽 끝이 맞는다
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 pt-6 pb-16 md:gap-12 md:px-10 md:pt-8">
       {savePanel && <div className="hidden md:block">{savePanel}</div>}
-      {favorites && (
-        <Section
-          id="home-favorites"
-          title="즐겨찾기"
-          seeAllHref="/links?chip=favorite"
-          count={favoriteCount}
+      {/* FEAT-009 AC-14(2026-12-04): 최근 추가한 링크 | 즐겨찾기 2분할(1280px 이상). 하나만 있으면 전체 폭, 좁으면 한 칸으로 쌓는다 */}
+      {/* 두 칸은 같은 높이로 늘어난다(grid stretch): 즐겨찾기 흰 카드가 최근 추가한 링크 높이까지 내려온다(2026-12-04 사용자 요청) */}
+      {(triage || favorites) && (
+        <div
+          className={
+            triage && favorites
+              ? "flex flex-col gap-10 md:gap-12 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6"
+              : "contents"
+          }
         >
-          {favorites}
-        </Section>
-      )}
-      {triage && (
-        <Section
-          id="home-triage"
-          title="최근 추가한 링크"
-          // 2026-11-21: 전체 보기는 내 링크로
-          seeAllHref="/links"
-          count={triageCount}
-          sample={sample}
-        >
-          {triage}
-        </Section>
+          {triage && (
+            <Section
+              id="home-triage"
+              title="최근 추가한 링크"
+              // 2026-11-21: 전체 보기는 내 링크로
+              seeAllHref="/links"
+              count={triageCount}
+              sample={sample}
+            >
+              {triage}
+            </Section>
+          )}
+          {favorites && (
+            <Section
+              id="home-favorites"
+              title="즐겨찾기"
+              seeAllHref="/links?chip=favorite"
+              count={favoriteCount}
+              boxed
+            >
+              {favorites}
+            </Section>
+          )}
+        </div>
       )}
       {buckets.length > 0 && (
         <Section

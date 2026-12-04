@@ -1,17 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { AppShell } from "./AppShell";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 describe("앱 틀 (FEAT-009)", () => {
-  afterEach(() => window.localStorage.clear());
-
   it("현재 화면 메뉴를 표시하고, 기능이 없는 메뉴는 시안처럼 보이되 누를 수 없고 '준비 중'으로 읽힌다", () => {
     render(<AppShell>본문</AppShell>);
     const nav = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("홈");
-    for (const name of ["버킷", "공유한 페이지", "MCP 연결"]) {
+    for (const name of ["버킷", "공유한 페이지", "MCP"]) {
       const item = within(nav).getByRole("link", {
         name: new RegExp(`^${name}\\s*\\(준비 중\\)$`),
       });
@@ -25,15 +22,24 @@ describe("앱 틀 (FEAT-009)", () => {
     ).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("사이드바를 접으면 상태가 남고 펼치기 버튼으로 바뀐다", async () => {
-    render(<AppShell>본문</AppShell>);
-    await userEvent.click(
-      screen.getByRole("button", { name: "사이드바 접기" }),
+  it("HOME-02 v5: 사이드바 없이 메뉴·검색·계정이 위쪽 막대(header) 하나에 있다", () => {
+    render(
+      <AppShell account={<button type="button">계정 메뉴</button>}>
+        본문
+      </AppShell>,
     );
-    expect(window.localStorage.getItem("keepio.sidebarCollapsed")).toBe("1");
+    const header = screen.getByRole("banner");
     expect(
-      screen.getByRole("button", { name: "사이드바 펼치기" }),
-    ).toHaveAttribute("aria-expanded", "false");
+      within(header).getByRole("navigation", { name: "주요 메뉴" }),
+    ).toBeInTheDocument();
+    expect(within(header).getByLabelText("검색 (준비 중)")).toBeDisabled();
+    expect(
+      within(header).getByRole("button", { name: "계정 메뉴" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /사이드바/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("계정 버튼은 위쪽 막대에 둔다", () => {

@@ -7,3 +7,14 @@ export function isPreviewEnabled(
 ) {
   return env !== "production" || flag === "true";
 }
+
+// 계정 메뉴의 개발용 링크(2026-12-04, 사이드바를 없애며 옮김). isPreviewEnabled()일 때만 넘긴다
+export type DevLink = { label: string; href: string; external?: boolean };
+export const DEV_MENU_LINKS: DevLink[] = [
+  {
+    label: "디자인",
+    href: "https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx",
+    external: true,
+  },
+  { label: "와이어프레임", href: "/preview/wireflow" },
+];

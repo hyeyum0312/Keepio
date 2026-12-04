@@ -54,7 +54,7 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
     );
     // 제목·태그는 "추가 정보 입력하기"를 펼쳐야 보인다(LINK-01)
     await userEvent.click(
-      screen.getByRole("button", { name: "추가 정보 입력하기 (선택)" }),
+      screen.getByRole("switch", { name: "추가 정보 입력하기 (선택)" }),
     );
     await userEvent.type(screen.getByLabelText("제목 (선택)"), "랜딩 모션");
     const tagBox = screen.getByLabelText(/태그/, { selector: "input" });
@@ -84,7 +84,7 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
   it("AC-01: 빈 입력에서 Backspace는 마지막 태그를 지우고, 칩의 삭제 버튼으로도 지운다", async () => {
     wrap(<SaveBookmarkForm />);
     await userEvent.click(
-      screen.getByRole("button", { name: "추가 정보 입력하기 (선택)" }),
+      screen.getByRole("switch", { name: "추가 정보 입력하기 (선택)" }),
     );
     const tagBox = screen.getByLabelText(/태그/, { selector: "input" });
     await userEvent.type(tagBox, "a{Enter}b{Enter}c{Enter}{Backspace}");

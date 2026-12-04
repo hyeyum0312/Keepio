@@ -22,7 +22,7 @@ export default function LinksPreviewPage() {
         </span>
       }
     >
-      <main className="flex w-full max-w-5xl flex-col gap-6 px-6 pt-6 pb-16 md:gap-8 md:px-10 md:pt-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 pt-6 pb-16 md:gap-8 md:px-10 md:pt-8">
         <h1 className="text-lg font-bold tracking-[-0.01em]">내 링크</h1>
         <AllLinksPreview />
       </main>

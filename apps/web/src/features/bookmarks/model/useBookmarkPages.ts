@@ -5,7 +5,11 @@ import {
   getBookmarksControllerListQueryKey,
   getCategoriesControllerListQueryKey,
 } from "@keepio/api-client";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 export type BookmarkStatus = "active" | "deleted";
 
@@ -25,7 +29,9 @@ export type BookmarkFilter = {
 
 // FEAT-002 AC-10·12. 커서 페이지 목록. 키는 생성 키(status·필터 포함), stale 기본값.
 // 폴링은 썸네일 pending이 있을 때만(FEAT-010).
-// nextCursor는 해석하지 않고 그대로 넘긴다(서버 소유)
+// nextCursor는 해석하지 않고 그대로 넘긴다(서버 소유).
+// 필터(칩)를 바꾸면 새 목록이 올 때까지 이전 목록을 그대로 보여 준다(2026-12-04): 목록이 "불러오는 중" 한 줄로
+// 줄었다 늘어나 화면 전체가 흔들렸다. 추가 요청·보관 없음(같은 훅 안에서 직전 결과만 잠깐 쓴다)
 export function useBookmarkPages(
   status: BookmarkStatus,
   filter: BookmarkFilter = {},
@@ -42,6 +48,7 @@ export function useBookmarkPages(
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    placeholderData: keepPreviousData,
     refetchInterval: (query) =>
       query.state.data?.pages.some((p) =>
         p.items.some((b) => b.thumbnail.status === "pending"),

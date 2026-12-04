@@ -116,7 +116,8 @@ export function TriageRow({
   return (
     <article
       aria-label="최근 추가한 링크"
-      className="flex flex-col gap-4 rounded-[20px] bg-surface p-3.5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:flex-row md:items-center md:gap-4 md:px-4"
+      // 2026-12-04(FEAT-009 AC-14): 즐겨찾기와 나란히 놓이며 폭이 좁아져 버튼 줄을 늘 아래로 내린다
+      className="flex flex-col gap-4 rounded-[20px] bg-surface p-3.5 shadow-[0_1px_2px_var(--shadow-soft),0_8px_24px_var(--shadow-soft)] md:p-5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -145,7 +146,8 @@ export function TriageRow({
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="block truncate text-sm font-bold hover:underline focus-visible:focus-ring"
+            // 줄을 아래로 내려 폭이 남으니 제목은 두 줄까지(2026-12-04)
+            className="line-clamp-2 text-sm font-bold break-all hover:underline focus-visible:focus-ring md:text-[15px]"
           >
             {title}
           </a>
@@ -170,7 +172,7 @@ export function TriageRow({
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-2 md:flex-row md:items-start">
+      <div className="flex flex-col gap-2 border-t border-border-subtle pt-4 md:flex-row md:items-start">
         {creating ? (
           // FEAT-008 AC-13 만드는 중: 입력칸 + [취소] [저장]. Enter면 저장, Esc면 취소
           <div className="flex min-w-0 flex-1 flex-col gap-1">

@@ -24,7 +24,7 @@
 
 ## 사용자 흐름 및 수용 기준
 
-- [x] AC-01 저장 폼: 링크와 함께 제목(선택, 1~100자)과 태그(선택, 0~10개, 각 1~30자)를 넣어 저장한다. `POST /api/bookmarks`가 `title`·`tags`를 받는다.
+- [x] AC-01 저장 폼: 링크와 함께 제목(선택, 1~500자, 2026-12-03 100→500)과 태그(선택, 0~10개, 각 1~30자)를 넣어 저장한다. `POST /api/bookmarks`가 `title`·`tags`를 받는다.
 - [x] AC-02 태그 생성: 처음 쓰는 태그 이름은 자동으로 만들어진다. 이름은 정규화(앞뒤 공백 제거, 연속 공백 1칸, NFC, 영문 소문자) 후 사용자별로 하나다. 같은 이름을 두 번 넣으면 하나만 붙는다.
 - [x] AC-03 중복 링크: 이미 저장된 링크면(FEAT-001 AC-02) 기존 링크를 돌려주고, 입력한 제목·태그는 덮어쓰지 않는다(응답 `200`). 수정은 이후 편집 기능에서.
 - [x] AC-04 썸네일 자동: 저장 직후 서버가 링크 페이지의 `og:image`를 받아 보관한다. 상태는 `pending → ready | failed`. 저장 응답은 기다리지 않는다(`thumbnailStatus: "pending"`).
@@ -71,7 +71,7 @@
 
   | status | code               | 상황                           | 문구                                            |
   | ------ | ------------------ | ------------------------------ | ----------------------------------------------- |
-  | 400    | VALIDATION_FAILED  | 제목 100자 초과·태그 1~30자 밖 | 제목은 100자, 태그는 30자까지 입력할 수 있어요. |
+  | 400    | VALIDATION_FAILED  | 제목 500자 초과·태그 1~30자 밖 | 제목은 500자, 태그는 30자까지 입력할 수 있어요. |
   | 422    | BOOKMARK_TAG_LIMIT | 태그 10개 초과                 | 링크 하나에 태그는 10개까지 달 수 있어요.       |
   | 422    | TAG_LIMIT          | 사용자 태그 500개 초과         | 태그는 500개까지 만들 수 있어요.                |
   | 400    | UNSUPPORTED_IMAGE  | 형식이 다르거나 깨진 이미지    | JPG·PNG·WEBP·GIF 이미지만 올릴 수 있어요.       |
@@ -79,7 +79,7 @@
   | 404    | NOT_FOUND          | 없거나 남의 북마크             | 링크를 찾을 수 없어요.                          |
 
 - DB 변경/마이그레이션(모두 추가만, 기존 행 영향 없음):
-  - `bookmarks`: `title varchar(100) NULL`, `page_title varchar(300) NULL`(og:title), `thumbnail_key text NULL`, `thumbnail_status` enum(`pending`,`ready`,`failed`) NOT NULL DEFAULT `failed`(기존 행은 썸네일 없음으로), `thumbnail_source` enum(`auto`,`upload`) NULL, `thumbnail_source_url varchar(2048) NULL`(AC-11, 마이그레이션 `20261120000000_add_bookmark_thumbnail_source_url`)
+  - `bookmarks`: `title varchar(500) NULL`(2026-12-03 100→500, 마이그레이션 `20261203010000_widen_bookmarks_title`), `page_title varchar(300) NULL`(og:title), `thumbnail_key text NULL`, `thumbnail_status` enum(`pending`,`ready`,`failed`) NOT NULL DEFAULT `failed`(기존 행은 썸네일 없음으로), `thumbnail_source` enum(`auto`,`upload`) NULL, `thumbnail_source_url varchar(2048) NULL`(AC-11, 마이그레이션 `20261120000000_add_bookmark_thumbnail_source_url`)
   - (AC-19) `bookmarks.resolved_url varchar(2048) NULL`(마이그레이션 `20261121010000_add_bookmark_resolved_url`, 응답에 넣지 않음)
   - (AC-15) `bookmarks.favicon_url varchar(2048) NULL`(마이그레이션 `20261121000000_add_bookmark_favicon_url`)
   - `tags(id, user_id, name, normalized_name, created_at)` UNIQUE `(user_id, normalized_name)` — FEAT-008 정의와 동일

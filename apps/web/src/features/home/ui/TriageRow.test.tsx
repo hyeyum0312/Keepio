@@ -292,10 +292,10 @@ describe("FEAT-008 AC-13 만든 카테고리는 골라진 채로 남는다", () 
         onSkip={vi.fn()}
       />,
     );
-    // 고르기 버튼의 이름이 고른 카테고리가 된다
+    // 고르기 버튼의 이름이 고른 카테고리가 된다. 여는 것은 검색칸·목록이 든 대화상자(Radix Popover, ADR-021)
     expect(screen.getByRole("button", { name: /브랜딩/ })).toHaveAttribute(
       "aria-haspopup",
-      "listbox",
+      "dialog",
     );
   });
 
@@ -337,10 +337,10 @@ describe("FEAT-008 AC-13 만든 카테고리는 골라진 채로 남는다", () 
         onSkip={vi.fn()}
       />,
     );
-    // 고르기 버튼의 이름이 고른 카테고리가 된다
+    // 고르기 버튼의 이름이 고른 카테고리가 된다. 여는 것은 검색칸·목록이 든 대화상자(Radix Popover, ADR-021)
     expect(screen.getByRole("button", { name: /브랜딩/ })).toHaveAttribute(
       "aria-haspopup",
-      "listbox",
+      "dialog",
     );
   });
 });

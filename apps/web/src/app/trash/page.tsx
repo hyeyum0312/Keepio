@@ -1,12 +1,17 @@
 import { AppShell } from "@/features/app-shell";
+import { DEV_MENU_LINKS, isPreviewEnabled } from "@/shared/lib/preview";
 import { AccountMenu, RequireAuth } from "@/features/auth";
 import { BookmarkList } from "@/features/bookmarks";
 
-// 휴지통(FEAT-002, FEAT-009에서 사이드바 메뉴로 분리)
+// 휴지통(FEAT-002, FEAT-009에서 계정 메뉴로 분리)
 export default function TrashPage() {
   return (
     <RequireAuth>
-      <AppShell account={<AccountMenu />}>
+      <AppShell
+        account={
+          <AccountMenu devLinks={isPreviewEnabled() ? DEV_MENU_LINKS : []} />
+        }
+      >
         <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pt-4 pb-16 md:px-10 md:pt-8">
           <h1 className="text-lg font-semibold tracking-[-0.01em]">휴지통</h1>
           <BookmarkList status="deleted" />
