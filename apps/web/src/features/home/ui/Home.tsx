@@ -14,6 +14,8 @@ import {
   useCreateCategoryAndApply,
   useSetCategoryPinned,
 } from "@/features/categories";
+import { NewBucket, useBucketList } from "@/features/buckets";
+import { DEFAULT_BUCKET_ART } from "@/shared/lib/bucket-art";
 import {
   SAMPLE_BUCKETS,
   SAMPLE_PAGES,
@@ -25,6 +27,8 @@ import { MobileAddLink } from "./MobileAddLink";
 import { type TriageLink, TriageRow } from "./TriageRow";
 
 const MOBILE_QUERY = "(max-width: 767px)";
+// 홈 버킷 섹션에 보이는 버킷 수(나머지는 "전체 보기")
+const HOME_BUCKETS = 3;
 
 function subscribeWidth(onChange: () => void) {
   const media = window.matchMedia?.(MOBILE_QUERY);
@@ -48,6 +52,8 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   const favorites = useBookmarkPages("active", { favorite: true });
   const favoriteItems = favorites.data?.pages[0]?.items ?? [];
   const categories = useCategories();
+  // FEAT-016 AC-25. 최근 업데이트 버킷 3개 + "+ 새 버킷"(목록 화면과 같은 키라 다시 받지 않는다)
+  const bucketList = useBucketList("updated");
   const createAndApply = useCreateCategoryAndApply();
   const applyCategory = useApplyCategory();
   const setPinned = useSetCategoryPinned();
@@ -145,7 +151,28 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
       }
       triageCount={exactCount}
       triageTitle={!showSample && sorting ? "정리할 링크" : "최근 추가한 링크"}
-      buckets={showSample ? SAMPLE_BUCKETS : []}
+      buckets={
+        showSample
+          ? SAMPLE_BUCKETS
+          : (bucketList.data ?? []).slice(0, HOME_BUCKETS).map((b) => ({
+              id: b.id,
+              name: b.title,
+              description: b.description ?? undefined,
+              art:
+                b.coverArt === null
+                  ? undefined
+                  : DEFAULT_BUCKET_ART[b.coverArt],
+              href: `/buckets/${b.id}`,
+            }))
+      }
+      bucketCount={bucketList.data?.length}
+      bucketAction={
+        showSample || !bucketList.data ? undefined : (
+          <NewBucket className="flex aspect-[16/10] w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-border text-sm font-semibold text-foreground/85 hover:bg-surface focus-visible:focus-ring">
+            + {bucketList.data.length === 0 ? "첫 버킷 만들기" : "새 버킷"}
+          </NewBucket>
+        )
+      }
       pages={showSample ? SAMPLE_PAGES : []}
     />
   );

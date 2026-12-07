@@ -20,15 +20,15 @@
 | refresh_tokens       | id, user_id, family_id, token_hash, expires_at, used_at, revoked_at                                                                                                                                                                                                                        |
 | email_tokens         | id, user_id, purpose, token_hash, expires_at, used_at                                                                                                                                                                                                                                      |
 | oauth_accounts       | id, user_id, provider, subject (UNIQUE provider+subject)                                                                                                                                                                                                                                   |
-| workspaces           | id, owner_user_id, kind(personal), name                                                                                                                                                                                                                                                    |
+| workspaces           | id, owner_user_id, kind(personal), name. 사용자당 개인 1개(부분 UNIQUE), 가입 시 생성 + 기존 사용자 백필(ADR-023)                                                                                                                                                                          |
 | bookmarks            | id, user_id, original_url(NULL 허용), normalized_url(NULL 허용), category_id(NULL = 미분류), link_kind(page/video, NULL 허용), title, page_title, description, thumbnail_key·thumbnail_status·thumbnail_source(FEAT-010), memo, summary, summary_status, classification_status, deleted_at |
 | bookmark_images      | id, bookmark_id, storage_key, thumbnail_key, mime_type, bytes, width, height, sort_order, is_public                                                                                                                                                                                        |
 | categories           | id, user_id, name, normalized_name                                                                                                                                                                                                                                                         |
 | category_aliases     | id, category_id, user_id, normalized_alias                                                                                                                                                                                                                                                 |
 | tags                 | id, user_id, name, normalized_name                                                                                                                                                                                                                                                         |
 | bookmark_tags        | bookmark_id, tag_id                                                                                                                                                                                                                                                                        |
-| buckets              | id, workspace_id, title, description, mcp_enabled(기본 false)                                                                                                                                                                                                                              |
-| bucket_items         | bucket_id, bookmark_id, sort_order                                                                                                                                                                                                                                                         |
+| buckets              | id, workspace_id, title(40자), description(200자, NULL 허용), cover_art(0~7, NULL = 자동), created_at, updated_at. mcp_enabled(기본 false)는 MCP 기능 때 추가(ADR-023)                                                                                                                     |
+| bucket_items         | bucket_id, bookmark_id, position(버킷 안 직접 순서), note(버킷 메모 500자, NULL 허용), created_at, updated_at (ADR-023)                                                                                                                                                                    |
 | templates            | id, name, schema_version, config                                                                                                                                                                                                                                                           |
 | publications         | id, user_id, slug, template_id, status, published_version_id                                                                                                                                                                                                                               |
 | publication_versions | id, publication_id, version, content_json, created_at                                                                                                                                                                                                                                      |
@@ -42,7 +42,8 @@
 ## 핵심 제약
 
 - `bookmark_tags(bookmark_id, tag_id)` UNIQUE
-- `bucket_items(bucket_id, bookmark_id)` UNIQUE
+- `bucket_items(bucket_id, bookmark_id)` PK. `bucket_id`·`bookmark_id` FK 모두 `ON DELETE CASCADE`(버킷 삭제·링크 영구 삭제 시 연결 행 삭제, 휴지통은 연결 유지). `position`은 유일 제약 없음(ADR-023)
+- `workspaces(owner_user_id) WHERE kind = 'personal'` 부분 UNIQUE
 - `categories(user_id, normalized_name)` UNIQUE
 - `category_aliases(user_id, normalized_alias)` UNIQUE
 - `tags(user_id, normalized_name)` UNIQUE
@@ -68,47 +69,53 @@
 
 ## API 목록
 
-| Method           | Path                               | 기능                                   |
-| ---------------- | ---------------------------------- | -------------------------------------- |
-| POST             | /api/auth/signup                   | 이메일 가입                            |
-| POST             | /api/auth/email-verification       | 이메일 인증(+/resend)                  |
-| POST             | /api/auth/login                    | 로그인                                 |
-| POST             | /api/auth/refresh                  | 토큰 회전                              |
-| POST             | /api/auth/logout                   | 로그아웃                               |
-| POST             | /api/auth/password-reset           | 재설정 요청(+/confirm)                 |
-| GET              | /api/me                            | 현재 사용자                            |
-| GET              | /api/auth/oauth/providers          | 사용 가능한 소셜 제공자                |
-| GET              | /api/auth/oauth/:provider/start    | 소셜 로그인 시작(302)                  |
-| GET              | /api/auth/oauth/:provider/callback | 소셜 로그인 콜백(302)                  |
-| POST             | /api/bookmarks                     | 항목 저장(링크·메모) 및 중복 반환      |
-| POST             | /api/bookmarks/:id/images          | 이미지 업로드(예정)                    |
-| PATCH/DELETE     | /api/bookmarks/:id/images/:imageId | 공개 여부·순서/삭제(예정)              |
-| GET              | /api/bookmarks                     | 검색·필터·페이지네이션                 |
-| PATCH            | /api/bookmarks/:id                 | 링크 수정                              |
-| DELETE           | /api/bookmarks/:id                 | Soft Delete                            |
-| POST             | /api/bookmarks/:id/restore         | 복구                                   |
-| POST             | /api/bookmarks/bulk                | 일괄 분류/연결                         |
-| POST             | /api/bookmarks/:id/classify        | AI 분류 요청                           |
-| GET/POST         | /api/categories                    | 카테고리 조회/생성                     |
-| PATCH/DELETE     | /api/categories/:id                | 수정/삭제                              |
-| POST             | /api/categories/:id/merge          | 병합(별칭 생성)                        |
-| GET/PATCH/DELETE | /api/tags(/:id)                    | 태그 조회/수정/삭제                    |
-| PUT              | /api/bookmarks/:id/tags            | 링크 태그 교체                         |
-| PUT              | /api/bookmarks/:id/thumbnail       | 썸네일 직접 올리기(FEAT-010)           |
-| GET              | /api/files/thumbnails/:key         | 썸네일 이미지(서명 주소, FEAT-010)     |
-| GET/POST         | /api/buckets                       | 버킷 조회/생성                         |
-| PUT              | /api/buckets/:id/items             | 버킷 구성/순서                         |
-| PATCH            | /api/buckets/:id                   | 수정(`mcpEnabled` 포함, 예정)          |
-| GET/POST         | /api/tokens                        | MCP 토큰 조회/발급(예정)               |
-| DELETE           | /api/tokens/:id                    | MCP 토큰 폐기(예정)                    |
-| POST             | /mcp                               | MCP 서버(읽기 전용, Bearer 토큰, 예정) |
-| GET              | /api/templates                     | 템플릿 조회                            |
-| GET/POST         | /api/publications                  | 발행물 조회/초안 생성                  |
-| PATCH            | /api/publications/:id              | 초안 수정                              |
-| POST             | /api/publications/:id/publish      | 발행/수정 발행                         |
-| POST             | /api/publications/:id/unpublish    | 발행 취소                              |
-| GET              | /p/:slug                           | 공개 페이지                            |
-| GET              | /api/usage                         | 사용량 조회                            |
+| Method           | Path                               | 기능                                                              |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| POST             | /api/auth/signup                   | 이메일 가입                                                       |
+| POST             | /api/auth/email-verification       | 이메일 인증(+/resend)                                             |
+| POST             | /api/auth/login                    | 로그인                                                            |
+| POST             | /api/auth/refresh                  | 토큰 회전                                                         |
+| POST             | /api/auth/logout                   | 로그아웃                                                          |
+| POST             | /api/auth/password-reset           | 재설정 요청(+/confirm)                                            |
+| GET              | /api/me                            | 현재 사용자                                                       |
+| GET              | /api/auth/oauth/providers          | 사용 가능한 소셜 제공자                                           |
+| GET              | /api/auth/oauth/:provider/start    | 소셜 로그인 시작(302)                                             |
+| GET              | /api/auth/oauth/:provider/callback | 소셜 로그인 콜백(302)                                             |
+| POST             | /api/bookmarks                     | 항목 저장(링크·메모) 및 중복 반환                                 |
+| POST             | /api/bookmarks/:id/images          | 이미지 업로드(예정)                                               |
+| PATCH/DELETE     | /api/bookmarks/:id/images/:imageId | 공개 여부·순서/삭제(예정)                                         |
+| GET              | /api/bookmarks                     | 검색·필터·페이지네이션                                            |
+| PATCH            | /api/bookmarks/:id                 | 링크 수정                                                         |
+| DELETE           | /api/bookmarks/:id                 | Soft Delete                                                       |
+| POST             | /api/bookmarks/:id/restore         | 복구                                                              |
+| DELETE           | /api/bookmarks/trash               | 휴지통 비우기(영구 삭제, ADR-022)                                 |
+| POST             | /api/bookmarks/bulk                | 일괄 분류/연결                                                    |
+| POST             | /api/bookmarks/:id/classify        | AI 분류 요청                                                      |
+| GET/POST         | /api/categories                    | 카테고리 조회/생성                                                |
+| PATCH/DELETE     | /api/categories/:id                | 수정/삭제                                                         |
+| POST             | /api/categories/:id/merge          | 병합(별칭 생성)                                                   |
+| GET/PATCH/DELETE | /api/tags(/:id)                    | 태그 조회/수정/삭제                                               |
+| PUT              | /api/bookmarks/:id/tags            | 링크 태그 교체                                                    |
+| PUT              | /api/bookmarks/:id/thumbnail       | 썸네일 직접 올리기(FEAT-010)                                      |
+| GET              | /api/files/thumbnails/:key         | 썸네일 이미지(서명 주소, FEAT-010)                                |
+| GET/POST         | /api/buckets                       | 버킷 목록(`sort`, `bookmarkIds`→`containsCount`)/만들기(FEAT-016) |
+| GET/PATCH/DELETE | /api/buckets/:id                   | 버킷 조회/수정(제목·설명·표지)/삭제(FEAT-016)                     |
+| GET              | /api/buckets/:id/items             | 버킷 안 링크(`sort`, `q`, position·note 포함)                     |
+| POST             | /api/buckets/:id/items/remove      | 버킷에서 빼기(연결만 삭제)                                        |
+| PUT              | /api/buckets/:id/order             | 버킷 안 순서 전체 다시 매기기                                     |
+| PATCH            | /api/buckets/:id/items/:bookmarkId | 버킷 메모                                                         |
+| POST             | /api/bucket-items                  | 여러 버킷에 링크 넣기(맨 뒤, 중복 건너뜀)                         |
+| PATCH            | /api/buckets/:id (`mcpEnabled`)    | AI 연결 허용(MCP, 예정)                                           |
+| GET/POST         | /api/tokens                        | MCP 토큰 조회/발급(예정)                                          |
+| DELETE           | /api/tokens/:id                    | MCP 토큰 폐기(예정)                                               |
+| POST             | /mcp                               | MCP 서버(읽기 전용, Bearer 토큰, 예정)                            |
+| GET              | /api/templates                     | 템플릿 조회                                                       |
+| GET/POST         | /api/publications                  | 발행물 조회/초안 생성                                             |
+| PATCH            | /api/publications/:id              | 초안 수정                                                         |
+| POST             | /api/publications/:id/publish      | 발행/수정 발행                                                    |
+| POST             | /api/publications/:id/unpublish    | 발행 취소                                                         |
+| GET              | /p/:slug                           | 공개 페이지                                                       |
+| GET              | /api/usage                         | 사용량 조회                                                       |
 
 FEAT-008 AC-19의 `POST /api/bookmarks/bulk`는 `{ ids: string[], categoryId: string }`를 받아 `{ updatedCount: number }`를 반환한다. 중복 없는 활성 링크 ID 1~100개를 같은 사용자 범위에서 검증하고, 모두 유효할 때만 한 트랜잭션에서 카테고리를 바꾼다. 하나라도 없거나 휴지통에 있거나 다른 사용자 소유면 404로 전체를 취소한다.
 

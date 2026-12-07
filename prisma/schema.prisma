@@ -28,6 +28,8 @@ model User {
   oauthAccounts      OAuthAccount[]
   tags               Tag[]
   categories         Category[]
+  // FEAT-016·ADR-023. 개인 워크스페이스(사용자당 하나)
+  workspaces         Workspace[]
 
   // 동시 가입의 최종 권위(FEAT-003 AC-04)
   @@unique([email], map: "users_email_key", where: raw("email IS NOT NULL"))
@@ -115,6 +117,8 @@ model Bookmark {
   user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   category           Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags               BookmarkTag[]
+  // FEAT-016. 이 링크가 들어 있는 버킷 연결(링크를 영구 삭제하면 함께 지워진다)
+  bucketItems        BucketItem[]
 
   // 활성 북마크는 사용자별 정규화 URL당 하나. 동시 저장의 최종 권위(FEAT-001 AC-03)
   @@unique([userId, normalizedUrl], map: "bookmarks_active_user_url_key", where: raw("deleted_at IS NULL"))
@@ -212,4 +216,64 @@ model BookmarkTag {
   // 태그로 링크 찾기(FEAT-008 필터)
   @@index([tagId])
   @@map("bookmark_tags")
+}
+
+enum WorkspaceKind {
+  personal
+
+  @@map("workspace_kind")
+}
+
+// FEAT-016·ADR-023(ADR-014). 버킷의 주인. 지금은 가입 시 개인 워크스페이스 하나만 만든다. 팀 멤버십은 나중
+model Workspace {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId String        @map("owner_user_id") @db.Uuid
+  kind        WorkspaceKind @default(personal)
+  name        String        @db.VarChar(60)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner       User          @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  buckets     Bucket[]
+
+  // 사용자당 개인 워크스페이스 하나. 동시 생성의 최종 권위
+  @@unique([ownerUserId], map: "workspaces_personal_owner_key", where: raw("kind = 'personal'"))
+  @@map("workspaces")
+}
+
+// FEAT-016. 주제별 링크 모음. 링크는 복사하지 않고 연결 행으로 가리킨다(ADR-018)
+model Bucket {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  title       String       @db.VarChar(40)
+  description String?      @db.VarChar(200)
+  // 중성 아트 8장 중 번호(0~7). NULL = 버킷 ID로 자동(CHECK는 SQL 마이그레이션)
+  coverArt    Int?         @map("cover_art") @db.SmallInt
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  // 이름·설명·표지, 넣기·빼기·순서·버킷 메모 때 바뀐다(목록의 "N일 전", AC-06)
+  updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items       BucketItem[]
+
+  // 버킷 목록(최근 업데이트순)
+  @@index([workspaceId, updatedAt(sort: Desc)])
+  @@map("buckets")
+}
+
+// FEAT-016·ADR-023. 버킷–링크 연결. 버킷 안 순서와 버킷 메모는 여기에 둔다(원본 링크와 섞이지 않는다)
+model BucketItem {
+  bucketId   String   @map("bucket_id") @db.Uuid
+  bookmarkId String   @map("bookmark_id") @db.Uuid
+  // 버킷 안 직접 순서(0부터). 순서를 통째로 다시 매기므로 유일 제약을 두지 않는다
+  position   Int
+  note       String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bucket     Bucket   @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+  bookmark   Bookmark @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+
+  @@id([bucketId, bookmarkId])
+  @@index([bucketId, position])
+  // 링크 응답의 버킷 목록(AC-11)과 링크 영구 삭제 시 FK
+  @@index([bookmarkId])
+  @@map("bucket_items")
 }

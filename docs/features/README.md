@@ -26,3 +26,4 @@
 | FEAT-013 | [방문 일지: 템플릿으로 기록하고 비교하기](visit-journal.md) | Draft       |
 | FEAT-014 | [저장 칸 하나로: 링크·메모·이미지](save-any.md)             | Draft       |
 | FEAT-015 | [즐겨찾기(★)·홈 미리보기·⋯ 메뉴 공유](favorites.md)         | Implemented |
+| FEAT-016 | [버킷: 만들기·넣기·순서·버킷 메모·비교](buckets.md)         | Implemented |

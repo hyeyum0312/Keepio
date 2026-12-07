@@ -17,6 +17,7 @@ const SAVED = {
   title: null,
   displayTitle: "https://example.com/1",
   tags: [],
+  buckets: [],
   thumbnail: { status: "pending", url: null },
 };
 

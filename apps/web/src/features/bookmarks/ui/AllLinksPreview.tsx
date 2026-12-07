@@ -29,6 +29,9 @@ function sample(
     tags: tags.map((name) => ({ id: `${n}-${name}`, name })),
     // 첫 줄만 즐겨찾기(★ 켜진 모양 확인용)
     favorite: n === 1,
+    // FEAT-016. 첫 줄만 버킷에 들어 있다(버킷 알약 확인용)
+    buckets:
+      n === 1 ? [{ id: "preview-bucket", title: "브랜딩 무드보드" }] : [],
     thumbnail: {
       status: "ready" as const,
       url: `/bucket-art/${art}.webp`,

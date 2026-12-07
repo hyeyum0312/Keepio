@@ -5,6 +5,7 @@ import {
   useBookmarksControllerRemove,
   useBookmarksControllerRestore,
 } from "@keepio/api-client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { submit } from "@/shared/lib/server-message";
@@ -54,6 +55,7 @@ export function BookmarkList({
   editId: editIdProp,
   onEditChange,
   bare = false,
+  onAddToBucket,
 }: {
   status: BookmarkStatus;
   view?: ListView;
@@ -68,6 +70,8 @@ export function BookmarkList({
   onEditChange?: (id: string | null) => void;
   // 바깥이 이미 흰 카드일 때(내 링크 목록 묶음, 2026-12-04): 목록형의 테두리·면을 그리지 않는다
   bare?: boolean;
+  // FEAT-016 AC-10. ⋯ 메뉴 "버킷에 추가"(내 링크에서만)
+  onAddToBucket?: (id: string) => void;
 }) {
   const pages = useBookmarkPages(status, filter);
   const remove = useBookmarksControllerRemove();
@@ -154,6 +158,7 @@ export function BookmarkList({
           triggerId={menuId(b.id)}
           disabled={pendingId === b.id}
           onEdit={() => setEditId(b.id)}
+          onAddToBucket={onAddToBucket ? () => onAddToBucket(b.id) : undefined}
           onShare={() => void share(b)}
           onDelete={() => setDeleteTarget(b)}
         />
@@ -196,6 +201,7 @@ export function BookmarkList({
     return (
       <LinkText
         bookmark={b}
+        bucketLimit={view === "list" ? 2 : 1}
         onAddTitle={
           active && b.titleSource === "site" ? () => setEditId(b.id) : undefined
         }
@@ -290,9 +296,12 @@ export function BookmarkList({
 
 function LinkText({
   bookmark: b,
+  bucketLimit,
   onAddTitle,
 }: {
   bookmark: BookmarkResponse;
+  // FEAT-016 AC-11. 버킷 알약을 몇 개까지 보일지(PC 목록형 2개, 카드형 1개, 모바일은 늘 1개)
+  bucketLimit: number;
   // 제목을 못 받아 사이트 이름으로 보이는 링크(FEAT-011 AC-04)
   onAddTitle?: () => void;
 }) {
@@ -319,10 +328,9 @@ function LinkText({
         )}
       </div>
       <p className="truncate text-sm text-muted-foreground">{host(b.url)}</p>
-      {/* 분류 줄(2026-11-22): 카테고리 → 태그 순. 모양으로 종류를 구분한다.
-          미분류면 카테고리 칩을 그리지 않고, 둘 다 없으면 줄 자체를 그리지 않는다.
-          버킷 칩은 버킷 기능과 함께 붙인다(screens/LINK-01) */}
-      {(b.category || b.tags.length > 0) && (
+      {/* 분류 줄(2026-11-22): 카테고리 → 버킷 → 태그 순. 모양으로 종류를 구분한다(카테고리 폴더 + 테두리,
+          버킷 버킷 아이콘 + 진한 테두리, 태그 회색 #). 미분류면 카테고리 칩을 그리지 않고, 모두 없으면 줄을 그리지 않는다 */}
+      {(b.category || b.buckets.length > 0 || b.tags.length > 0) && (
         <ul
           aria-label="분류"
           className="mt-1.5 flex flex-wrap items-center gap-1.5"
@@ -331,6 +339,37 @@ function LinkText({
             <li className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle px-2.5 py-1 text-caption font-medium text-foreground">
               <LinkIcon name="folder" size={13} />
               {b.category.name}
+            </li>
+          )}
+          {b.buckets.map((bucket, i) => (
+            <li
+              key={bucket.id}
+              // 모바일은 1개, PC는 bucketLimit개까지 보이고 나머지는 +N
+              className={
+                i >= bucketLimit ? "hidden" : i >= 1 ? "hidden md:block" : ""
+              }
+            >
+              <Link
+                href={`/buckets/${bucket.id}`}
+                aria-label={`버킷: ${bucket.title}`}
+                className="inline-flex max-w-44 items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground hover:bg-muted focus-visible:focus-ring"
+              >
+                <LinkIcon name="bucket" size={13} />
+                <span className="truncate">{bucket.title}</span>
+              </Link>
+            </li>
+          ))}
+          {b.buckets.length > 1 && (
+            <li
+              aria-label={`버킷 ${b.buckets.length}개`}
+              className={`rounded-full border border-border px-2 py-1 text-caption font-medium text-muted-foreground ${
+                b.buckets.length > bucketLimit ? "" : "md:hidden"
+              }`}
+            >
+              <span className="md:hidden">+{b.buckets.length - 1}</span>
+              <span className="hidden md:inline">
+                +{b.buckets.length - bucketLimit}
+              </span>
             </li>
           )}
           {b.tags.map((t) => (

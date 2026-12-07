@@ -10,8 +10,19 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 // warning: 실패는 아니지만 알아 둘 것(예: 이미 저장한 링크, 노란 경고 아이콘)
 export type ToastTone = "success" | "warning" | "error";
-type ShowToast = (message: string, tone?: ToastTone) => void;
-type ToastItem = { id: number; message: string; tone: ToastTone };
+// 토스트 안 버튼 하나(FEAT-016 "되돌리기"·"버킷 보기"). 누르면 토스트가 닫힌다
+export type ToastAction = { label: string; onAction: () => void };
+type ShowToast = (
+  message: string,
+  tone?: ToastTone,
+  action?: ToastAction,
+) => void;
+type ToastItem = {
+  id: number;
+  message: string;
+  tone: ToastTone;
+  action?: ToastAction;
+};
 
 const ToastContext = createContext<ShowToast>(() => {});
 
@@ -20,6 +31,8 @@ export function useToast(): ShowToast {
 }
 
 const TOAST_DURATION_MS = 3000;
+// 버튼이 있는 토스트는 누를 시간을 더 준다(FEAT-016 AC-09 되돌리기 5초)
+const ACTION_TOAST_DURATION_MS = 5000;
 // 닫히는 효과(.kp-toast[data-state=closed])가 끝난 뒤 목록에서 뺀다
 const EXIT_MS = 200;
 // 한꺼번에 쌓이는 수
@@ -30,11 +43,11 @@ let nextId = 1;
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 
-  const show = useCallback<ShowToast>((message, tone = "success") => {
+  const show = useCallback<ShowToast>((message, tone = "success", action) => {
     const id = nextId++;
     setItems((prev) => [
       ...prev.slice(-(MAX_TOASTS - 1)),
-      { id, message, tone },
+      { id, message, tone, action },
     ]);
   }, []);
 
@@ -57,6 +70,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <RadixToast.Root
             key={t.id}
             type={t.tone === "error" ? "foreground" : "background"}
+            duration={t.action ? ACTION_TOAST_DURATION_MS : undefined}
             onOpenChange={(open) => {
               if (!open) remove(t.id);
             }}
@@ -66,6 +80,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <RadixToast.Description className="break-keep">
               {t.message}
             </RadixToast.Description>
+            {t.action && (
+              <RadixToast.Action
+                altText={t.action.label}
+                onClick={t.action.onAction}
+                className="ml-1 inline-flex min-h-9 shrink-0 items-center rounded-full bg-toast-foreground/15 px-3 text-sm font-bold focus-visible:focus-ring"
+              >
+                {t.action.label}
+              </RadixToast.Action>
+            )}
           </RadixToast.Root>
         ))}
         <RadixToast.Viewport

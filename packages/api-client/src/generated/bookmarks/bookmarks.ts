@@ -29,6 +29,7 @@ import type {
   BookmarksControllerUploadThumbnailBody,
   BulkCategoryDto,
   BulkCategoryResponse,
+  EmptyTrashResponse,
   SaveBookmarkDto,
   UpdateBookmarkDto,
 } from "../model";
@@ -853,6 +854,115 @@ export const useBookmarksControllerRemove = <
 > => {
   return useMutation(
     getBookmarksControllerRemoveMutationOptions(options),
+    queryClient,
+  );
+};
+export type bookmarksControllerEmptyTrashResponse200 = {
+  data: EmptyTrashResponse;
+  status: 200;
+};
+
+export type bookmarksControllerEmptyTrashResponse401 = {
+  data: ApiErrorResponse;
+  status: 401;
+};
+
+export type bookmarksControllerEmptyTrashResponseSuccess =
+  bookmarksControllerEmptyTrashResponse200 & {
+    headers: Headers;
+  };
+export type bookmarksControllerEmptyTrashResponseError =
+  bookmarksControllerEmptyTrashResponse401 & {
+    headers: Headers;
+  };
+
+export type bookmarksControllerEmptyTrashResponse =
+  | bookmarksControllerEmptyTrashResponseSuccess
+  | bookmarksControllerEmptyTrashResponseError;
+
+export const getBookmarksControllerEmptyTrashUrl = () => {
+  return `/api/bookmarks/trash`;
+};
+
+export const bookmarksControllerEmptyTrash = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<bookmarksControllerEmptyTrashResponse> => {
+  return apiFetch<bookmarksControllerEmptyTrashResponse>(
+    getBookmarksControllerEmptyTrashUrl(),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getBookmarksControllerEmptyTrashMutationKey = () =>
+  ["bookmarksControllerEmptyTrash"] as const;
+
+export const getBookmarksControllerEmptyTrashMutationOptions = <
+  TError = ApiErrorResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getBookmarksControllerEmptyTrashMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>,
+    void
+  > = () => {
+    return bookmarksControllerEmptyTrash(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BookmarksControllerEmptyTrashMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>
+>;
+
+export type BookmarksControllerEmptyTrashMutationError = ApiErrorResponse;
+
+export const useBookmarksControllerEmptyTrash = <
+  TError = ApiErrorResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bookmarksControllerEmptyTrash>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getBookmarksControllerEmptyTrashMutationOptions(options),
     queryClient,
   );
 };

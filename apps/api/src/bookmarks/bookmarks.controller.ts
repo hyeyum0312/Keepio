@@ -1,5 +1,3 @@
-import { siteName } from "./lib/site-name.js";
-import { instagramDisplayTitle } from "./lib/instagram-title.js";
 import {
   Body,
   Controller,
@@ -38,6 +36,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { type AuthUser, UserGuard } from "../auth/user.guard.js";
 import { ApiErrorResponse } from "../common/api-error.js";
 import type { BookmarkRecord } from "./bookmarks.repository.js";
+import { toBookmarkResponse } from "./bookmark-response.js";
 import { BookmarkThumbnailsService } from "./bookmark-thumbnails.service.js";
 import { BookmarksService } from "./bookmarks.service.js";
 import { MAX_IMAGE_BYTES } from "./link-preview.fetcher.js";
@@ -47,6 +46,7 @@ import {
   BookmarkListResponse,
   BookmarkResponse,
 } from "./dto/bookmark-response.dto.js";
+import { EmptyTrashResponse } from "./dto/empty-trash.dto.js";
 import { ListBookmarksQuery } from "./dto/list-bookmarks.dto.js";
 import { SaveBookmarkDto } from "./dto/save-bookmark.dto.js";
 import { UpdateBookmarkDto } from "./dto/update-bookmark.dto.js";
@@ -138,6 +138,14 @@ export class BookmarksController {
     return this.toResponse(await this.bookmarks.update(user.id, id, dto));
   }
 
+  // FEAT-002 AC-14, ADR-022. ":id"보다 먼저 선언해야 "trash"가 링크 ID로 잡히지 않는다
+  @Delete("trash")
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: EmptyTrashResponse, description: "비어 있어도 200" })
+  async emptyTrash(@CurrentUser() user: AuthUser): Promise<EmptyTrashResponse> {
+    return { deletedCount: await this.bookmarks.emptyTrash(user.id) };
+  }
+
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: "이미 삭제됐어도 204" })
@@ -189,52 +197,6 @@ export class BookmarksController {
   }
 
   private toResponse(bookmark: BookmarkRecord): BookmarkResponse {
-    return {
-      id: bookmark.id,
-      url: bookmark.originalUrl,
-      normalizedUrl: bookmark.normalizedUrl,
-      createdAt: bookmark.createdAt.toISOString(),
-      deletedAt: bookmark.deletedAt?.toISOString() ?? null,
-      title: bookmark.title,
-      displayTitle: displayTitle(bookmark),
-      titleSource: titleSource(bookmark),
-      categoryId: bookmark.categoryId,
-      category: bookmark.category,
-      tags: bookmark.tags,
-      favorite: bookmark.favoritedAt !== null,
-      thumbnail: {
-        status: bookmark.thumbnailStatus,
-        url:
-          bookmark.thumbnailStatus === "ready"
-            ? this.thumbnails.publicPath(bookmark.thumbnailKey)
-            : null,
-        sourceUrl:
-          bookmark.thumbnailSource === "upload"
-            ? null
-            : bookmark.thumbnailSourceUrl,
-      },
-      faviconUrl: bookmark.faviconUrl,
-    };
+    return toBookmarkResponse(bookmark, this.thumbnails);
   }
-}
-
-// FEAT-011 AC-04. 표시 제목을 무엇으로 만들었는지(사이트 이름이면 화면이 "제목 넣기"를 보여 준다)
-function titleSource(bookmark: BookmarkRecord): "user" | "page" | "site" {
-  if (bookmark.title) return "user";
-  return bookmark.pageTitle &&
-    instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl)
-    ? "page"
-    : "site";
-}
-
-// FEAT-010 AC-07·17·18·19. 넣은 제목 → og:title → 사이트 이름(짧은 주소면 따라간 마지막 주소 기준)
-function displayTitle(bookmark: BookmarkRecord): string {
-  return (
-    bookmark.title ??
-    (bookmark.pageTitle
-      ? instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl) || null
-      : null) ??
-    siteName(bookmark.resolvedUrl ?? bookmark.originalUrl) ??
-    bookmark.originalUrl
-  );
 }

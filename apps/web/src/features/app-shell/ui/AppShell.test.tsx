@@ -8,13 +8,18 @@ describe("앱 틀 (FEAT-009)", () => {
     render(<AppShell>본문</AppShell>);
     const nav = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("홈");
-    for (const name of ["버킷", "공유한 페이지", "MCP"]) {
+    for (const name of ["공유한 페이지", "MCP"]) {
       const item = within(nav).getByRole("link", {
         name: new RegExp(`^${name}\\s*\\(준비 중\\)$`),
       });
       expect(item).toHaveAttribute("aria-disabled", "true");
       expect(item).not.toHaveAttribute("href");
     }
+    // FEAT-016 AC-24: 버킷은 /buckets로 간다
+    expect(within(nav).getByRole("link", { name: "버킷" })).toHaveAttribute(
+      "href",
+      "/buckets",
+    );
     // 카테고리·미분류 메뉴는 두지 않는다(내 링크의 카테고리 칩, 2026-11-21)
     expect(within(nav).queryByText(/카테고리|미분류/)).not.toBeInTheDocument();
     expect(

@@ -5,6 +5,24 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-07 | feat: 버킷 — 만들기·넣기·순서·버킷 메모·비교 (FEAT-016, ADR-023)
+
+- Feature: FEAT-016, ADR-023(ADR-014·018), 화면 BKT-01·02·03·LINK-01·HOME-02
+- 목적: 사용자 요청 — 주제별로 링크를 모아 버킷 안에서만 우선순위(먼저 볼 순서)를 정하고, 링크마다 버킷 메모를 달고, 발행 전에 2~4개를 나란히 비교한다. 내 링크는 버킷과 상관없이 모두 모이는 곳으로 둔다.
+- 변경: DB `workspaces`(사용자당 개인 1개, 가입 트랜잭션에서 생성 + 기존 사용자 백필)·`buckets`·`bucket_items(position, note)`. API `/api/buckets`(목록·만들기·조회·수정·삭제·버킷 안 링크·빼기·순서·메모), `/api/bucket-items`(여러 버킷에 넣기), 링크 응답에 `buckets`. 웹 `/buckets`·`/buckets/[id]`(직접 순서 끌기 @dnd-kit·맨 위로·버킷 메모·선택 막대)·`/buckets/[id]/compare`, 내 링크 "버킷에 추가" 모달·버킷 알약, 홈 버킷 섹션, 메뉴 "버킷" 활성화, 토스트 버튼(되돌리기·버킷 보기). `bucket-art.ts`를 `shared/lib`로 옮김.
+- 영향: 새 표 3개(행: 사용자당 워크스페이스 1 + 버킷 최대 200 + 연결 행 버킷당 최대 500). 가입이 표 하나를 더 쓴다. 링크 목록 응답에 버킷 조회(IN 1회)가 붙는다. 외부·AI 호출 없음. 의존성 `@dnd-kit/core`·`sortable`·`utilities` 추가(lock 포함).
+- 검증: 리눅스 VM 사본(Node 22) — api `vitest run` PASS(27파일, 187건) · api 통합(embedded-postgres, 마이그레이션 SQL 직접 적용) 166건 중 165건 PASS(실패 1건은 health의 `_prisma_migrations` 확인 — SQL 직접 적용 환경 탓, 기존과 같음) · web `vitest run` PASS(33파일, 185건) · `tsc --noEmit`(api·web) PASS · ESLint(api 변경 파일·web src) 오류 없음 · `next build` PASS · `prettier --check .` PASS. OpenAPI·클라이언트는 같은 명령(nest build → openapi-export → orval)으로 다시 만들었고 `scripts/check-openapi.sh`는 VM에 git·prisma 엔진이 없어 미실행. 끌어 놓기 자체는 jsdom에서 흉내 낼 수 없어 손으로 확인 필요.
+- 주의/롤백: 이 커밋 revert(표는 남아도 무해, 지우려면 역마이그레이션 — 버킷 데이터 삭제). Codex의 휴지통 비우기(FEAT-002 AC-14·15) 미커밋 변경이 같은 커밋에 함께 들어간다(사용자 승인 2026-12-07).
+
+## 2026-12-07 | feat: 휴지통 비우기 (FEAT-002 AC-14·15, ADR-022)
+
+- Feature: FEAT-002 AC-14·15, 화면 LINK-02, ADR-022
+- 목적: 사용자 요청 — 휴지통 화면에서 전체 삭제. 일반적인 방식(Mac·Gmail)대로 "휴지통 비우기" + 되돌릴 수 없다는 확인.
+- 변경: `DELETE /api/bookmarks/trash` → `200 { deletedCount }`(비어 있어도 0). 한 문장 `DELETE … WHERE user_id AND deleted_at IS NOT NULL RETURNING thumbnail_key`로 지워, 그 사이 복구된 링크와 그 썸네일은 건드리지 않는다. 태그 연결은 FK cascade, 썸네일 파일은 DB 삭제 뒤 지우고 실패해도 성공(ADR-017과 같다). 라우트는 `:id`보다 먼저. OpenAPI·api-client 재생성(trash 엔드포인트만 추가). 웹: 휴지통 제목 오른쪽 [휴지통 비우기](`EmptyTrashButton`, 휴지통 목록과 같은 쿼리 키로 비었는지 판단 → 비어 있거나 불러오는 중이면 비활성), 확인 모달 "휴지통을 비울까요?" [휴지통 비우기]·[취소], 성공 토스트 "휴지통을 비웠어요." + 목록 무효화, 실패는 서버 문구 토스트. 문서 FEAT-002·ADR-022·04-DATABASE-API·LINK-02(새로).
+- 영향: 휴지통 화면과 새 API만. 스키마 변경 없음. 비용: 줄어든다(DB 행·썸네일 파일 삭제). 되돌릴 수 없는 삭제라 확인 모달 필수.
+- 검증: 리눅스 VM 사본(Node 22) api 단위 `vitest run` PASS(26파일, 181건) · api 통합(embedded-postgres, 마이그레이션 SQL 직접 적용) 151/152 PASS — 실패 1건은 `_prisma_migrations` 표가 없어서인 baseline 검사(환경 차이) · 새 통합 테스트 3건(내 것만·활성/다른 사용자 유지·태그 연결·썸네일 파일, 빈 휴지통 멱등, 401) PASS, 조건 `deleted_at IS NOT NULL`을 빼면 2건 실패하는 것 확인 · web `vitest run` PASS(32파일, 172건, 새 4건) · tsc(web·api) PASS · eslint(바뀐 파일) PASS · prettier PASS. 브라우저 확인 미실행. Mac에서 `npm run test:integration -w @keepio/api` 권장.
+- 주의/롤백: 이 커밋 revert(이미 비운 데이터는 되살릴 수 없다). 보관 기간 자동 삭제(D-07)는 그대로 열려 있다.
+
 ## 2026-12-07 | fix(web): 카테고리 칩 12px 복원과 인스타그램 제목 정리
 
 - Feature: LINK-01·CAT-01, FEAT-010 AC-21

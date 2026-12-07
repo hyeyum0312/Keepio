@@ -17,6 +17,7 @@ function item(n: number, category: { id: string; name: string } | null) {
     categoryId: category?.id ?? null,
     category,
     tags: [],
+    buckets: [],
     thumbnail: { status: "failed", url: null, sourceUrl: null },
     faviconUrl: null,
   };

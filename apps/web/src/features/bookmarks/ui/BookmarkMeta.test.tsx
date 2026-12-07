@@ -16,6 +16,7 @@ function item(n: number, thumbnail: Thumb, extra: object = {}) {
     title: null,
     displayTitle: `레퍼런스 ${n}`,
     tags: [],
+    buckets: [],
     thumbnail,
     ...extra,
   };
@@ -112,6 +113,7 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
                   },
                   {
                     tags: [{ id: "t1", name: "모션" }],
+                    buckets: [],
                   },
                 ),
                 item(2, { status: "pending", url: null }),

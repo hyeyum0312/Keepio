@@ -17,6 +17,7 @@ function item(n: number, favorite = false) {
     categoryId: null,
     category: null,
     tags: [],
+    buckets: [],
     favorite,
     thumbnail: { status: "failed", url: null, sourceUrl: null },
     faviconUrl: null,

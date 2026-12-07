@@ -861,6 +861,40 @@
         "tags": ["Bookmarks"]
       }
     },
+    "/api/bookmarks/trash": {
+      "delete": {
+        "operationId": "BookmarksController_emptyTrash",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "비어 있어도 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyTrashResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Bookmarks"]
+      }
+    },
     "/api/bookmarks/{id}/restore": {
       "post": {
         "operationId": "BookmarksController_restore",
@@ -1387,6 +1421,688 @@
         ],
         "tags": ["Categories"]
       }
+    },
+    "/api/buckets": {
+      "get": {
+        "operationId": "BucketsController_list",
+        "parameters": [
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "updated",
+              "type": "string",
+              "enum": ["updated", "created", "name"]
+            }
+          },
+          {
+            "name": "bookmarkIds",
+            "required": false,
+            "in": "query",
+            "description": "쉼표로 구분한 링크 ID(1~100개). 주면 버킷마다 이 중 이미 들어 있는 수(containsCount)를 준다",
+            "schema": {
+              "example": "3f2a…,9b1c…",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      },
+      "post": {
+        "operationId": "BucketsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBucketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUCKET_LIMIT: 버킷 200개 초과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/buckets/{id}": {
+      "get": {
+        "operationId": "BucketsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      },
+      "patch": {
+        "operationId": "BucketsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBucketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      },
+      "delete": {
+        "operationId": "BucketsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "버킷과 순서·버킷 메모만 지운다"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/buckets/{id}/items": {
+      "get": {
+        "operationId": "BucketsController_listItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "manual: 버킷 안 직접 순서 · added_desc/added_asc: 넣은 시각 · title: 제목",
+            "schema": {
+              "default": "manual",
+              "type": "string",
+              "enum": ["manual", "added_desc", "added_asc", "title"]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "제목·주소·태그·버킷 메모에서 찾는다(대소문자 무시)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketItemListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/buckets/{id}/items/remove": {
+      "post": {
+        "operationId": "BucketsController_removeItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveBucketItemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveBucketItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/buckets/{id}/order": {
+      "put": {
+        "operationId": "BucketsController_reorder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderBucketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "새 순서로 저장"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "BUCKET_ORDER_CONFLICT: 보낸 목록이 지금 버킷과 다르다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/buckets/{id}/items/{bookmarkId}": {
+      "patch": {
+        "operationId": "BucketsController_setNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bookmarkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBucketItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketItemNoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Buckets"]
+      }
+    },
+    "/api/bucket-items": {
+      "post": {
+        "operationId": "BucketItemsController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBucketItemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddBucketItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUCKET_ITEM_LIMIT: 버킷당 링크 500개 초과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["BucketItems"]
+      }
     }
   },
   "info": {
@@ -1589,6 +2305,21 @@
         },
         "required": ["id", "name"]
       },
+      "BookmarkBucketResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "브랜딩 무드보드"
+          }
+        },
+        "required": ["id", "title"]
+      },
       "BookmarkThumbnailResponse": {
         "type": "object",
         "properties": {
@@ -1674,6 +2405,13 @@
               "$ref": "#/components/schemas/BookmarkTagResponse"
             }
           },
+          "buckets": {
+            "description": "이 링크가 들어 있는 버킷(이름순, FEAT-016)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookmarkBucketResponse"
+            }
+          },
           "thumbnail": {
             "$ref": "#/components/schemas/BookmarkThumbnailResponse"
           },
@@ -1696,6 +2434,7 @@
           "categoryId",
           "category",
           "tags",
+          "buckets",
           "thumbnail",
           "faviconUrl"
         ]
@@ -1801,6 +2540,15 @@
             "description": "즐겨찾기 켜기(true)·끄기(false). 보내지 않으면 그대로"
           }
         }
+      },
+      "EmptyTrashResponse": {
+        "type": "object",
+        "properties": {
+          "deletedCount": {
+            "type": "number"
+          }
+        },
+        "required": ["deletedCount"]
       },
       "CategoryResponse": {
         "type": "object",
@@ -1918,6 +2666,259 @@
           }
         },
         "required": ["targetId"]
+      },
+      "BucketResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverArt": {
+            "type": "number",
+            "nullable": true,
+            "description": "중성 아트 번호(0~7). null이면 화면이 버킷 ID로 고른다"
+          },
+          "itemCount": {
+            "type": "number",
+            "description": "휴지통에 없는 링크 수"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "이름·설명·표지, 넣기·빼기·순서·버킷 메모 때 바뀐다"
+          },
+          "containsCount": {
+            "type": "number",
+            "description": "목록을 bookmarkIds와 함께 요청했을 때만: 그 링크 중 이 버킷에 이미 들어 있는 수"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "coverArt",
+          "itemCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "BucketListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BucketResponse"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "CreateBucketDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "브랜딩 무드보드"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "비우면 없음"
+          }
+        },
+        "required": ["title"]
+      },
+      "UpdateBucketDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "비우거나 null이면 설명을 지운다"
+          },
+          "coverArt": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 7,
+            "description": "중성 아트 번호(0~7). null이면 버킷 ID로 자동"
+          }
+        }
+      },
+      "BucketItemResponse": {
+        "type": "object",
+        "properties": {
+          "bookmark": {
+            "$ref": "#/components/schemas/BookmarkResponse"
+          },
+          "position": {
+            "type": "number",
+            "description": "버킷 안 직접 순서(0부터)"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "이 버킷에서만 보이는 메모"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "버킷에 넣은 시각"
+          }
+        },
+        "required": ["bookmark", "position", "note", "addedAt"]
+      },
+      "BucketItemListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BucketItemResponse"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "RemoveBucketItemsDto": {
+        "type": "object",
+        "properties": {
+          "bookmarkIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["bookmarkIds"]
+      },
+      "RemoveBucketItemsResponse": {
+        "type": "object",
+        "properties": {
+          "removedCount": {
+            "type": "number"
+          }
+        },
+        "required": ["removedCount"]
+      },
+      "ReorderBucketDto": {
+        "type": "object",
+        "properties": {
+          "bookmarkIds": {
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["bookmarkIds"]
+      },
+      "UpdateBucketItemDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "버킷 메모. 비우거나 null이면 지운다"
+          }
+        },
+        "required": ["note"]
+      },
+      "BucketItemNoteResponse": {
+        "type": "object",
+        "properties": {
+          "bookmarkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["bookmarkId", "note"]
+      },
+      "AddBucketItemsDto": {
+        "type": "object",
+        "properties": {
+          "bucketIds": {
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bookmarkIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["bucketIds", "bookmarkIds"]
+      },
+      "AddBucketItemsResult": {
+        "type": "object",
+        "properties": {
+          "bucketId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addedCount": {
+            "type": "number",
+            "description": "새로 넣은 링크 수"
+          },
+          "skippedCount": {
+            "type": "number",
+            "description": "이미 들어 있어 건너뛴 링크 수"
+          }
+        },
+        "required": ["bucketId", "addedCount", "skippedCount"]
+      },
+      "AddBucketItemsResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddBucketItemsResult"
+            }
+          }
+        },
+        "required": ["results"]
       }
     }
   }

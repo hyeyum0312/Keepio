@@ -5,6 +5,9 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import type { TokenHash } from "./lib/token.js";
 import type { OAuthIdentity } from "./oauth.gateway.js";
 
+// FEAT-016·ADR-023. 개인 워크스페이스 이름(마이그레이션 백필과 같은 값). 지금은 화면에 보이지 않는다
+const PERSONAL_WORKSPACE_NAME = "내 워크스페이스";
+
 export type RefreshTokenState = {
   familyId: string;
   usedAt: Date | null;
@@ -54,6 +57,7 @@ export class AuthRepository {
         ON CONFLICT (email) WHERE email IS NOT NULL DO NOTHING
         RETURNING id`;
       if (!user) return null;
+      await createPersonalWorkspace(tx, user.id);
       await tx.passwordCredential.create({
         data: { userId: user.id, passwordHash: data.passwordHash },
         select: { userId: true },
@@ -300,10 +304,12 @@ async function resolveOAuthUserInTx(
           select: { id: true },
         })
       ).id; // AC-09
+      await createPersonalWorkspace(tx, userId);
     }
   } else {
     // AC-09: 인증되지 않은 이메일은 저장하지 않는다(다른 계정의 이메일을 선점하지 못하게)
     userId = (await tx.user.create({ data: {}, select: { id: true } })).id;
+    await createPersonalWorkspace(tx, userId);
   }
 
   await tx.oAuthAccount.create({
@@ -311,6 +317,17 @@ async function resolveOAuthUserInTx(
     select: { id: true },
   });
   return userId;
+}
+
+// FEAT-016 AC-01·ADR-023. 새 사용자와 같은 트랜잭션에서 개인 워크스페이스(버킷의 주인)를 만든다
+async function createPersonalWorkspace(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.workspace.create({
+    data: { ownerUserId: userId, name: PERSONAL_WORKSPACE_NAME },
+    select: { id: true },
+  });
 }
 
 function isUniqueViolation(error: unknown) {

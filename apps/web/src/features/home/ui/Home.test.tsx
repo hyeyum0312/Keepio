@@ -8,6 +8,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Home } from "./Home";
+
+// FEAT-016. 홈 "+ 새 버킷" 타일은 만들면 버킷 상세로 이동한다(라우터 흉내)
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+}));
 import { HomePreview } from "./HomePreview";
 
 function json(status: number, body: unknown) {
@@ -29,6 +35,7 @@ function link(n: number): {
   title: null;
   displayTitle: string;
   tags: never[];
+  buckets: never[];
   thumbnail: Thumb;
   faviconUrl?: string | null;
   categoryId?: string | null;
@@ -44,6 +51,7 @@ function link(n: number): {
     title: null,
     displayTitle: `site${n}.example`,
     tags: [],
+    buckets: [],
     thumbnail: { status: "failed", url: null },
     // FEAT-008. 카테고리를 정하지 않은 링크(미분류)
     categoryId: null,
@@ -63,6 +71,7 @@ function renderHome(
   nextCursor: string | null = null,
   openSave = false,
   categories: Category[] = [],
+  buckets: object[] = [],
 ) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   vi.stubGlobal(
@@ -73,6 +82,8 @@ function renderHome(
       const body =
         typeof init.body === "string" ? JSON.parse(init.body) : undefined;
       calls.push({ method, path, body });
+      // FEAT-016. 버킷 목록(기본은 없음 → 홈은 "+ 첫 버킷 만들기" 타일만)
+      if (path === "/api/buckets") return json(200, { items: buckets });
       if (path === "/api/categories") {
         if (method === "POST") {
           const name = (body as { name: string }).name;
@@ -520,15 +531,43 @@ describe("홈 (FEAT-009)", () => {
     ).not.toHaveTextContent("개");
   });
 
-  it("서버 기능이 없는 버킷·공유용 링크 섹션은 그리지 않는다", async () => {
+  it("서버 기능이 없는 공유용 링크 섹션은 그리지 않는다. 버킷이 0개면 '+ 첫 버킷 만들기' 타일만 (FEAT-016 AC-25)", async () => {
     renderHome([link(1)]);
     await screen.findByRole("link", { name: "site1.example" });
     expect(
-      screen.queryByRole("heading", { name: /버킷/ }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole("button", { name: "+ 첫 버킷 만들기" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "버킷 전체 보기" }),
+    ).toHaveAttribute("href", "/buckets");
     expect(
       screen.queryByRole("heading", { name: /공유용 링크/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("FEAT-016 AC-25: 최근 업데이트 버킷 3개를 버킷 상세 링크로 보이고 '+ 새 버킷' 타일을 둔다. 개수는 전체 수", async () => {
+    const bucket = (n: number) => ({
+      id: `b${n}`,
+      title: `버킷 ${n}`,
+      description: n === 1 ? "설명 한 줄" : null,
+      coverArt: null,
+      itemCount: n,
+      createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
+      updatedAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
+    });
+    renderHome([link(1)], null, false, [], [1, 2, 3, 4].map(bucket));
+    expect(
+      await screen.findByRole("link", { name: "버킷: 버킷 1" }),
+    ).toHaveAttribute("href", "/buckets/b1");
+    expect(screen.getByRole("link", { name: "버킷: 버킷 3" })).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "버킷: 버킷 4" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("설명 한 줄")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /버킷\s*4개/ })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "+ 새 버킷" }),
+    ).toBeInTheDocument();
   });
 
   it("모바일: + 버튼으로 시트를 열고, 닫기·Esc로 닫는다. 시트가 열린 동안 저장 폼은 하나뿐이다", async () => {
@@ -728,7 +767,7 @@ describe("홈 미리보기", () => {
 describe("버킷 기본 썸네일", () => {
   it("고른 썸네일이 없으면 중성 톤 8장 중 버킷 ID로 정한 그림을, 같은 ID면 늘 같은 그림을 쓴다", async () => {
     const { bucketArtFor, DEFAULT_BUCKET_ART, BUCKET_ART } =
-      await import("../lib/bucket-art");
+      await import("@/shared/lib/bucket-art");
     const pool: string[] = DEFAULT_BUCKET_ART.map((k) => BUCKET_ART[k]);
     const a = bucketArtFor({ id: "bucket-abc" });
     expect(pool).toContain(a);
@@ -739,7 +778,7 @@ describe("버킷 기본 썸네일", () => {
   });
 
   it("예시 버킷 3개는 서로 다른 그림이다", async () => {
-    const { bucketArtFor } = await import("../lib/bucket-art");
+    const { bucketArtFor } = await import("@/shared/lib/bucket-art");
     const { SAMPLE_BUCKETS } = await import("../lib/sample-data");
     expect(new Set(SAMPLE_BUCKETS.map(bucketArtFor)).size).toBe(3);
   });
