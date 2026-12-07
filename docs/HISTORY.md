@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-07 | fix(web): 카테고리 칩 12px 복원과 인스타그램 제목 정리
+
+- Feature: LINK-01·CAT-01, FEAT-010 AC-21
+- 목적: 아직 병합되지 않은 PR #89의 12px·로고 색 변경을 현재 작업 브랜치에도 반영하고, 인스타그램 자동 제목의 `Instagram의`를 표시에서 뺀다(사용자 요청).
+- 변경: 칩·추가·관리 버튼 `rounded-xl`, 선택 색을 `--logo-mark`에 연결. API `displayTitle`에서 인스타그램 자동 제목만 정리하며 원본 `pageTitle`·사용자 제목은 보존. 화면·디자인·Feature 문서 갱신.
+- 영향: 웹 스타일과 API 응답의 표시 제목만. DB 구조·저장량·외부 호출·서버 비용 영향 없음.
+- 검증: 웹 관련 테스트 `npm run test:related -w @keepio/web -- src/features/categories/ui/CategoryChips.tsx` PASS(10파일, 97건). API 관련 테스트 `npm run test:related -w @keepio/api -- src/bookmarks/bookmarks.controller.ts src/bookmarks/lib/instagram-title.ts` PASS(샌드박스 밖, 2파일·5건). `npm run test:integration -w @keepio/api -- src/bookmarks/bookmark-edit.int.test.ts` PASS(샌드박스 밖, 8건). `npm run verify` PASS(샌드박스 밖, 8작업).
+- 주의/롤백: 이 커밋 revert. PR #89와 스타일 변경이 중복되므로 병합 순서를 확인한다.
+
 ## 2026-12-04 | feat(web): 선택한 링크 카테고리 일괄 변경
 
 - Feature: FEAT-008 AC-19, LINK-01
