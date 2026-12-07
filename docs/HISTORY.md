@@ -5,6 +5,16 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-08 | fix(api): log thumbnail file transfer failures
+
+- Feature: FEAT-010
+- 목적: 썸네일 404에서 파일 없음·권한 오류 등 파일 전송 실패 원인을 Render Logs로 구분한다.
+- 변경: `bookmark-files.controller.ts`의 파일 전송 실패에 `thumbnail_file_send_failed` 이벤트, 요청 ID, 검증된 파일 키, 오류 코드(없으면 UNKNOWN)를 기록한다. 서명·URL·절대 경로·오류 원문은 기록하지 않는다. AI-LOG에 무료 플랜 Shell 안내 실수를 기록한다.
+- 영향: API 응답·DB·이미지 저장 방식 변경 없음. 비용은 실패 요청당 경고 로그 1건 추가. 단순 진단 로그 추가라 신규 테스트 대신 기존 관련 테스트와 전체 검증을 실행했다.
+- 검증: Mac, Node 24.22.1. `npm run test:related -w @keepio/api -- src/bookmarks/bookmark-files.controller.ts` PASS(3건), `npm run verify` PASS(8 tasks, format·OpenAPI·lint·typecheck·unit). 최초 실행은 샌드박스의 localhost listen EPERM으로 실패하여 권한 조정 후 재실행했다. API 빌드는 OpenAPI 검사에서 실행. DB 통합·웹 빌드·배포 서버 로그 확인은 미실행(로그 추가 범위, 배포 전).
+- 주의/롤백: 파일 복구나 메타 수집 실패 해결은 포함하지 않는다. 파일 부재의 과거 원인은 이 로그만으로 확정할 수 없다. 이 커밋 revert로 로그를 제거한다.
+
+
 ## 2026-12-08 | docs(readme): "그래서"로 시작하는 문장 정리
 
 - Feature: N/A
