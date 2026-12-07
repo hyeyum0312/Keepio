@@ -105,6 +105,8 @@ export function HomeView({
   favorites,
   favoriteCount,
   buckets,
+  bucketCount,
+  bucketAction,
   pages,
   savePanel,
   mobileAdd,
@@ -117,6 +119,9 @@ export function HomeView({
   favorites?: React.ReactNode;
   favoriteCount?: number;
   buckets: BucketTile[];
+  // FEAT-016 AC-25. 전체 버킷 수(서버)와 마지막 "+ 새 버킷" 타일. 버킷이 0개면 타일만 보인다
+  bucketCount?: number;
+  bucketAction?: React.ReactNode;
   pages: SharedPage[];
   savePanel?: React.ReactNode;
   mobileAdd?: React.ReactNode;
@@ -162,19 +167,23 @@ export function HomeView({
           )}
         </div>
       )}
-      {buckets.length > 0 && (
+      {(buckets.length > 0 || bucketAction) && (
         <Section
           id="home-buckets"
           title="버킷"
-          count={sample ? undefined : buckets.length}
+          count={sample ? undefined : (bucketCount ?? buckets.length)}
           sample={sample}
+          // 실제 버킷(만들기 타일이 있을 때)만 목록으로 간다. 예시·미리보기는 준비 중
+          seeAllHref={bucketAction ? "/buckets" : undefined}
           intro={
             sample
               ? "주제별로 모아 두고, 링크 하나로 한 번에 공유해요."
-              : undefined
+              : buckets.length === 0
+                ? "주제별로 링크를 모아 먼저 볼 순서를 정하고, 나란히 비교해요."
+                : undefined
           }
         >
-          <BucketTiles buckets={buckets} />
+          <BucketTiles buckets={buckets} trailing={bucketAction} />
         </Section>
       )}
       {pages.length > 0 && (

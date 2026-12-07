@@ -307,6 +307,15 @@ export class BookmarksService {
     if (!(await this.bookmarks.findOwned(userId, id))) throw notFound();
   }
 
+  // FEAT-002 AC-14, ADR-022. 비어 있어도 0으로 성공. 썸네일 파일 삭제는 실패해도 막지 않는다(파일만 남는다)
+  async emptyTrash(userId: string): Promise<number> {
+    const { count, thumbnailKeys } = await this.bookmarks.purgeTrash(userId);
+    await Promise.all(
+      thumbnailKeys.map((key) => this.storage.remove(key).catch(() => {})),
+    );
+    return count;
+  }
+
   // FEAT-002 AC-05·06·07. 이미 활성이면 그대로(멱등)
   async restore(userId: string, id: string): Promise<BookmarkRecord> {
     if (!isUuid(id)) throw notFound();

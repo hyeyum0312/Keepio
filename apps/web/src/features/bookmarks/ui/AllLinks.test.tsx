@@ -13,6 +13,7 @@ function item(n: number) {
     title: null,
     displayTitle: `레퍼런스 ${n}`,
     tags: [{ id: `t-${n}`, name: "모션" }],
+    buckets: [],
     thumbnail: { status: "failed", url: null },
   };
 }

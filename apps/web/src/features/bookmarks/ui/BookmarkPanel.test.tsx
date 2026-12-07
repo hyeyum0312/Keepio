@@ -12,6 +12,7 @@ type Bookmark = {
   title: string | null;
   displayTitle: string;
   tags: { id: string; name: string }[];
+  buckets: { id: string; title: string }[];
   thumbnail: { status: "pending" | "ready" | "failed"; url: string | null };
 };
 
@@ -26,6 +27,7 @@ function bookmark(n: number, deleted = false): Bookmark {
     title: null,
     displayTitle: `https://example.com/${n}`,
     tags: [],
+    buckets: [],
     thumbnail: { status: "failed", url: null },
   };
 }

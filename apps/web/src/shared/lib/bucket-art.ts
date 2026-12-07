@@ -36,3 +36,10 @@ export const DEFAULT_BUCKET_ART = [
 export function bucketArtFor(bucket: { id: string; art?: BucketArt }) {
   return BUCKET_ART[bucket.art ?? pickBySeed(bucket.id, DEFAULT_BUCKET_ART)];
 }
+
+// FEAT-016. 서버의 표지 번호(0~7, 중성 톤 8장의 순서)와 그림. null이면 버킷 ID로 정한다
+export function bucketCover(bucket: { id: string; coverArt: number | null }) {
+  const chosen =
+    bucket.coverArt === null ? undefined : DEFAULT_BUCKET_ART[bucket.coverArt];
+  return bucketArtFor({ id: bucket.id, art: chosen });
+}

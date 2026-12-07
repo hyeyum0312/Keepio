@@ -18,6 +18,15 @@ export class BookmarkTagResponse {
   name!: string;
 }
 
+// FEAT-016 AC-11. 이 링크가 들어 있는 버킷(내 링크 분류 줄의 버킷 알약)
+export class BookmarkBucketResponse {
+  @ApiProperty({ format: "uuid" })
+  id!: string;
+
+  @ApiProperty({ maxLength: 40, example: "브랜딩 무드보드" })
+  title!: string;
+}
+
 const THUMBNAIL_STATUSES = ["pending", "ready", "failed"] as const;
 
 export class BookmarkThumbnailResponse {
@@ -102,6 +111,12 @@ export class BookmarkResponse {
 
   @ApiProperty({ type: [BookmarkTagResponse], description: "이름순" })
   tags!: BookmarkTagResponse[];
+
+  @ApiProperty({
+    type: [BookmarkBucketResponse],
+    description: "이 링크가 들어 있는 버킷(이름순, FEAT-016)",
+  })
+  buckets!: BookmarkBucketResponse[];
 
   @ApiProperty({ type: BookmarkThumbnailResponse })
   thumbnail!: BookmarkThumbnailResponse;

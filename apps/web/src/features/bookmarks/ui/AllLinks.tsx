@@ -40,7 +40,18 @@ const DELETE_CONCURRENCY = 4;
 // 보기 방식·고른 칩·고른 링크는 화면 상태라 새로고침하면 사라진다. 칩을 바꾸면 고른 링크를 푼다.
 // FEAT-011 AC-06~10: 썸네일 안 체크박스로 고르고, 하나라도 고르면 아래 작업 막대. 모바일은 "선택"으로 선택 모드.
 // 검색·정렬·태그 필터·버킷 지정은 서버(검색)가 생기면 붙인다
-export function AllLinks() {
+// FEAT-016 AC-10. "버킷에 추가" 모달은 버킷 기능이 그린다(기능 경계: bookmarks는 buckets를 모른다)
+export type AddToBucketSlot = (props: {
+  bookmarkIds: string[];
+  // added: 하나라도 넣었으면 true(고른 링크를 푼다)
+  onClose: (added: boolean) => void;
+}) => React.ReactNode;
+
+export function AllLinks({
+  renderAddToBucket,
+}: {
+  renderAddToBucket?: AddToBucketSlot;
+} = {}) {
   const [view, setView] = useState<ListView>("list");
   const categories = useCategories();
   const createCategory = useCreateCategory();
@@ -81,6 +92,11 @@ export function AllLinks() {
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [categoryModal, setCategoryModal] = useState(false);
+  // 버킷에 넣을 링크(선택 막대는 고른 링크, ⋯ 메뉴는 그 링크 하나)
+  const [bucketTarget, setBucketTarget] = useState<{
+    ids: string[];
+    fromSelection: boolean;
+  } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
   // 펼친 저장 카드(null이면 접힘). url: ⌘V로 연 주소, n: 다시 열 때 칸을 새로 시작하는 키
@@ -128,7 +144,8 @@ export function AllLinks() {
 
   // Esc로 선택을 푼다(입력칸·메뉴의 Esc는 각자 먼저 처리한다. 수정 모달이 열려 있으면 모달이 쓴다)
   useEffect(() => {
-    if (selected.length === 0 || editId || categoryModal) return;
+    if (selected.length === 0 || editId || categoryModal || bucketTarget)
+      return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (e.key !== "Escape" || target?.tagName === "INPUT") return;
@@ -137,7 +154,7 @@ export function AllLinks() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selected.length, editId, categoryModal]);
+  }, [selected.length, editId, categoryModal, bucketTarget]);
 
   // 화면 아무 데서나 링크를 붙여 넣으면(입력칸 밖, 수정 모달이 닫혀 있을 때) 저장 카드를 그 주소로 연다
   useEffect(() => {
@@ -146,6 +163,7 @@ export function AllLinks() {
       if (
         editId ||
         categoryModal ||
+        bucketTarget ||
         target?.closest("input, textarea, [contenteditable='true']")
       ) {
         return;
@@ -157,7 +175,7 @@ export function AllLinks() {
     }
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [editId, categoryModal]);
+  }, [editId, categoryModal, bucketTarget]);
 
   function toggle(id: string, checked: boolean) {
     setResult(null);
@@ -376,6 +394,11 @@ export function AllLinks() {
             }
             selection={{ selected, onToggle: toggle, always: selecting }}
             bare
+            onAddToBucket={
+              renderAddToBucket
+                ? (id) => setBucketTarget({ ids: [id], fromSelection: false })
+                : undefined
+            }
           />
         </div>
         {selecting && (
@@ -385,9 +408,23 @@ export function AllLinks() {
             deleting={deleting}
             onDelete={() => setConfirmDelete(true)}
             onCategory={() => setCategoryModal(true)}
+            onBucket={
+              renderAddToBucket
+                ? () => setBucketTarget({ ids: selected, fromSelection: true })
+                : undefined
+            }
             onClear={clear}
           />
         )}
+        {bucketTarget &&
+          renderAddToBucket?.({
+            bookmarkIds: bucketTarget.ids,
+            onClose: (added) => {
+              // 선택 막대에서 열었고 넣었으면 고른 링크를 푼다
+              if (added && bucketTarget.fromSelection) clear();
+              setBucketTarget(null);
+            },
+          })}
         {categoryModal && (
           <BulkCategoryModal
             count={selected.length}

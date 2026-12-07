@@ -18,7 +18,8 @@ const MAIN: NavItem[] = [
   { label: "홈", icon: "home", href: "/" },
   { label: "내 링크", icon: "links", href: "/links" },
   // 카테고리는 따로 두지 않는다: 내 링크의 카테고리 칩으로 보고, 관리는 칩 줄에서(2026-11-21 사용자 결정)
-  { label: "버킷", icon: "bucket", soon: true },
+  // FEAT-016 AC-24
+  { label: "버킷", icon: "bucket", href: "/buckets" },
   { label: "공유한 페이지", icon: "pages", soon: true },
   // AI 도구(MCP)에서 내 링크를 쓰게 하는 연결 설정. 기능은 나중에(목록만). 위쪽 막대에서는 짧게 "MCP"
   { label: "MCP", icon: "plug", soon: true },
@@ -26,7 +27,7 @@ const MAIN: NavItem[] = [
 const TABS: NavItem[] = [
   { label: "홈", icon: "home", href: "/" },
   { label: "링크", icon: "links", href: "/links" },
-  { label: "버킷", icon: "bucket", soon: true },
+  { label: "버킷", icon: "bucket", href: "/buckets" },
   { label: "공유", icon: "pages", soon: true },
 ];
 
@@ -60,7 +61,7 @@ export function AppShell({
         </span>
       );
     }
-    const active = pathname === href;
+    const active = isActive(pathname, href);
     return (
       <Link
         key={text}
@@ -155,8 +156,8 @@ export function AppShell({
             <Link
               key={text}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
-              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-caption focus-visible:focus-ring ${pathname === href ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+              aria-current={isActive(pathname, href) ? "page" : undefined}
+              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-caption focus-visible:focus-ring ${isActive(pathname, href) ? "font-semibold text-foreground" : "text-muted-foreground"}`}
             >
               <NavIcon name={icon} />
               {text}
@@ -166,4 +167,9 @@ export function AppShell({
       </nav>
     </div>
   );
+}
+
+// 하위 화면(버킷 상세·비교)에서도 그 메뉴를 지금 화면으로 본다. 홈은 정확히 "/"일 때만
+function isActive(pathname: string, href: string) {
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }

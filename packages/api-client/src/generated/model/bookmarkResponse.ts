@@ -4,6 +4,7 @@
  * keepio API
  * OpenAPI spec version: 0.1.0
  */
+import type { BookmarkBucketResponse } from "./bookmarkBucketResponse";
 import type { BookmarkCategoryResponse } from "./bookmarkCategoryResponse";
 import type { BookmarkResponseTitleSource } from "./bookmarkResponseTitleSource";
 import type { BookmarkTagResponse } from "./bookmarkTagResponse";
@@ -40,6 +41,8 @@ export interface BookmarkResponse {
   category: BookmarkCategoryResponse | null;
   /** 이름순 */
   tags: BookmarkTagResponse[];
+  /** 이 링크가 들어 있는 버킷(이름순, FEAT-016) */
+  buckets: BookmarkBucketResponse[];
   thumbnail: BookmarkThumbnailResponse;
   /**
    * 링크 페이지가 알려 준 사이트 아이콘 주소(apple-touch-icon → icon). 없으면 null이고 화면은 사이트 주소/favicon.ico를 불러 본다. 보여 줄 썸네일이 없을 때 아트워크 위에 올린다

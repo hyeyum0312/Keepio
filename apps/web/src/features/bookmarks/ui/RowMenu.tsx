@@ -16,6 +16,7 @@ export function RowMenu({
   disabled,
   imageLabel = "이미지 바꾸기",
   onEdit,
+  onAddToBucket,
   onShare,
   onReplaceImage,
   onDelete,
@@ -26,6 +27,8 @@ export function RowMenu({
   disabled: boolean;
   imageLabel?: string;
   onEdit?: () => void;
+  // FEAT-016 AC-10. 링크 하나를 버킷에 넣는다(모달은 부른 쪽)
+  onAddToBucket?: () => void;
   onShare?: () => void;
   onReplaceImage?: () => void;
   onDelete: () => void;
@@ -93,6 +96,18 @@ export function RowMenu({
               수정
             </button>
           )}
+          {onAddToBucket && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onClick={() => choose(onAddToBucket)}
+              className={`${ITEM} text-foreground`}
+            >
+              <LinkIcon name="bucket" size={16} />
+              버킷에 추가
+            </button>
+          )}
           {onShare && (
             <button
               type="button"
@@ -116,7 +131,7 @@ export function RowMenu({
               {imageLabel}
             </button>
           )}
-          {(onEdit || onShare || onReplaceImage) && (
+          {(onEdit || onAddToBucket || onShare || onReplaceImage) && (
             <div role="separator" className="mx-2 my-1 h-px bg-border-subtle" />
           )}
           <button

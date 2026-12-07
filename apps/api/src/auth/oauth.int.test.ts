@@ -251,6 +251,10 @@ describe("소셜 로그인 API (실제 PostgreSQL, 가짜 제공자, FEAT-004)",
         .set("Authorization", `Bearer ${refresh.body.accessToken}`);
       expect(me.body).toMatchObject({ email, emailVerified: true });
       expect(await userIdOf("google", subject)).toBe(me.body.id);
+      // FEAT-016 AC-01. 새 계정과 같은 트랜잭션에서 개인 워크스페이스가 생긴다
+      expect(
+        await prisma.workspace.count({ where: { ownerUserId: me.body.id } }),
+      ).toBe(1);
     });
 
     it.each<

@@ -1,7 +1,7 @@
 import type { BucketTile } from "../ui/BucketTiles";
 import type { SharedPage } from "../ui/SharedPages";
 import type { TriageLink } from "../ui/TriageRow";
-import { BUCKET_ART } from "./bucket-art";
+import { BUCKET_ART } from "@/shared/lib/bucket-art";
 
 // 링크가 하나도 없을 때 홈에 보여 주는 예시(2026-11-21 시안 "1-B. 예시로 채운 첫 화면").
 // 화면에만 있고 서버에 저장하지 않는다. 예시라는 표시는 섹션 제목 옆 "예시" 표시가 맡는다(이름에 붙이지 않음).

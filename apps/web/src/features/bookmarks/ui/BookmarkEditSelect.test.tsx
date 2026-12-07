@@ -18,6 +18,7 @@ function item(n: number, extra: Partial<Record<string, unknown>> = {}) {
     titleSource: "user",
     categoryId: null,
     tags: [{ id: `t-${n}`, name: "모션" }],
+    buckets: [],
     thumbnail: { status: "failed", url: null, sourceUrl: null },
     faviconUrl: null,
     ...extra,

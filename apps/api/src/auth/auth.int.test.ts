@@ -133,6 +133,19 @@ describe("인증 API (실제 PostgreSQL, FEAT-003)", () => {
       expect(await tokenIn(email, "인증")).toHaveLength(43);
     });
 
+    it("FEAT-016 AC-01: 가입하면 개인 워크스페이스가 하나 생긴다", async () => {
+      const email = newEmail();
+
+      await client().post("/api/auth/signup", { email, password: PASSWORD });
+
+      const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+      expect(
+        await prisma.workspace.count({
+          where: { ownerUserId: user.id, kind: "personal" },
+        }),
+      ).toBe(1);
+    });
+
     it("AC-02: 이메일은 정규화해서 저장한다", async () => {
       const email = newEmail();
 

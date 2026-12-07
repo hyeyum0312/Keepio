@@ -32,6 +32,8 @@ export type BookmarkRecord = {
   tags: { id: string; name: string }[];
   // FEAT-015. ★을 켠 시각(null = 즐겨찾기 아님)
   favoritedAt: Date | null;
+  // FEAT-016 AC-11. 이 링크가 들어 있는 버킷(이름순)
+  buckets: { id: string; title: string }[];
 };
 
 // 사용자 태그 상한(500)을 넘기면 트랜잭션을 되돌리고 서비스가 422로 바꾼다
@@ -45,7 +47,7 @@ export class TagLimitExceededError extends Error {
 export class BulkCategoryTargetMissingError extends Error {}
 export class BulkCategoryMissingError extends Error {}
 
-const RECORD_SELECT = {
+export const BOOKMARK_RECORD_SELECT = {
   id: true,
   originalUrl: true,
   normalizedUrl: true,
@@ -63,18 +65,36 @@ const RECORD_SELECT = {
   category: { select: { id: true, name: true } },
   favoritedAt: true,
   tags: { select: { tag: { select: { id: true, name: true } } } },
+  // FEAT-016 AC-11. 연결은 본인 버킷에만 생긴다(넣을 때 링크·버킷 소유를 함께 확인)
+  bucketItems: { select: { bucket: { select: { id: true, title: true } } } },
 } as const satisfies Prisma.BookmarkSelect;
 
-type Row = Prisma.BookmarkGetPayload<{ select: typeof RECORD_SELECT }>;
+const RECORD_SELECT = BOOKMARK_RECORD_SELECT;
+
+export type BookmarkRow = Prisma.BookmarkGetPayload<{
+  select: typeof BOOKMARK_RECORD_SELECT;
+}>;
+type Row = BookmarkRow;
+
+const titleCollator = new Intl.Collator("ko");
 
 // 태그는 이름의 유니코드 순서(영문·숫자 → 한글)로 준다. DB 정렬은 collation에 따라 달라져(로컬·CI·운영) 쓰지 않는다
 function byName(a: { name: string }, b: { name: string }) {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
-function toRecord(row: Row): BookmarkRecord {
-  return { ...row, tags: row.tags.map((t) => t.tag).sort(byName) };
+export function toBookmarkRecord(row: Row): BookmarkRecord {
+  const { bucketItems, ...rest } = row;
+  return {
+    ...rest,
+    tags: row.tags.map((t) => t.tag).sort(byName),
+    buckets: bucketItems
+      .map((item) => item.bucket)
+      .sort((a, b) => titleCollator.compare(a.title, b.title)),
+  };
 }
+
+const toRecord = toBookmarkRecord;
 
 function toRecordOrNull(row: Row | null): BookmarkRecord | null {
   return row ? toRecord(row) : null;
@@ -149,6 +169,26 @@ export class BookmarksRepository {
       where: { userId, id: { in: rows.map((r) => r.id) } },
     });
     return rows.flatMap((r) => (r.thumbnailKey ? [r.thumbnailKey] : []));
+  }
+
+  // FEAT-002 AC-14, ADR-022. 휴지통을 비우고 지운 행 수와 썸네일 키를 돌려준다(파일은 부른 쪽이 지운다).
+  // 한 문장으로 지워, 그 사이 복구된 행(과 그 썸네일 파일)은 건드리지 않는다. 태그 연결은 FK cascade
+  async purgeTrash(
+    userId: string,
+  ): Promise<{ count: number; thumbnailKeys: string[] }> {
+    const rows = await this.prisma.$queryRaw<
+      { thumbnail_key: string | null }[]
+    >`
+      DELETE FROM bookmarks
+      WHERE user_id = ${userId}::uuid AND deleted_at IS NOT NULL
+      RETURNING thumbnail_key
+    `;
+    return {
+      count: rows.length,
+      thumbnailKeys: rows.flatMap((r) =>
+        r.thumbnail_key ? [r.thumbnail_key] : [],
+      ),
+    };
   }
 
   // 활성 행과 충돌하면 아무것도 넣지 않고 null. 동시 요청의 승자는 부분 UNIQUE 인덱스가 정한다.
