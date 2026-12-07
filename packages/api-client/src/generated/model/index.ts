@@ -19,6 +19,8 @@ export * from "./bookmarksControllerUploadThumbnailBody";
 export * from "./bookmarkTagResponse";
 export * from "./bookmarkThumbnailResponse";
 export * from "./bookmarkThumbnailResponseStatus";
+export * from "./bulkCategoryDto";
+export * from "./bulkCategoryResponse";
 export * from "./categoryConflictErrorResponse";
 export * from "./categoryListResponse";
 export * from "./categoryResponse";

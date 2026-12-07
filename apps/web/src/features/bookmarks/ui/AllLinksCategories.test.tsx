@@ -30,8 +30,9 @@ const TRAVEL = { id: "c-travel", name: "여행" };
 const DESIGN = { id: "c-design", name: "디자인" };
 const LINKS = [item(3, TRAVEL), item(2, DESIGN), item(1, null)];
 
-function setup({ failDelete = false } = {}) {
+function setup({ failDelete = false, failBulk = false } = {}) {
   const deleted: string[] = [];
+  const bulkRequests: { ids: string[]; categoryId: string }[] = [];
   let categories = [
     { ...DESIGN, bookmarkCount: 1, pinned: false },
     { ...TRAVEL, bookmarkCount: 1, pinned: false },
@@ -41,6 +42,16 @@ function setup({ failDelete = false } = {}) {
     async (input: RequestInfo | URL, init: RequestInit = {}) => {
       const url = new URL(String(input), "http://x");
       const method = init.method ?? "GET";
+      if (url.pathname === "/api/bookmarks/bulk" && method === "POST") {
+        bulkRequests.push(JSON.parse(String(init.body)));
+        if (failBulk)
+          return json(404, {
+            code: "NOT_FOUND",
+            message: "링크를 찾을 수 없어요.",
+            requestId: "r",
+          });
+        return json(200, { updatedCount: bulkRequests.at(-1)?.ids.length });
+      }
       if (url.pathname === "/api/categories" && method === "POST") {
         const { name } = JSON.parse(String(init.body)) as { name: string };
         const made = { id: "c-new", name, bookmarkCount: 0, pinned: false };
@@ -92,7 +103,7 @@ function setup({ failDelete = false } = {}) {
       <AllLinks />
     </QueryClientProvider>,
   );
-  return { listQueries, fetchMock, deleted };
+  return { listQueries, fetchMock, deleted, bulkRequests };
 }
 
 function chips() {
@@ -106,6 +117,78 @@ function listHeading() {
 
 describe("내 링크 카테고리 칩 줄 (CAT-01, FEAT-008 AC-11)", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("AC-19: 선택한 링크의 카테고리를 모달에서 검색해 고른 뒤 한 번에 변경한다", async () => {
+    const { bulkRequests } = setup();
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: /레퍼런스 3/ }),
+    );
+    await userEvent.click(
+      within(
+        screen.getAllByRole("toolbar", { name: "선택한 링크 작업" })[0],
+      ).getByRole("button", { name: "카테고리 변경" }),
+    );
+    const modal = screen.getByRole("dialog", { name: "카테고리 변경" });
+    await userEvent.type(
+      within(modal).getByRole("textbox", { name: "카테고리 검색" }),
+      "디자인",
+    );
+    await userEvent.click(
+      within(modal).getByRole("button", { name: /디자인/ }),
+    );
+    expect(bulkRequests).toHaveLength(0);
+    await userEvent.click(within(modal).getByRole("button", { name: "변경" }));
+    await vi.waitFor(() =>
+      expect(bulkRequests).toEqual([{ ids: ["id-3"], categoryId: "c-design" }]),
+    );
+  });
+
+  it("AC-19: 모달에서 새 카테고리를 만들고 변경 전 취소하면 링크 선택을 유지한다", async () => {
+    const { bulkRequests } = setup();
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: /레퍼런스 3/ }),
+    );
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "카테고리 변경" })[0],
+    );
+    const modal = screen.getByRole("dialog", { name: "카테고리 변경" });
+    await userEvent.type(
+      within(modal).getByRole("textbox", { name: "카테고리 검색" }),
+      "새 분류",
+    );
+    await userEvent.click(
+      within(modal).getByRole("button", { name: /새 카테고리/ }),
+    );
+    expect(
+      await within(modal).findByRole("button", { name: /새 분류/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(modal).getByRole("button", { name: "취소" }));
+    expect(bulkRequests).toHaveLength(0);
+    expect(
+      screen.getAllByRole("toolbar", { name: "선택한 링크 작업" })[0],
+    ).toHaveTextContent("1개 선택");
+  });
+
+  it("AC-19: 서버가 일괄 변경을 거부하면 오류를 보여 주고 모달과 선택을 유지한다", async () => {
+    setup({ failBulk: true });
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: /레퍼런스 3/ }),
+    );
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "카테고리 변경" })[0],
+    );
+    const modal = screen.getByRole("dialog", { name: "카테고리 변경" });
+    await userEvent.click(
+      within(modal).getByRole("button", { name: /디자인/ }),
+    );
+    await userEvent.click(within(modal).getByRole("button", { name: "변경" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "링크를 찾을 수 없어요.",
+    );
+    expect(
+      screen.getAllByRole("toolbar", { name: "선택한 링크 작업" })[0],
+    ).toHaveTextContent("1개 선택");
+  });
 
   it("[+ 카테고리]·[관리]가 맨 앞에 고정, 그다음 전체 · 미분류, 서버 순서의 카테고리. 칩마다 링크 수, 처음엔 전체가 골라져 있다", async () => {
     setup();

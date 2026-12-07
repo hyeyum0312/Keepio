@@ -680,6 +680,70 @@
         "tags": ["Bookmarks"]
       }
     },
+    "/api/bookmarks/bulk": {
+      "post": {
+        "operationId": "BookmarksController_bulkCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkCategoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Bookmarks"]
+      }
+    },
     "/api/bookmarks/{id}": {
       "patch": {
         "operationId": "BookmarksController_update",
@@ -1679,6 +1743,34 @@
           }
         },
         "required": ["items", "nextCursor"]
+      },
+      "BulkCategoryDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["ids", "categoryId"]
+      },
+      "BulkCategoryResponse": {
+        "type": "object",
+        "properties": {
+          "updatedCount": {
+            "type": "number"
+          }
+        },
+        "required": ["updatedCount"]
       },
       "UpdateBookmarkDto": {
         "type": "object",

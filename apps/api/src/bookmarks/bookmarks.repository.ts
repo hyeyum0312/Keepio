@@ -42,6 +42,9 @@ export class TagLimitExceededError extends Error {
   }
 }
 
+export class BulkCategoryTargetMissingError extends Error {}
+export class BulkCategoryMissingError extends Error {}
+
 const RECORD_SELECT = {
   id: true,
   originalUrl: true,
@@ -82,6 +85,28 @@ type Tx = Prisma.TransactionClient;
 @Injectable()
 export class BookmarksRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  async bulkCategory(
+    userId: string,
+    ids: string[],
+    categoryId: string,
+  ): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      // 삭제와 경합해도 FK 오류가 아닌 404/성공 중 하나로 끝나도록 대상 카테고리를 잠근다.
+      const category = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM categories
+        WHERE id = ${categoryId}::uuid AND user_id = ${userId}::uuid
+        FOR KEY SHARE
+      `;
+      if (category.length === 0) throw new BulkCategoryMissingError();
+      const { count } = await tx.bookmark.updateMany({
+        where: { id: { in: ids }, userId, deletedAt: null },
+        data: { categoryId, updatedAt: new Date() },
+      });
+      if (count !== ids.length) throw new BulkCategoryTargetMissingError();
+      return count;
+    });
+  }
 
   // 활성 행이 있으면 그것을, 없으면 가장 최근에 삭제된 행을 준다
   async findLatestByUrl(
