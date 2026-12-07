@@ -65,6 +65,23 @@ type Category = {
   pinned: boolean;
 };
 
+// 실패·다음 페이지 흉내(테스트 중에 바꿔 다시 시도를 확인할 수 있게 같은 객체를 읽는다)
+type ServerOptions = {
+  // 링크 목록 첫 페이지 조회 실패
+  failLinks?: boolean;
+  failCategories?: boolean;
+  // 링크 수정(PATCH) 실패 상태 코드
+  patchStatus?: number;
+  // 링크 수정 응답을 이 약속이 풀릴 때까지 늦춘다(요청 중 상태 확인)
+  patchGate?: Promise<void>;
+  // 커서별 다음 페이지. "fail"이면 그 페이지 조회 실패. 없는 커서는 응답하지 않는다(받는 중)
+  pages?: Record<
+    string,
+    { items: ReturnType<typeof link>[]; nextCursor: string | null } | "fail"
+  >;
+};
+const SERVER_ERROR = { statusCode: 500, message: "서버 오류(테스트)" };
+
 // 서버 흉내: 경로로 나눈다(링크 목록·카테고리 목록·카테고리 만들기·링크 수정)
 function renderHome(
   items: ReturnType<typeof link>[],
@@ -72,6 +89,7 @@ function renderHome(
   openSave = false,
   categories: Category[] = [],
   buckets: object[] = [],
+  server: ServerOptions = {},
 ) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   vi.stubGlobal(
@@ -89,9 +107,12 @@ function renderHome(
           const name = (body as { name: string }).name;
           return json(201, { id: "c-new", name, bookmarkCount: 0 });
         }
+        if (server.failCategories) return json(500, SERVER_ERROR);
         return json(200, { items: categories });
       }
       if (method === "PATCH") {
+        await server.patchGate;
+        if (server.patchStatus) return json(server.patchStatus, SERVER_ERROR);
         const target = items.find((i) => path.endsWith(`/${i.id}`));
         if (
           target &&
@@ -107,6 +128,15 @@ function renderHome(
           items: items.filter((i) => i.favorite),
           nextCursor: null,
         });
+      const cursor = new URL(String(input), "http://local").searchParams.get(
+        "cursor",
+      );
+      if (cursor) {
+        const page = server.pages?.[cursor];
+        if (!page) return new Promise<Response>(() => {});
+        return page === "fail" ? json(500, SERVER_ERROR) : json(200, page);
+      }
+      if (server.failLinks) return json(500, SERVER_ERROR);
       return json(200, { items, nextCursor });
     }),
   );
@@ -222,10 +252,12 @@ describe("홈 (FEAT-009)", () => {
 
   it("링크가 하나도 없으면 예시로 채운다: 세 섹션에 예시 표시, 카테고리 만들기, 버킷·공유용 링크 예시", async () => {
     renderHome([]);
-    const triage = await screen.findByRole("heading", {
-      name: TRIAGE_HEADING,
-    });
-    expect(triage).toHaveTextContent("예시");
+    // 받는 동안에는 섹션이 "불러오는 중"으로 먼저 보이고, 빈 목록을 받으면 예시로 바뀐다
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: TRIAGE_HEADING }),
+      ).toHaveTextContent("예시"),
+    );
     expect(screen.getByRole("heading", { name: /버킷/ })).toHaveTextContent(
       "예시",
     );
@@ -781,5 +813,229 @@ describe("버킷 기본 썸네일", () => {
     const { bucketArtFor } = await import("@/shared/lib/bucket-art");
     const { SAMPLE_BUCKETS } = await import("../lib/sample-data");
     expect(new Set(SAMPLE_BUCKETS.map(bucketArtFor)).size).toBe(3);
+  });
+});
+
+// 2026-12-07 홈 정리 흐름 신뢰성: 링크마다 편집 상태 초기화·저장 실패 처리·다음 페이지·조회 상태
+describe("홈 정리 흐름 상태", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const CATEGORIES: Category[] = [
+    { id: "c-1", name: "디자인", bookmarkCount: 0, pinned: false },
+    { id: "c-2", name: "여행", bookmarkCount: 0, pinned: false },
+  ];
+
+  async function pick(name: string) {
+    const card = await screen.findByRole("article", {
+      name: "최근 추가한 링크",
+    });
+    await userEvent.click(
+      await within(card).findByRole("button", { name: /카테고리 선택/ }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "카테고리 고르기" })).getByRole(
+        "option",
+        { name: new RegExp(name) },
+      ),
+    );
+    return card;
+  }
+
+  it("링크 A에서 고른 카테고리는 건너뛴 뒤 링크 B로 넘어가지 않는다", async () => {
+    renderHome([link(1), link(2)], null, false, CATEGORIES);
+    const card = await pick("여행");
+    expect(within(card).getByRole("button", { name: "여행" })).toBeVisible();
+    await userEvent.click(
+      within(card).getByRole("button", { name: "건너뛰기" }),
+    );
+
+    const next = screen.getByRole("article", { name: "최근 추가한 링크" });
+    expect(
+      within(next).getByRole("link", { name: "site2.example" }),
+    ).toBeInTheDocument();
+    expect(
+      within(next).getByRole("button", { name: "카테고리 선택" }),
+    ).toBeInTheDocument();
+    expect(
+      within(next).queryByRole("button", { name: "여행" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("저장이 실패하면 같은 링크에 남아 서버 문구를 보여 주고, 다시 저장해 성공하면 다음 링크로 넘어간다", async () => {
+    const server: ServerOptions = { patchStatus: 500 };
+    renderHome([link(1), link(2)], null, false, CATEGORIES, [], server);
+    const card = await pick("여행");
+    await userEvent.click(within(card).getByRole("button", { name: "저장" }));
+
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      "서버 오류(테스트)",
+    );
+    expect(
+      within(card).getByRole("link", { name: "site1.example" }),
+    ).toBeInTheDocument();
+
+    server.patchStatus = undefined;
+    await userEvent.click(within(card).getByRole("button", { name: "저장" }));
+    expect(
+      await screen.findByRole("link", { name: "site2.example" }),
+    ).toBeInTheDocument();
+  });
+
+  it("저장 요청 중에는 건너뛰기·저장을 다시 누를 수 없고, 끝나야 다음 링크로 넘어간다", async () => {
+    let release = () => {};
+    const server: ServerOptions = {
+      patchGate: new Promise<void>((r) => (release = r)),
+    };
+    const { calls } = renderHome(
+      [link(1), link(2)],
+      null,
+      false,
+      CATEGORIES,
+      [],
+      server,
+    );
+    const card = await pick("여행");
+    await userEvent.click(within(card).getByRole("button", { name: "저장" }));
+
+    expect(
+      within(card).getByRole("button", { name: "건너뛰기" }),
+    ).toBeDisabled();
+    expect(within(card).getByRole("button", { name: "저장" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await userEvent.click(within(card).getByRole("button", { name: "저장" }));
+    expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+    expect(
+      within(card).getByRole("link", { name: "site1.example" }),
+    ).toBeInTheDocument();
+
+    release();
+    expect(
+      await screen.findByRole("link", { name: "site2.example" }),
+    ).toBeInTheDocument();
+  });
+
+  it("다 정리한 뒤 카테고리 변경이 실패하면 칩이 이전 카테고리로 돌아가고 문구를 보여 준다", async () => {
+    renderHome(
+      [{ ...link(1), categoryId: "c-2" }],
+      null,
+      false,
+      CATEGORIES,
+      [],
+      { patchStatus: 500 },
+    );
+    const card = await screen.findByRole("article", {
+      name: "최근 추가한 링크",
+    });
+    await waitFor(() =>
+      expect(within(card).getByText("여행")).toBeInTheDocument(),
+    );
+    await userEvent.click(
+      within(card).getByRole("button", { name: "site1.example 더 보기" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "카테고리 변경" }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "카테고리 고르기" })).getByRole(
+        "option",
+        { name: /디자인/ },
+      ),
+    );
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      "서버 오류(테스트)",
+    );
+    expect(within(card).getByText("여행")).toBeInTheDocument();
+    expect(within(card).queryByText("디자인")).not.toBeInTheDocument();
+  });
+
+  it("남은 링크가 적어지면 다음 페이지를 받아 이어서 보여 준다", async () => {
+    const { calls } = renderHome(
+      [link(1), link(2), link(3)],
+      "p2",
+      false,
+      [],
+      [],
+      { pages: { p2: { items: [link(4)], nextCursor: null } } },
+    );
+    await screen.findByRole("link", { name: "site1.example" });
+    for (const n of [1, 2, 3]) {
+      await screen.findByRole("link", { name: `site${n}.example` });
+      await userEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+    }
+    expect(
+      await screen.findByRole("link", { name: "site4.example" }),
+    ).toBeInTheDocument();
+    // 다음 페이지는 한 번만 요청한다
+    expect(
+      calls.filter((c) => c.method === "GET" && c.path === "/api/bookmarks"),
+    ).toHaveLength(3); // 첫 페이지 · 다음 페이지 · 즐겨찾기
+  });
+
+  it("다음 페이지를 받지 못하면 섹션을 숨기지 않고 문구와 [다시 시도]를 보여 준다", async () => {
+    const server: ServerOptions = { pages: { p2: "fail" } };
+    renderHome([link(1)], "p2", false, [], [], server);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "건너뛰기" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "서버 오류(테스트)",
+    );
+    expect(
+      screen.getByRole("heading", { name: TRIAGE_HEADING }),
+    ).toBeInTheDocument();
+
+    server.pages = { p2: { items: [link(2)], nextCursor: null } };
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(
+      await screen.findByRole("link", { name: "site2.example" }),
+    ).toBeInTheDocument();
+  });
+
+  it("링크 목록 조회가 실패하면 예시 대신 문구와 [다시 시도]를 보여 준다", async () => {
+    const server: ServerOptions = { failLinks: true };
+    renderHome([link(1)], null, false, [], [], server);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "서버 오류(테스트)",
+    );
+    expect(
+      screen.getByRole("heading", { name: TRIAGE_HEADING }),
+    ).not.toHaveTextContent("예시");
+
+    server.failLinks = false;
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(
+      await screen.findByRole("link", { name: "site1.example" }),
+    ).toBeInTheDocument();
+  });
+
+  it("카테고리 조회가 실패하면 [카테고리 만들기] 대신 문구와 [다시 시도]를 보여 주고 저장을 막는다", async () => {
+    const server: ServerOptions = { failCategories: true };
+    renderHome([link(1)], null, false, CATEGORIES, [], server);
+    const card = await screen.findByRole("article", {
+      name: "최근 추가한 링크",
+    });
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      "카테고리를 불러오지 못했어요.",
+    );
+    expect(
+      within(card).queryByRole("button", { name: /카테고리 만들기/ }),
+    ).not.toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "저장" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+
+    server.failCategories = false;
+    await userEvent.click(
+      within(card).getByRole("button", { name: "다시 시도" }),
+    );
+    expect(
+      await within(card).findByRole("button", { name: "카테고리 선택" }),
+    ).toBeInTheDocument();
   });
 });
