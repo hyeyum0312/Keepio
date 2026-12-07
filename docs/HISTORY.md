@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-07 | test(web): ThemeToggle 테스트의 act 경고 제거
+
+- Feature: N/A
+- 목적: 웹 테스트 로그에 매번 나오던 `act(...)` 경고를 없앤다(코드 리뷰 지적).
+- 변경: 클릭을 `async act`로 감싸 MutationObserver 갱신까지 act 안에서 끝내고, `afterEach`에서 테마를 지우기 전에 `cleanup()`으로 버튼을 내린다. 제품 코드 변경 없음.
+- 영향: 테스트만. 비용 영향 없음.
+- 검증: 리눅스 VM 사본(Node 22, Mac의 node_modules가 다른 OS용이라 따로 설치) `vitest run src/shared/ui/ThemeToggle.test.tsx` PASS(2건), ThemeToggle act 경고 사라짐 확인. BookmarkList·AllLinks 테스트의 act 경고는 이번 범위 밖이라 남아 있다.
+- 주의/롤백: 이 커밋 revert.
+
 ## 2026-12-07 | feat: 버킷 — 만들기·넣기·순서·버킷 메모·비교 (FEAT-016, ADR-023)
 
 - Feature: FEAT-016, ADR-023(ADR-014·018), 화면 BKT-01·02·03·LINK-01·HOME-02
