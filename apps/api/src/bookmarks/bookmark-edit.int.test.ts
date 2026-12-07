@@ -143,6 +143,27 @@ describe("PATCH /api/bookmarks/:id (FEAT-011)", () => {
     );
     expect((await patch(owner, "not-a-uuid", { title: "x" })).status).toBe(404);
   });
+
+  it("FEAT-010 AC-21: 인스타그램 자동 제목의 Instagram의만 표시에서 빼고 사용자 제목은 보존한다", async () => {
+    const userId = await newUser();
+    const saved = await save(userId, {
+      url: "https://www.instagram.com/p/title-test/",
+    });
+    await prisma.bookmark.update({
+      where: { id: saved.body.id },
+      data: { pageTitle: "Instagram의 오늘 기록" },
+    });
+    const list = await request(app.getHttpServer())
+      .get("/api/bookmarks")
+      .set("Authorization", await auth(userId));
+    expect(list.body.items[0].displayTitle).toBe("오늘 기록");
+    expect(list.body.items[0].titleSource).toBe("page");
+
+    const titled = await patch(userId, saved.body.id, {
+      title: "Instagram의 추억",
+    });
+    expect(titled.body.displayTitle).toBe("Instagram의 추억");
+  });
   it("LINK-03: 태그를 보낸 목록으로 통째로 바꾸고(같은 이름은 하나로), 빈 배열이면 모두 뗀다", async () => {
     const userId = await newUser();
     const saved = await save(userId, {
