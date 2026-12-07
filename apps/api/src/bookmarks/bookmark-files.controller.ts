@@ -1,4 +1,12 @@
-import { Controller, Get, HttpStatus, Param, Query, Res } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  HttpStatus,
+  Logger,
+  Param,
+  Query,
+  Res,
+} from "@nestjs/common";
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -7,9 +15,12 @@ import {
 } from "@nestjs/swagger";
 import type { Response } from "express";
 import { ApiErrorResponse, ApiException } from "../common/api-error.js";
+import { currentRequestId } from "../common/request-context.js";
 import { BookmarkThumbnailsService } from "./bookmark-thumbnails.service.js";
 import { verifyThumbnailSignature } from "./lib/signed-url.js";
 import { ThumbnailStorage } from "./thumbnail.storage.js";
+
+const logger = new Logger("ThumbnailFile");
 
 const MIME: Record<string, string> = {
   jpg: "image/jpeg",
@@ -56,7 +67,14 @@ export class BookmarkFilesController {
     // root 기준 상대 경로로 보낸다. 절대 경로로 보내면 express(send)가 경로 중 .storage 같은 점 폴더를
     // 숨김 파일로 보고 404를 낸다. 키는 서명 검증에서 형식(무작위 hex.확장자)을 이미 확인했다
     res.sendFile(key, { root: this.storage.root() }, (err) => {
-      if (err && !res.headersSent) {
+      if (!err) return;
+      logger.warn({
+        event: "thumbnail_file_send_failed",
+        requestId: currentRequestId(),
+        fileKey: key,
+        code: (err as NodeJS.ErrnoException).code ?? "UNKNOWN",
+      });
+      if (!res.headersSent) {
         res.status(HttpStatus.NOT_FOUND).end();
       }
     });
