@@ -1,4 +1,5 @@
 import { siteName } from "./lib/site-name.js";
+import { instagramDisplayTitle } from "./lib/instagram-title.js";
 import {
   Body,
   Controller,
@@ -220,14 +221,19 @@ export class BookmarksController {
 // FEAT-011 AC-04. 표시 제목을 무엇으로 만들었는지(사이트 이름이면 화면이 "제목 넣기"를 보여 준다)
 function titleSource(bookmark: BookmarkRecord): "user" | "page" | "site" {
   if (bookmark.title) return "user";
-  return bookmark.pageTitle ? "page" : "site";
+  return bookmark.pageTitle &&
+    instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl)
+    ? "page"
+    : "site";
 }
 
 // FEAT-010 AC-07·17·18·19. 넣은 제목 → og:title → 사이트 이름(짧은 주소면 따라간 마지막 주소 기준)
 function displayTitle(bookmark: BookmarkRecord): string {
   return (
     bookmark.title ??
-    bookmark.pageTitle ??
+    (bookmark.pageTitle
+      ? instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl) || null
+      : null) ??
     siteName(bookmark.resolvedUrl ?? bookmark.originalUrl) ??
     bookmark.originalUrl
   );
