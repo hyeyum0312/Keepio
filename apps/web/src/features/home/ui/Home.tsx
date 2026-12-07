@@ -1,10 +1,11 @@
 "use client";
 
 import { apiUrl } from "@keepio/api-client";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   FavoriteLinks,
   SaveLinkCard,
+  ServerMessageError,
   useBookmarkPages,
   useRenameBookmark,
 } from "@/features/bookmarks";
@@ -16,6 +17,8 @@ import {
 } from "@/features/categories";
 import { NewBucket, useBucketList } from "@/features/buckets";
 import { DEFAULT_BUCKET_ART } from "@/shared/lib/bucket-art";
+import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
+import { FormError, Notice } from "@/shared/ui/FormParts";
 import {
   SAMPLE_BUCKETS,
   SAMPLE_PAGES,
@@ -29,6 +32,9 @@ import { type TriageLink, TriageRow } from "./TriageRow";
 const MOBILE_QUERY = "(max-width: 767px)";
 // 홈 버킷 섹션에 보이는 버킷 수(나머지는 "전체 보기")
 const HOME_BUCKETS = 3;
+// 이번 방문에 남은 링크가 이 수 이하가 되면 다음 페이지(서버 기본 20개)를 받아 둔다.
+// 한 번에 한 페이지, 받는 중이거나 직전 요청이 실패했으면 다시 부르지 않는다(실패하면 [다시 시도]로만)
+const PREFETCH_AT = 3;
 
 function subscribeWidth(onChange: () => void) {
   const media = window.matchMedia?.(MOBILE_QUERY);
@@ -85,6 +91,30 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
     ...items.filter((i) => i.categoryId),
   ];
   const queue = useTriageQueue(ordered);
+  // 첫 페이지 뒤의 링크도 이어서 정리한다. 미분류 먼저 순서는 받은 범위 안에서만 맞다(서버 정렬은 OPEN-QUESTIONS)
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = pages;
+  const nearEnd = pages.isSuccess && queue.remaining <= PREFETCH_AT;
+  // 보여 줄 링크가 없는데 불러오는 중이거나 실패했으면 섹션을 숨기지 않고 상태를 보여 준다
+  const triageBusy =
+    pages.isPending ||
+    pages.isError ||
+    isFetchingNextPage ||
+    isFetchNextPageError;
+  useEffect(() => {
+    if (nearEnd && hasNextPage && !isFetchingNextPage && !isFetchNextPageError)
+      void fetchNextPage();
+  }, [
+    nearEnd,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
   // 2026-12-04(FEAT-009 AC-17): 아직 정리할(미분류) 링크가 남아 있으면 제목은 "정리할 링크"이고 개수도 미분류만 센다.
   // 미분류를 다 정리하거나 건너뛰면 "최근 추가한 링크"로 바뀌고 남은 링크 전체를 센다. 미분류가 앞에 오므로 정리할 링크가 먼저 보인다
   const unsorted = queue.remainingItems.filter((i) => !i.categoryId).length;
@@ -132,21 +162,27 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
             createCategory
             link={queue.current}
             categories={categories.data?.items ?? []}
+            categoriesStatus={categories.status}
+            onRetryCategories={() => void categories.refetch()}
             onCreate={(name) => createAndApply(queue.current!.id, name)}
             onPin={(categoryId, pinned) => void setPinned(categoryId, pinned)}
-            onSave={(categoryId) => {
+            // 저장이 끝난 뒤에만 다음 링크로 넘긴다. 실패하면 이 링크에 남아 서버 문구를 보여 준다
+            onSave={async (categoryId) => {
               const id = queue.current!.id;
-              void applyCategory(id, categoryId);
-              queue.skip(id);
+              const message = await applyCategory(id, categoryId);
+              if (!message) queue.skip(id);
+              return message;
             }}
             onSkip={() => queue.skip(queue.current!.id)}
             onRename={(title) => rename(queue.current!.id, title)}
             // 다 정리한 뒤(최근 추가한 링크): 카테고리는 칩, 바꾸기는 ⋯ 메뉴(FEAT-009 AC-18)
             mode={sorting ? "sort" : "recent"}
             onChangeCategory={(categoryId) =>
-              void applyCategory(queue.current!.id, categoryId)
+              applyCategory(queue.current!.id, categoryId)
             }
           />
+        ) : triageBusy ? (
+          <TriageStatus pages={pages} />
         ) : null
       }
       triageCount={exactCount}
@@ -175,5 +211,34 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
       }
       pages={showSample ? SAMPLE_PAGES : []}
     />
+  );
+}
+
+// 보여 줄 링크가 없을 때의 상태. 처음 불러오는 중·조회 실패·다음 페이지를 받는 중·받지 못함을
+// "정리할 링크가 없음"(섹션 숨김)과 구분한다
+function TriageStatus({
+  pages,
+}: {
+  pages: ReturnType<typeof useBookmarkPages>;
+}) {
+  const message = (error: unknown) =>
+    error instanceof ServerMessageError ? error.message : NETWORK_ERROR_MESSAGE;
+  if (pages.isPending || pages.isFetchingNextPage)
+    return <Notice>링크를 불러오는 중이에요…</Notice>;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <FormError id="home-triage-error" message={message(pages.error)} />
+      <button
+        type="button"
+        onClick={() =>
+          void (pages.isFetchNextPageError
+            ? pages.fetchNextPage()
+            : pages.refetch())
+        }
+        className="min-h-11 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
+      >
+        다시 시도
+      </button>
+    </div>
   );
 }

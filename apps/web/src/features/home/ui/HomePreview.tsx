@@ -26,7 +26,11 @@ export function HomePreview() {
             key={queue.current.id}
             link={queue.current}
             categories={PREVIEW_CATEGORIES}
-            onSave={next}
+            // 미리보기는 서버 없이 바로 성공으로 보고 넘긴다
+            onSave={async () => {
+              next();
+              return null;
+            }}
             onSkip={next}
           />
         ) : null

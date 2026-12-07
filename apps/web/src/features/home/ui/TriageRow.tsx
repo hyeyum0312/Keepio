@@ -61,11 +61,14 @@ export function TriageRow({
   onRename,
   mode = "sort",
   onChangeCategory,
+  categoriesStatus = "success",
+  onRetryCategories,
 }: {
   link: TriageLink;
   categories?: TriageCategory[];
   createCategory?: boolean;
-  onSave?: (categoryId: string) => void;
+  // 고른 카테고리를 이 링크에 적용한다. 성공하면 null(부모가 다음 링크로 넘긴다), 실패하면 보여 줄 서버 문구
+  onSave?: (categoryId: string) => Promise<string | null>;
   // 이름으로 카테고리를 만들고 이 링크에 적용한다. 성공하면 그 카테고리가 골라진 채로 남고,
   // 실패하면 서버 문구를 입력칸 아래에 보여 준다
   onCreate?: (name: string) => Promise<CreateCategoryResult>;
@@ -79,8 +82,11 @@ export function TriageRow({
   // sort: 정리할 링크(카테고리 고르기·저장·건너뛰기). recent: 다 정리한 뒤 "최근 추가한 링크"(2026-12-04, FEAT-009 AC-18) —
   // 카테고리는 읽기 전용 칩, 바꾸기는 ⋯ → 카테고리 변경, 아래 버튼은 [다음]만
   mode?: "sort" | "recent";
-  // recent에서 카테고리를 바꾼다(다음 링크로 넘기지 않는다)
-  onChangeCategory?: (categoryId: string) => void;
+  // recent에서 카테고리를 바꾼다(다음 링크로 넘기지 않는다). 성공하면 null, 실패하면 서버 문구(칩은 이전 값으로 돌아간다)
+  onChangeCategory?: (categoryId: string) => Promise<string | null>;
+  // 카테고리 목록 조회 상태. 불러오는 중·실패를 "카테고리가 하나도 없음"과 구분해 보여 준다
+  categoriesStatus?: "pending" | "error" | "success";
+  onRetryCategories?: () => void;
 }) {
   const [broken, setBroken] = useState<string[]>([]);
   // 고르기 전에는 비어 있다(자동으로 첫 카테고리를 고르지 않는다). 이미 정한 링크는 그 값으로 시작
@@ -91,6 +97,9 @@ export function TriageRow({
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 카테고리 적용(저장·변경) 요청 중·실패 문구. 요청 중에는 저장·건너뛰기·다음을 막아 결과를 보기 전에 넘어가지 않는다
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
   const nameBox = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -105,6 +114,8 @@ export function TriageRow({
   // ⋯ 메뉴가 다 닫힌 뒤에 고르기 창을 연다. 메뉴가 포커스를 ⋯로 돌려주면 새 창이 "바깥으로 포커스가 나갔다"며 바로 닫힌다
   const changeAfterMenu = useRef(false);
   const recent = mode === "recent";
+  const categoriesReady = categoriesStatus === "success";
+  const applyErrorId = `triage-apply-err-${link.id}`;
   const currentCategory = categories.find((c) => c.id === categoryId) ?? null;
   const canChange = recent && !!onChangeCategory && categories.length > 0;
   const trimmed = name.trim();
@@ -134,6 +145,29 @@ export function TriageRow({
     setCategoryId(result.categoryId);
     setCreating(false);
     setName("");
+  }
+
+  // 저장: 성공하면 부모가 다음 링크로 넘기며 이 줄을 내린다(key). 실패하면 이 링크에 남아 문구를 보여 준다
+  async function save() {
+    if (!categoryId || !onSave || applying) return;
+    setApplying(true);
+    setApplyError(null);
+    const message = await onSave(categoryId);
+    setApplying(false);
+    if (message) setApplyError(message);
+  }
+
+  // recent의 카테고리 변경: 칩을 먼저 바꾸고, 실패하면 이전 카테고리로 되돌린다
+  async function change(next: string, previous: string | null) {
+    if (!onChangeCategory) return;
+    setApplying(true);
+    setApplyError(null);
+    const message = await onChangeCategory(next);
+    setApplying(false);
+    if (message) {
+      setCategoryId(previous);
+      setApplyError(message);
+    }
   }
 
   const source = [link.thumbnailUrl, link.thumbnailFallbackUrl].find(
@@ -343,13 +377,14 @@ export function TriageRow({
               value={categoryId}
               categories={categories}
               onSelect={(next) => {
+                const previous = categoryId;
                 setCategoryId(next);
                 setChanging(false);
                 if (appliedOnCreate.current === next) {
                   appliedOnCreate.current = null;
                   return;
                 }
-                onChangeCategory?.(next);
+                void change(next, previous);
               }}
               onCreate={
                 onCreate &&
@@ -361,18 +396,25 @@ export function TriageRow({
               }
               onPin={onPin}
             />
-          ) : (
+          ) : categoriesReady ? (
             <span className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-medium">
               <HomeIcon name="folder" size={15} />
               <span className="truncate">
                 {currentCategory?.name ?? "미분류"}
               </span>
             </span>
+          ) : (
+            // 목록을 못 받았는데 "미분류"로 보이면 사실과 다르다
+            <CategoriesUnavailable
+              status={categoriesStatus}
+              onRetry={onRetryCategories}
+            />
           )}
           <button
             type="button"
             onClick={onSkip}
-            className="ml-auto min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
+            disabled={applying}
+            className="ml-auto min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring disabled:opacity-50"
           >
             다음
           </button>
@@ -442,6 +484,12 @@ export function TriageRow({
             </div>
           ) : (
             <div className="flex items-center gap-2">
+              {!categoriesReady && (
+                <CategoriesUnavailable
+                  status={categoriesStatus}
+                  onRetry={onRetryCategories}
+                />
+              )}
               {categories.length > 0 && (
                 <CategoryPicker
                   value={categoryId}
@@ -451,7 +499,8 @@ export function TriageRow({
                   onPin={onPin}
                 />
               )}
-              {categories.length === 0 &&
+              {categoriesReady &&
+                categories.length === 0 &&
                 createCategory &&
                 (onCreate ? (
                   <button
@@ -478,11 +527,13 @@ export function TriageRow({
                 // 고른 카테고리가 없으면 저장할 것이 없다(시안 ①)
                 <button
                   type="button"
-                  onClick={() => categoryId && onSave?.(categoryId)}
-                  aria-disabled={categoryId ? undefined : "true"}
+                  onClick={() => void save()}
+                  aria-disabled={categoryId && !applying ? undefined : "true"}
+                  aria-busy={applying || undefined}
+                  aria-describedby={applyError ? applyErrorId : undefined}
                   title={categoryId ? undefined : "카테고리를 골라 주세요"}
                   className={`min-h-11 shrink-0 rounded-xl px-5 text-sm font-semibold focus-visible:focus-ring ${
-                    categoryId
+                    categoryId && !applying
                       ? "bg-primary text-primary-foreground"
                       : "cursor-default bg-muted text-muted-foreground"
                   }`}
@@ -496,7 +547,11 @@ export function TriageRow({
                     type="button"
                     aria-disabled="true"
                     title={
-                      onCreate ? "카테고리를 먼저 만들어 주세요" : "준비 중"
+                      !categoriesReady
+                        ? "카테고리를 불러온 뒤 저장할 수 있어요"
+                        : onCreate
+                          ? "카테고리를 먼저 만들어 주세요"
+                          : "준비 중"
                     }
                     className="min-h-11 shrink-0 cursor-default rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-50 focus-visible:focus-ring"
                   >
@@ -510,12 +565,51 @@ export function TriageRow({
           <button
             type="button"
             onClick={onSkip}
-            className="min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring"
+            disabled={applying}
+            className="min-h-11 shrink-0 rounded-xl bg-muted px-4 text-sm font-medium focus-visible:focus-ring disabled:opacity-50"
           >
             건너뛰기
           </button>
         </div>
       )}
+      {applyError && (
+        <p id={applyErrorId} role="alert" className="text-xs text-destructive">
+          {applyError}
+        </p>
+      )}
     </article>
+  );
+}
+
+// 카테고리 목록을 아직 못 받았거나 받지 못했을 때 고르기 자리에 둔다
+function CategoriesUnavailable({
+  status,
+  onRetry,
+}: {
+  status: "pending" | "error" | "success";
+  onRetry?: () => void;
+}) {
+  if (status === "pending") {
+    return (
+      <span role="status" className="text-xs text-muted-foreground">
+        카테고리를 불러오는 중이에요…
+      </span>
+    );
+  }
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span role="alert" className="text-xs text-destructive">
+        카테고리를 불러오지 못했어요.
+      </span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium focus-visible:focus-ring"
+        >
+          다시 시도
+        </button>
+      )}
+    </span>
   );
 }
