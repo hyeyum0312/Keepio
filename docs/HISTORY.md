@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-09 | docs(decisions): ADR-024 운영 호스팅을 AWS 서울로 정하기
+
+- Feature: N/A
+- 목적: D-12(운영 호스팅)를 웹 MVP 출시 전에 정한다. Render Free 잠들기(첫 요청 30초), 한국 IP가 필요한 링크 미리보기, Neon에 서울 리전이 없는 점 때문에 사용자가 AWS 서울로 옮기기로 결정(2026-12-08).
+- 변경: `docs/decisions/ADR-024-aws-seoul-hosting.md` 추가 — EC2 t3.small 1대(Nginx + Certbot + api Docker) + RDS PostgreSQL(Single-AZ), ALB·NAT·Multi-AZ 없음, 비밀값 SSM, 배포 GitHub Actions(OIDC) → ECR → EC2, web은 Vercel 유지, ALB를 붙이는 기준. `docs/OPEN-QUESTIONS.md` D-12를 결정으로 바꿈(표 칸 너비는 prettier가 다시 맞춤). 같은 브랜치에 남아 있던 D-31 행과 `scripts/make-bucket-art.py`도 함께 커밋(브랜치 하나로 다 커밋 규칙).
+- 영향: 문서만. 인프라는 아직 만들지 않았다. 만들면 월 약 40~45달러(추정)가 든다.
+- 검증: `prettier --check docs/decisions/ADR-024-aws-seoul-hosting.md docs/OPEN-QUESTIONS.md` PASS. 인프라 검증(크롤링 curl, 로그인·저장·버킷 확인)은 미실행(인프라 생성 전).
+- 주의/롤백: 이 커밋 revert. SETUP 10장·HARNESS-PLAN의 CD 항목은 인프라를 만들 때 고친다.
+
 ## 2026-12-08 | docs(readme): "그래서"로 시작하는 문장 정리
 
 - Feature: N/A
