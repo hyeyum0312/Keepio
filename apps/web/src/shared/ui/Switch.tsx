@@ -11,6 +11,7 @@ export function Switch({
   checked,
   onCheckedChange,
   controls,
+  spread = false,
 }: {
   id: string;
   label: React.ReactNode;
@@ -18,9 +19,13 @@ export function Switch({
   onCheckedChange: (checked: boolean) => void;
   // 스위치가 보이고 숨기는 영역의 id
   controls?: string;
+  // 글자는 왼쪽(본문 크기), 스위치는 오른쪽 끝(설정 줄, FEAT-018)
+  spread?: boolean;
 }) {
   return (
-    <div className="inline-flex min-h-11 items-center gap-2.5 self-start">
+    <div
+      className={`min-h-11 items-center gap-2.5 ${spread ? "flex flex-row-reverse justify-between" : "inline-flex self-start"}`}
+    >
       <SwitchPrimitive.Root
         id={id}
         checked={checked}
@@ -35,7 +40,7 @@ export function Switch({
       </SwitchPrimitive.Root>
       <Label
         htmlFor={id}
-        className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground"
+        className={`cursor-pointer ${spread ? "text-sm font-semibold" : "text-[13px] text-muted-foreground hover:text-foreground"}`}
       >
         {label}
       </Label>

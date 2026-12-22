@@ -16,6 +16,11 @@ import {
   useSetCategoryPinned,
 } from "@/features/categories";
 import { NewBucket, useBucketList } from "@/features/buckets";
+import {
+  displayAddress,
+  pageAddress,
+  usePublicationList,
+} from "@/features/publications";
 import { DEFAULT_BUCKET_ART } from "@/shared/lib/bucket-art";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { FormError, Notice } from "@/shared/ui/FormParts";
@@ -32,6 +37,8 @@ import { type TriageLink, TriageRow } from "./TriageRow";
 const MOBILE_QUERY = "(max-width: 767px)";
 // 홈 버킷 섹션에 보이는 버킷 수(나머지는 "전체 보기")
 const HOME_BUCKETS = 3;
+// 공유용 링크 섹션에 보이는 수(FEAT-018 AC-18)
+const HOME_PAGES = 3;
 // 이번 방문에 남은 링크가 이 수 이하가 되면 다음 페이지(서버 기본 20개)를 받아 둔다.
 // 한 번에 한 페이지, 받는 중이거나 직전 요청이 실패했으면 다시 부르지 않는다(실패하면 [다시 시도]로만)
 const PREFETCH_AT = 3;
@@ -48,7 +55,7 @@ function isMobile() {
 
 // 실제 홈. "최근 추가한 링크"는 최근에 저장한 링크를 한 장씩 보여 주고 카테고리를 정하게 한다(2026-11-21, 옛 "정리할 링크").
 // 카테고리를 정한 링크도 목록에 남고, 고르기에 그 카테고리가 골라진 채로 보인다(D-19).
-// 버킷·공유용 링크는 각 서버 기능이 붙을 때 채운다. 그 전에는 그리지 않는다.
+// 공유용 링크는 공유 중인 버킷이 있을 때만 그린다(FEAT-018 AC-18).
 // 링크가 하나도 없으면 예시(최근 추가한 링크 1장·버킷 3개·공유용 링크 2개)로 채우고, 첫 링크를 저장하면 예시는 사라진다.
 // 링크 저장: PC는 맨 위 저장 카드, 모바일은 + 버튼과 시트. 사이드바 "링크 추가"(/?save=1)는 모바일이면 시트를 연 채로 시작한다.
 // 저장·복구하면 최근 추가한 링크 줄을 바로 그 링크로 바꾼다(카테고리를 골라 저장했어도, FEAT-009 AC-13)
@@ -60,6 +67,7 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   const categories = useCategories();
   // FEAT-016 AC-25. 최근 업데이트 버킷 3개 + "+ 새 버킷"(목록 화면과 같은 키라 다시 받지 않는다)
   const bucketList = useBucketList("updated");
+  const sharedPages = usePublicationList();
   const createAndApply = useCreateCategoryAndApply();
   const applyCategory = useApplyCategory();
   const setPinned = useSetCategoryPinned();
@@ -209,7 +217,23 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
           </NewBucket>
         )
       }
-      pages={showSample ? SAMPLE_PAGES : []}
+      pages={
+        showSample
+          ? SAMPLE_PAGES
+          : (sharedPages.data ?? []).slice(0, HOME_PAGES).map((p) => {
+              const address = pageAddress(p.publication.slug);
+              return {
+                id: p.id,
+                title: p.title,
+                url: displayAddress(address),
+                isPublic: true,
+                href: `/buckets/${p.id}`,
+                copyAddress: address,
+              };
+            })
+      }
+      pageCount={sharedPages.data?.length}
+      pagesHref={showSample ? undefined : "/publications"}
     />
   );
 }

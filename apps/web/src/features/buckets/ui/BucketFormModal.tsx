@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { charCount } from "../lib/relative-time";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "./Modal";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "@/shared/ui/Modal";
 
 const TITLE_MAX = 40;
 const DESCRIPTION_MAX = 200;

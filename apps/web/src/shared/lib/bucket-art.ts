@@ -43,3 +43,8 @@ export function bucketCover(bucket: { id: string; coverArt: number | null }) {
     bucket.coverArt === null ? undefined : DEFAULT_BUCKET_ART[bucket.coverArt];
   return bucketArtFor({ id: bucket.id, art: chosen });
 }
+
+// FEAT-018. 공유 페이지의 표지. 서버가 자동 표지까지 번호로 정해서 준다
+export function coverByNumber(coverArt: number) {
+  return BUCKET_ART[DEFAULT_BUCKET_ART[coverArt] ?? DEFAULT_BUCKET_ART[0]];
+}

@@ -19,6 +19,7 @@ import {
   getBucketsControllerGetQueryKey,
   getBucketsControllerListItemsQueryKey,
   getBucketsControllerListQueryKey,
+  getPublicationsControllerListQueryKey,
 } from "@keepio/api-client";
 import {
   keepPreviousData,
@@ -103,6 +104,10 @@ export function useInvalidateBuckets() {
     Promise.all([
       queryClient.invalidateQueries({
         queryKey: getBucketsControllerListQueryKey(),
+      }),
+      // 공유한 페이지 목록에도 이름·표지·링크 수가 보인다(FEAT-018)
+      queryClient.invalidateQueries({
+        queryKey: getPublicationsControllerListQueryKey(),
       }),
       // 버킷 하나·버킷 안 링크 키는 모두 /api/buckets/:id… 로 시작한다
       queryClient.invalidateQueries({

@@ -74,6 +74,8 @@ type ServerOptions = {
   patchStatus?: number;
   // 링크 수정 응답을 이 약속이 풀릴 때까지 늦춘다(요청 중 상태 확인)
   patchGate?: Promise<void>;
+  // 공유 중인 페이지(FEAT-018). 기본은 없음
+  publications?: object[];
   // 커서별 다음 페이지. "fail"이면 그 페이지 조회 실패. 없는 커서는 응답하지 않는다(받는 중)
   pages?: Record<
     string,
@@ -102,6 +104,9 @@ function renderHome(
       calls.push({ method, path, body });
       // FEAT-016. 버킷 목록(기본은 없음 → 홈은 "+ 첫 버킷 만들기" 타일만)
       if (path === "/api/buckets") return json(200, { items: buckets });
+      if (path === "/api/publications") {
+        return json(200, { items: server.publications ?? [] });
+      }
       if (path === "/api/categories") {
         if (method === "POST") {
           const name = (body as { name: string }).name;
@@ -477,7 +482,10 @@ describe("홈 (FEAT-009)", () => {
         "fetch",
         vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
           const url = new URL(String(input), "http://local");
-          if (url.pathname === "/api/categories")
+          if (
+            url.pathname === "/api/categories" ||
+            url.pathname === "/api/publications"
+          )
             return json(200, { items: [] });
           if (url.pathname === "/api/bookmarks" && init.method === "POST") {
             const saved = { ...link(3), categoryId: "c-1" };
@@ -563,7 +571,7 @@ describe("홈 (FEAT-009)", () => {
     ).not.toHaveTextContent("개");
   });
 
-  it("서버 기능이 없는 공유용 링크 섹션은 그리지 않는다. 버킷이 0개면 '+ 첫 버킷 만들기' 타일만 (FEAT-016 AC-25)", async () => {
+  it("공유 중인 페이지가 없으면 공유용 링크 섹션을 그리지 않는다(FEAT-018 AC-18). 버킷이 0개면 '+ 첫 버킷 만들기' 타일만 (FEAT-016 AC-25)", async () => {
     renderHome([link(1)]);
     await screen.findByRole("link", { name: "site1.example" });
     expect(
@@ -575,6 +583,37 @@ describe("홈 (FEAT-009)", () => {
     expect(
       screen.queryByRole("heading", { name: /공유용 링크/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("FEAT-018 AC-18: 공유 중인 페이지를 3개까지 보이고 개수는 전체 수, 전체 보기는 /publications", async () => {
+    const page = (n: number) => ({
+      id: `b${n}`,
+      title: `공유 ${n}`,
+      coverArt: null,
+      itemCount: n,
+      publication: {
+        slug: `AAAAAAAAA${n}`,
+        active: true,
+        showNotes: false,
+        publishedAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
+      },
+    });
+    renderHome([link(1)], null, false, [], [], {
+      publications: [1, 2, 3, 4].map(page),
+    });
+    const heading = await screen.findByRole("heading", {
+      name: /공유용 링크/,
+    });
+    expect(heading).toHaveTextContent("4개");
+    expect(
+      screen.getByRole("link", { name: "공유용 링크 전체 보기" }),
+    ).toHaveAttribute("href", "/publications");
+    expect(screen.getByRole("link", { name: "공유 1" })).toHaveAttribute(
+      "href",
+      "/buckets/b1",
+    );
+    expect(screen.getByText("localhost:3000/p/AAAAAAAAA1")).toBeInTheDocument();
+    expect(screen.queryByText("공유 4")).not.toBeInTheDocument();
   });
 
   it("FEAT-016 AC-25: 최근 업데이트 버킷 3개를 버킷 상세 링크로 보이고 '+ 새 버킷' 타일을 둔다. 개수는 전체 수", async () => {

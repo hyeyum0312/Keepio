@@ -7,7 +7,7 @@ import { bucketCover } from "@/shared/lib/bucket-art";
 import { useToast } from "@/shared/ui/Toast";
 import { useBucketActions, useBucketList } from "../model/useBuckets";
 import { BucketFormModal } from "./BucketFormModal";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "./Modal";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "@/shared/ui/Modal";
 
 // FEAT-016 AC-07·10. 내 링크 선택 막대·⋯ 메뉴의 "버킷에 추가", 버킷 안 "다른 버킷에도 넣기".
 // 넣기만 한다(빼기는 버킷 안에서). 여러 버킷을 함께 고를 수 있고, 넣은 링크는 각 버킷 맨 뒤에 붙는다.

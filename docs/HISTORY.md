@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-22 | feat: 버킷 공유 페이지 — 켜기·끄기·공개 페이지·목록 (FEAT-018)
+
+- Feature: FEAT-018, ADR-025
+- 목적: 버킷에 모은 링크를 주소 하나로 다른 사람에게 보여 준다(MVP의 발행).
+- 변경: `publications` 표와 API 3개(켜기·끄기, 목록, 로그인 없는 공개 조회). 버킷 응답에 `publication`·`noteCount`. 웹에 공유 모달, `/p/[slug]`(서버 렌더링, noindex, Referrer-Policy no-referrer), `/publications`, 메뉴·홈 섹션. 내 링크 선택 막대의 준비 중 버튼 "공유 페이지 만들기" 제거. 버킷 `Modal`을 `shared/ui`로 이동.
+- 영향: 버킷 API 응답 필드 추가(기존 필드 변경 없음). `/p/*`에서는 로그인 확인 요청을 보내지 않는다. 비용: 공유한 버킷당 1행, 방문당 API 1회 + 썸네일 트래픽.
+- 검증: API 단위 193건, 웹 211건 PASS. API 통합 176건 중 175건 PASS(health 1건은 `_prisma_migrations`가 없는 환경 탓). typecheck·ESLint 오류 없음, `next build` 성공. 운영 빌드를 Chrome으로 켜기·복사·비로그인 열람·끄기(404)·api 장애 화면까지 확인. `npm run verify`와 `prisma migrate deploy`는 미실행(Prisma 엔진 다운로드가 막힌 환경 — 각 검사를 따로 실행, CI에서 확인).
+- 주의/롤백: 이 커밋 revert. `publications` 표는 남겨도 무해하고, 지우면 공유한 주소를 되살릴 수 없다.
+
 ## 2026-12-22 | docs: 버킷 공유 페이지 명세 (FEAT-018, ADR-025)
 
 - Feature: FEAT-018

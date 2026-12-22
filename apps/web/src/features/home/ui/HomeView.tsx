@@ -108,6 +108,8 @@ export function HomeView({
   bucketCount,
   bucketAction,
   pages,
+  pageCount,
+  pagesHref,
   savePanel,
   mobileAdd,
   sample = false,
@@ -123,6 +125,9 @@ export function HomeView({
   bucketCount?: number;
   bucketAction?: React.ReactNode;
   pages: SharedPage[];
+  // FEAT-018 AC-18. 공유 중인 페이지 전체 수(서버)와 "전체 보기"가 갈 곳(예시·미리보기는 없음)
+  pageCount?: number;
+  pagesHref?: string;
   savePanel?: React.ReactNode;
   mobileAdd?: React.ReactNode;
   // 링크가 하나도 없는 첫 화면(예시로 채움)
@@ -190,8 +195,9 @@ export function HomeView({
         <Section
           id="home-pages"
           title="공유용 링크"
-          count={sample ? undefined : pages.length}
+          count={sample ? undefined : (pageCount ?? pages.length)}
           sample={sample}
+          seeAllHref={pagesHref}
         >
           <SharedPages pages={pages} sample={sample} />
         </Section>

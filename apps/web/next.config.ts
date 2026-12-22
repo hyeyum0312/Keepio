@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@keepio/api-client"],
   // 개발 표시 배지가 사이드바 아래(테마·접기 버튼)를 가리지 않게 오른쪽 아래로
   devIndicators: { position: "bottom-right" },
+  // FEAT-018 AC-14·15. 공유 주소를 바깥 사이트(썸네일·아이콘·링크)와 검색엔진에 넘기지 않는다
+  async headers() {
+    return [
+      {
+        source: "/p/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     if (!apiProxyTarget) return [];
     return [

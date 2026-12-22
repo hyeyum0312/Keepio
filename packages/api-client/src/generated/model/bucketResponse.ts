@@ -4,6 +4,7 @@
  * keepio API
  * OpenAPI spec version: 0.1.0
  */
+import type { PublicationResponse } from "./publicationResponse";
 
 export interface BucketResponse {
   id: string;
@@ -21,6 +22,13 @@ export interface BucketResponse {
   createdAt: string;
   /** 이름·설명·표지, 넣기·빼기·순서·버킷 메모 때 바뀐다 */
   updatedAt: string;
+  /**
+   * 공유 페이지(FEAT-018). 만든 적이 없으면 null, 껐으면 active=false
+   * @nullable
+   */
+  publication: PublicationResponse | null;
+  /** 버킷 하나를 조회했을 때만: 메모가 있는 링크 수(휴지통 제외) */
+  noteCount?: number;
   /** 목록을 bookmarkIds와 함께 요청했을 때만: 그 링크 중 이 버킷에 이미 들어 있는 수 */
   containsCount?: number;
 }

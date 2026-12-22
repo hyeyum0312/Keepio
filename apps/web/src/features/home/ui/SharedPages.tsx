@@ -1,3 +1,8 @@
+"use client";
+
+import Link from "next/link";
+import { CopyAddressButton } from "@/features/publications";
+import { useToast } from "@/shared/ui/Toast";
 import { HomeIcon } from "./HomeIcons";
 
 export type SharedPage = {
@@ -5,11 +10,14 @@ export type SharedPage = {
   title: string;
   url: string;
   isPublic: boolean;
+  // 버킷 상세. 예시·미리보기는 없음
+  href?: string;
+  // 복사할 전체 주소. 없으면 버튼을 그리지 않는다
+  copyAddress?: string;
 };
 
-// 공유용 링크 목록(2026-11-21 시안: 테두리 상자 안의 행, 회색 아이콘). 공유 페이지 기능 전에는 미리보기·예시에서만 그린다.
-// 모바일은 공개 상태·링크 복사를 숨기고 더보기만 둔다. 예시(sample)는 누를 것이 없어 버튼을 그리지 않는다.
-// 기능이 붙으면 제목은 편집 화면 링크, 링크 복사·더보기는 실제 동작으로 바꾼다
+// 공유용 링크 목록(2026-11-21 시안: 테두리 상자 안의 행, 회색 아이콘). 공유 중인 페이지(FEAT-018 AC-18)와 예시·미리보기가 함께 쓴다.
+// 예시(sample)는 누를 것이 없어 버튼을 그리지 않는다. 공유 관리는 "전체 보기"(PUB-01)와 버킷 상세에서 한다
 export function SharedPages({
   pages,
   sample = false,
@@ -17,6 +25,7 @@ export function SharedPages({
   pages: SharedPage[];
   sample?: boolean;
 }) {
+  const toast = useToast();
   return (
     <ul className="flex flex-col rounded-2xl border border-border-subtle bg-surface px-4 md:px-5">
       {pages.map((page) => (
@@ -28,7 +37,18 @@ export function SharedPages({
             <HomeIcon name="link" size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-bold">{page.title}</p>
+            <p className="truncate text-base font-bold">
+              {page.href ? (
+                <Link
+                  href={page.href}
+                  className="rounded hover:underline focus-visible:focus-ring"
+                >
+                  {page.title}
+                </Link>
+              ) : (
+                page.title
+              )}
+            </p>
             <p className="truncate text-caption text-muted-foreground">
               {page.url}
             </p>
@@ -42,23 +62,14 @@ export function SharedPages({
           >
             {page.isPublic ? "공개 중" : "비공개"}
           </span>
-          {!sample && (
-            <>
-              <button
-                type="button"
-                className="hidden min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle px-3.5 text-sm focus-visible:focus-ring sm:inline-flex"
-              >
-                <HomeIcon name="copy" size={16} />
-                링크 복사
-              </button>
-              <button
-                type="button"
-                aria-label={`${page.title} 더보기: 편집·공개 상태 변경·삭제`}
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:focus-ring"
-              >
-                <HomeIcon name="more" />
-              </button>
-            </>
+          {!sample && page.copyAddress && (
+            <CopyAddressButton
+              address={page.copyAddress}
+              label="링크 복사"
+              name={page.title}
+              onFail={() => toast("링크를 복사하지 못했어요.", "error")}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-border-subtle px-3.5 text-sm focus-visible:focus-ring"
+            />
           )}
         </li>
       ))}

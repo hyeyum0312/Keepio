@@ -32,6 +32,7 @@ import {
   useCategories,
   useCreateCategory,
 } from "@/features/categories";
+import { ShareModal } from "@/features/publications";
 import { bucketCover } from "@/shared/lib/bucket-art";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { submit } from "@/shared/lib/server-message";
@@ -72,7 +73,7 @@ export const COMPARE_MAX = 4;
 
 // BKT-02 버킷 상세(FEAT-016 AC-12~18). 기본 정렬 = 직접 순서(이 버킷 안 우선순위, 위가 먼저 볼 링크).
 // 순서·버킷 메모는 서버(연결 행)가 갖고, 끄는 동안의 자리만 화면이 잠깐 들고 있다가 저장 뒤 서버 순서로 맞춘다.
-// 공유 페이지·AI에서 활용은 이번 범위가 아니라 버튼을 그리지 않는다
+// AI에서 활용(MCP)은 아직 없어 버튼을 그리지 않는다
 export function BucketDetail({ id }: { id: string }) {
   const router = useRouter();
   const toast = useToast();
@@ -99,7 +100,7 @@ export function BucketDetail({ id }: { id: string }) {
   const [addOther, setAddOther] = useState<string[] | null>(null);
   const [categoryModal, setCategoryModal] = useState(false);
   const [headerDialog, setHeaderDialog] = useState<
-    "edit" | "cover" | "delete" | null
+    "edit" | "cover" | "delete" | "share" | null
   >(null);
 
   const sensors = useSensors(
@@ -247,6 +248,7 @@ export function BucketDetail({ id }: { id: string }) {
     );
   }
   const info = bucket.data;
+  const shared = info.publication?.active ?? false;
   const empty = items.isSuccess && serverItems.length === 0 && !query;
   const editing = list.find((item) => item.bookmark.id === editId)?.bookmark;
 
@@ -325,6 +327,7 @@ export function BucketDetail({ id }: { id: string }) {
           note={item.note}
           editing={memoId === item.bookmark.id}
           compact={view === "grid"}
+          isPublic={shared && info.publication?.showNotes}
           onEdit={() => setMemoId(item.bookmark.id)}
           onCancel={() => setMemoId(null)}
           onSave={async (note) => {
@@ -366,6 +369,11 @@ export function BucketDetail({ id }: { id: string }) {
               className="text-[19px] font-bold tracking-[-0.01em] break-words md:text-[22px]"
             >
               {info.title}
+              {shared && (
+                <span className="ml-2 inline-flex min-h-6 items-center rounded-full bg-success/10 px-2.5 align-middle text-xs font-bold tracking-normal text-success">
+                  공유 중
+                </span>
+              )}
             </h1>
             <p className="mt-1 text-[13px] text-muted-foreground md:text-sm">
               링크 {info.itemCount}개 · {relativeTime(info.updatedAt)} 업데이트
@@ -400,7 +408,7 @@ export function BucketDetail({ id }: { id: string }) {
             ]}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             aria-expanded={adding}
@@ -426,6 +434,17 @@ export function BucketDetail({ id }: { id: string }) {
               <span className="hidden text-xs font-medium text-muted-foreground md:inline">
                 2~4개 골라 나란히
               </span>
+            </button>
+          )}
+          {/* FEAT-018 AC-07. 링크가 없으면 공유할 것이 없다. 이미 공유 중이면 끌 수 있게 늘 보인다 */}
+          {(shared || info.itemCount > 0) && (
+            <button
+              type="button"
+              onClick={() => setHeaderDialog("share")}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold focus-visible:focus-ring md:w-auto"
+            >
+              <LinkIcon name="link" size={16} />
+              {shared ? "공유 관리" : "공유 페이지 만들기"}
             </button>
           )}
         </div>
@@ -686,9 +705,18 @@ export function BucketDetail({ id }: { id: string }) {
           }}
         />
       )}
+      {headerDialog === "share" && (
+        <ShareModal
+          bucket={info}
+          publication={info.publication}
+          noteCount={info.noteCount}
+          onClose={() => setHeaderDialog(null)}
+        />
+      )}
       {headerDialog === "delete" && (
         <DeleteBucketDialog
           title={info.title}
+          shared={shared}
           onCancel={() => setHeaderDialog(null)}
           onConfirm={async () => {
             const r = await actions.remove(id);

@@ -16,6 +16,7 @@ import {
   ValidateIf,
 } from "class-validator";
 import { BookmarkResponse } from "../../bookmarks/dto/bookmark-response.dto.js";
+import { PublicationResponse } from "../../publications/dto/publication.dto.js";
 import {
   BUCKET_COVER_ART_COUNT,
   MAX_BUCKET_DESCRIPTION,
@@ -144,6 +145,19 @@ export class BucketResponse {
     description: "이름·설명·표지, 넣기·빼기·순서·버킷 메모 때 바뀐다",
   })
   updatedAt!: string;
+
+  @ApiProperty({
+    type: PublicationResponse,
+    nullable: true,
+    description:
+      "공유 페이지(FEAT-018). 만든 적이 없으면 null, 껐으면 active=false",
+  })
+  publication!: PublicationResponse | null;
+
+  @ApiPropertyOptional({
+    description: "버킷 하나를 조회했을 때만: 메모가 있는 링크 수(휴지통 제외)",
+  })
+  noteCount?: number;
 
   @ApiPropertyOptional({
     description:

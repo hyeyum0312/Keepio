@@ -148,6 +148,15 @@ export class BucketsService {
     return bucket;
   }
 
+  // FEAT-018 AC-05. 버킷 상세 화면용(메모 수 포함)
+  async getDetail(
+    userId: string,
+    id: string,
+  ): Promise<BucketRecord & { noteCount: number }> {
+    const bucket = await this.get(userId, id);
+    return { ...bucket, noteCount: await this.buckets.noteCount(id) };
+  }
+
   // AC-03
   async create(
     userId: string,

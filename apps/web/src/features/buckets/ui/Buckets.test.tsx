@@ -28,6 +28,7 @@ function bucket(n: number, extra: object = {}) {
     itemCount: 3,
     createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
     updatedAt: new Date().toISOString(),
+    publication: null,
     ...extra,
   };
 }
@@ -165,9 +166,12 @@ describe("BKT-01 버킷 목록 (FEAT-016)", () => {
 });
 
 describe("BKT-02 버킷 상세 (FEAT-016)", () => {
-  function detailServer(items = [item(1, "타이포 참고"), item(2), item(3)]) {
+  function detailServer(
+    items = [item(1, "타이포 참고"), item(2), item(3)],
+    extra: object = {},
+  ) {
     return stubServer({
-      "GET /api/buckets/b1": () => json(200, bucket(1)),
+      "GET /api/buckets/b1": () => json(200, bucket(1, extra)),
       "GET /api/buckets/b1/items": () => json(200, { items }),
       "PUT /api/buckets/b1/order": () => json(204, null),
       "PATCH /api/buckets/b1/items/l2": (c) =>
@@ -190,9 +194,9 @@ describe("BKT-02 버킷 상세 (FEAT-016)", () => {
     expect(
       screen.getByRole("button", { name: "순서 바꾸기: 링크 3 — 3번째" }),
     ).toBeInTheDocument();
-    // 공유 페이지·AI에서 활용은 이번 범위가 아니라 그리지 않는다
+    // AI에서 활용은 아직 없어 그리지 않는다
     expect(
-      screen.queryByRole("button", { name: /공유 페이지|AI에서 활용/ }),
+      screen.queryByRole("button", { name: /AI에서 활용/ }),
     ).not.toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText("정렬"), "title");
@@ -278,6 +282,48 @@ describe("BKT-02 버킷 상세 (FEAT-016)", () => {
     expect(compare).toBeEnabled();
     await userEvent.click(compare);
     expect(push).toHaveBeenCalledWith("/buckets/b1/compare?ids=l1,l3");
+  });
+
+  const publication = {
+    slug: "7hQ2mXc9Tk",
+    active: true,
+    showNotes: true,
+    publishedAt: new Date().toISOString(),
+  };
+
+  it("FEAT-018 AC-07: 링크가 있으면 [공유 페이지 만들기], 0개면 숨긴다", async () => {
+    detailServer();
+    const { unmount } = renderWithClient(<BucketDetail id="b1" />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "공유 페이지 만들기" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "공유 페이지 만들기" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    detailServer([], { itemCount: 0 });
+    renderWithClient(<BucketDetail id="b1" />);
+    await screen.findByText("아직 링크가 없어요");
+    expect(
+      screen.queryByRole("button", { name: /공유/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("FEAT-018 AC-07·21: 공유 중이면 표시와 [공유 관리]가 있고, 메모 안내와 삭제 확인 문구가 바뀐다", async () => {
+    detailServer(undefined, { publication });
+    renderWithClient(<BucketDetail id="b1" />);
+    expect(await screen.findByText("공유 중")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "공유 관리" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "메모 쓰기: 링크 2" }),
+    );
+    expect(screen.getByText(/공유 페이지에도 보여요/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /^버킷 메뉴/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "버킷 삭제" }));
+    expect(screen.getByText(/공유 페이지도 닫혀요/)).toBeInTheDocument();
   });
 
   it("링크가 0개면 빈 안내와 [링크 추가]만 보이고 고르기·정렬·비교하기는 숨긴다", async () => {

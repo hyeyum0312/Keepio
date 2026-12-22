@@ -253,6 +253,7 @@ model Bucket {
   updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
   workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   items       BucketItem[]
+  publication Publication?
 
   // 버킷 목록(최근 업데이트순)
   @@index([workspaceId, updatedAt(sort: Desc)])
@@ -276,4 +277,21 @@ model BucketItem {
   // 링크 응답의 버킷 목록(AC-11)과 링크 영구 삭제 시 FK
   @@index([bookmarkId])
   @@map("bucket_items")
+}
+
+// FEAT-018·ADR-025. 버킷의 공유 페이지(버킷당 하나). 내용은 버킷·원본 링크를 그대로 읽고 여기에는 주소와 상태만 둔다
+model Publication {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bucketId    String   @unique @map("bucket_id") @db.Uuid
+  // 무작위 영문·숫자 10자(형식 CHECK는 SQL 마이그레이션). 껐다 켜도 바뀌지 않는다
+  slug        String   @unique @db.VarChar(10)
+  isActive    Boolean  @map("is_active")
+  showNotes   Boolean  @default(false) @map("show_notes")
+  // 마지막으로 공유를 켠 시각
+  publishedAt DateTime @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bucket      Bucket   @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+
+  @@map("publications")
 }

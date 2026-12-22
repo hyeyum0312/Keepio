@@ -61,12 +61,14 @@ export const PREVIEW_PAGES: SharedPage[] = [
     id: "p1",
     title: "[미리보기] 좋은 랜딩페이지 모음",
     url: "[공개 주소]/p/landing-ref",
+    copyAddress: "[공개 주소]/p/landing-ref",
     isPublic: true,
   },
   {
     id: "p2",
     title: "[미리보기] 디자인 시스템 레퍼런스",
     url: "[공개 주소]/p/design-system",
+    copyAddress: "[공개 주소]/p/design-system",
     isPublic: false,
   },
 ];
