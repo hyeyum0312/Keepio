@@ -28,7 +28,7 @@
 | bookmark_tags        | bookmark_id, tag_id                                                                                                                                                                                                                                                                        |
 | buckets              | id, workspace_id, title(40자), description(200자, NULL 허용), cover_art(0~7, NULL = 자동), created_at, updated_at. mcp_enabled(기본 false)는 MCP 기능 때 추가(ADR-023)                                                                                                                     |
 | bucket_items         | bucket_id, bookmark_id, position(버킷 안 직접 순서), note(버킷 메모 500자, NULL 허용), created_at, updated_at (ADR-023)                                                                                                                                                                    |
-| publications         | id, bucket_id(UNIQUE), slug(10자, UNIQUE), is_active, show_notes(기본 false), published_at, created_at, updated_at (ADR-025)                                                                                                                                                               |
+| publications         | id, bucket_id(UNIQUE), slug(10자, UNIQUE), is_active, show_notes(기본 false), layout(card·list, 기본 card — FEAT-020 예정), published_at, created_at, updated_at (ADR-025)                                                                                                                 |
 | api_tokens           | id, user_id, name, token_hash, scope(read), last_used_at, revoked_at, created_at                                                                                                                                                                                                           |
 | plan_limits          | plan_id, resource_type, limit_value                                                                                                                                                                                                                                                        |
 | usage_counters       | user_id, resource_type, period, used                                                                                                                                                                                                                                                       |
@@ -108,7 +108,7 @@
 | GET/POST         | /api/tokens                        | MCP 토큰 조회/발급(예정)                                          |
 | DELETE           | /api/tokens/:id                    | MCP 토큰 폐기(예정)                                               |
 | POST             | /mcp                               | MCP 서버(읽기 전용, Bearer 토큰, 예정)                            |
-| PUT              | /api/buckets/:id/publication       | 공유 켜기·끄기, 메모 공개(FEAT-018)                               |
+| PUT              | /api/buckets/:id/publication       | 공유 켜기·끄기, 메모 공개(FEAT-018), 보기 방식(FEAT-020, 예정)    |
 | GET              | /api/publications                  | 공유 중인 페이지 목록(FEAT-018)                                   |
 | GET              | /api/public/pages/:slug            | 공유 페이지 내용(로그인 없음, FEAT-018)                           |
 | GET              | /api/usage                         | 사용량 조회                                                       |
