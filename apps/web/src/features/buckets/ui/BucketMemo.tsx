@@ -14,6 +14,7 @@ export function BucketMemo({
   note,
   editing,
   compact = false,
+  isPublic = false,
   onEdit,
   onCancel,
   onSave,
@@ -24,6 +25,8 @@ export function BucketMemo({
   editing: boolean;
   // 모바일·카드형: 저장된 메모를 한 줄로 줄여 보인다
   compact?: boolean;
+  // 공유 페이지에 메모를 공개 중인지(FEAT-018)
+  isPublic?: boolean;
   onEdit: () => void;
   onCancel: () => void;
   // 실패하면 서버 문구
@@ -34,6 +37,7 @@ export function BucketMemo({
       <MemoEditor
         title={title}
         initial={note ?? ""}
+        isPublic={isPublic}
         onCancel={onCancel}
         onSave={onSave}
       />
@@ -78,11 +82,13 @@ export function BucketMemo({
 function MemoEditor({
   title,
   initial,
+  isPublic,
   onCancel,
   onSave,
 }: {
   title: string;
   initial: string;
+  isPublic: boolean;
   onCancel: () => void;
   onSave: (note: string) => Promise<string | null>;
 }) {
@@ -133,7 +139,8 @@ function MemoEditor({
         <span
           className={`flex-1 text-xs ${count > NOTE_MAX ? "text-destructive" : "text-muted-foreground"}`}
         >
-          이 버킷에서만 보여요 · {count}/{NOTE_MAX}
+          {isPublic ? "공유 페이지에도 보여요" : "이 버킷에서만 보여요"} ·{" "}
+          {count}/{NOTE_MAX}
         </span>
         <button
           type="button"

@@ -2,6 +2,10 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import {
+  PUBLICATION_SELECT,
+  type PublicationRecord,
+} from "../publications/publication-record.js";
+import {
   BOOKMARK_RECORD_SELECT,
   type BookmarkRecord,
   toBookmarkRecord,
@@ -15,6 +19,8 @@ export type BucketRecord = {
   itemCount: number;
   createdAt: Date;
   updatedAt: Date;
+  // FEAT-018. 공유 페이지를 만든 적이 없으면 null(껐으면 isActive=false)
+  publication: PublicationRecord | null;
 };
 
 export type BucketItemRecord = {
@@ -31,6 +37,7 @@ const BUCKET_SELECT = {
   coverArt: true,
   createdAt: true,
   updatedAt: true,
+  publication: { select: PUBLICATION_SELECT },
   // AC-02. 휴지통에 없는 링크만 센다
   _count: { select: { items: { where: { bookmark: { deletedAt: null } } } } },
 } as const satisfies Prisma.BucketSelect;
@@ -111,6 +118,13 @@ export class BucketsRepository {
       select: BUCKET_SELECT,
     });
     return row ? toBucket(row) : null;
+  }
+
+  // FEAT-018 AC-05. 메모가 있는 링크 수(휴지통 제외)
+  noteCount(bucketId: string): Promise<number> {
+    return this.prisma.bucketItem.count({
+      where: { bucketId, note: { not: null }, bookmark: { deletedAt: null } },
+    });
   }
 
   // AC-03. 같은 워크스페이스의 동시 만들기가 한도를 넘지 않도록 워크스페이스 행을 잠그고 센다

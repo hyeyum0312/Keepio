@@ -214,6 +214,7 @@ function BucketCard({ bucket }: { bucket: BucketResponse }) {
       {dialog === "delete" && (
         <DeleteBucketDialog
           title={bucket.title}
+          shared={bucket.publication?.active}
           onCancel={() => setDialog(null)}
           onConfirm={async () => {
             const r = await actions.remove(bucket.id);
@@ -229,17 +230,20 @@ function BucketCard({ bucket }: { bucket: BucketResponse }) {
 // AC-05. 링크는 내 링크에 남고 순서·버킷 메모만 사라진다
 export function DeleteBucketDialog({
   title,
+  shared = false,
   onCancel,
   onConfirm,
 }: {
   title: string;
+  // 공유 중이면 페이지도 닫힌다고 알린다(FEAT-018 AC-21)
+  shared?: boolean;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }) {
   return (
     <ConfirmDialog
       title={`‘${title}’ 버킷을 삭제할까요?`}
-      description="링크는 내 링크에 남아요. 이 버킷의 순서와 버킷 메모는 사라져요."
+      description={`링크는 내 링크에 남아요. 이 버킷의 순서와 버킷 메모는 사라져요.${shared ? " 공유 페이지도 닫혀요." : ""}`}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

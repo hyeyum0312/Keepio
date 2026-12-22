@@ -5,6 +5,33 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-22 | feat: 버킷 공유 페이지 — 켜기·끄기·공개 페이지·목록 (FEAT-018)
+
+- Feature: FEAT-018, ADR-025
+- 목적: 버킷에 모은 링크를 주소 하나로 다른 사람에게 보여 준다(MVP의 발행).
+- 변경: `publications` 표와 API 3개(켜기·끄기, 목록, 로그인 없는 공개 조회). 버킷 응답에 `publication`·`noteCount`. 웹에 공유 모달, `/p/[slug]`(서버 렌더링, noindex, Referrer-Policy no-referrer), `/publications`, 메뉴·홈 섹션. 내 링크 선택 막대의 준비 중 버튼 "공유 페이지 만들기" 제거. 버킷 `Modal`을 `shared/ui`로 이동.
+- 영향: 버킷 API 응답 필드 추가(기존 필드 변경 없음). `/p/*`에서는 로그인 확인 요청을 보내지 않는다. 비용: 공유한 버킷당 1행, 방문당 API 1회 + 썸네일 트래픽.
+- 검증: API 단위 193건, 웹 211건 PASS. API 통합 176건 중 175건 PASS(health 1건은 `_prisma_migrations`가 없는 환경 탓). typecheck·ESLint 오류 없음, `next build` 성공. 운영 빌드를 Chrome으로 켜기·복사·비로그인 열람·끄기(404)·api 장애 화면까지 확인. `npm run verify`와 `prisma migrate deploy`는 미실행(Prisma 엔진 다운로드가 막힌 환경 — 각 검사를 따로 실행, CI에서 확인).
+- 주의/롤백: 이 커밋 revert. `publications` 표는 남겨도 무해하고, 지우면 공유한 주소를 되살릴 수 없다.
+
+## 2026-12-22 | docs: 버킷 공유 페이지 명세 (FEAT-018, ADR-025)
+
+- Feature: FEAT-018
+- 목적: 발행 구현 전에 동작·주소·공개 범위를 정한다. PRD·DB/API 문서의 편집기·스냅샷 전제가 ADR-018(라이브)과 어긋나 있던 것도 바로잡는다(사용자 승인 2026-12-22).
+- 변경: FEAT-018·ADR-025·화면 문서 PUB-01·PUBLIC-01 추가. BKT-02·HOME-02·LINK-01에 예정 규칙 추가. spec 01~06에서 편집기·초안·스냅샷·템플릿 선택을 1차 범위에서 빼고 `publications` 표와 API 3개로 고침. PUB-02 화면 폐기. D-06·D-29 결정, D-05 부분 결정.
+- 영향: 문서만. 비용 영향 없음(구현하면 공유한 버킷당 1행, 방문당 API 1회).
+- 검증: `prettier --check`(바꾼 문서) PASS, `scripts/check-history.py` PASS. 코드 테스트는 미실행(문서만 변경).
+- 주의/롤백: 이 커밋 revert. FEAT-017은 버킷 상품 가격(D-31)에 예약돼 있어 FEAT-018을 쓴다.
+
+## 2026-12-09 | docs(decisions): ADR-024 운영 호스팅을 AWS 서울로 정하기
+
+- Feature: N/A
+- 목적: D-12(운영 호스팅)를 웹 MVP 출시 전에 정한다. Render Free 잠들기(첫 요청 30초), 한국 IP가 필요한 링크 미리보기, Neon에 서울 리전이 없는 점 때문에 사용자가 AWS 서울로 옮기기로 결정(2026-12-08).
+- 변경: `docs/decisions/ADR-024-aws-seoul-hosting.md` 추가 — EC2 t3.small 1대(Nginx + Certbot + api Docker) + RDS PostgreSQL(Single-AZ), ALB·NAT·Multi-AZ 없음, 비밀값 SSM, 배포 GitHub Actions(OIDC) → ECR → EC2, web은 Vercel 유지, ALB를 붙이는 기준. `docs/OPEN-QUESTIONS.md` D-12를 결정으로 바꿈(표 칸 너비는 prettier가 다시 맞춤). 같은 브랜치에 남아 있던 D-31 행과 `scripts/make-bucket-art.py`도 함께 커밋(브랜치 하나로 다 커밋 규칙).
+- 영향: 문서만. 인프라는 아직 만들지 않았다. 만들면 월 약 40~45달러(추정)가 든다.
+- 검증: `prettier --check docs/decisions/ADR-024-aws-seoul-hosting.md docs/OPEN-QUESTIONS.md` PASS. 인프라 검증(크롤링 curl, 로그인·저장·버킷 확인)은 미실행(인프라 생성 전).
+- 주의/롤백: 이 커밋 revert. SETUP 10장·HARNESS-PLAN의 CD 항목은 인프라를 만들 때 고친다.
+
 ## 2026-12-08 | fix(api): log thumbnail file transfer failures
 
 - Feature: FEAT-010

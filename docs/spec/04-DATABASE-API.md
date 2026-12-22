@@ -2,14 +2,13 @@
 
 ## 논리 모델
 
-- User 1:N Bookmark/Category/Tag/Publication/ApiToken
+- User 1:N Bookmark/Category/Tag/ApiToken
 - Workspace 1:N Bucket. 가입 시 개인 Workspace 1개 자동 생성(owner = 사용자). 팀 멤버십은 나중(ADR-014)
 - Bookmark 1:N BookmarkImage
 - Bookmark N:1 Category (`bookmarks.category_id`, NULL = 미분류, ADR-015)
 - Bookmark N:M Tag (`bookmark_tags`)
 - Bookmark N:M Bucket (`bucket_items`)
-- Publication 1:N PublicationVersion; Publication N:1 Template
-- PublicationVersion의 `content_json`은 공개 시점 스냅샷
+- Bucket 1:0..1 Publication(공유 페이지, ADR-025)
 
 ## 주요 테이블
 
@@ -29,9 +28,7 @@
 | bookmark_tags        | bookmark_id, tag_id                                                                                                                                                                                                                                                                        |
 | buckets              | id, workspace_id, title(40자), description(200자, NULL 허용), cover_art(0~7, NULL = 자동), created_at, updated_at. mcp_enabled(기본 false)는 MCP 기능 때 추가(ADR-023)                                                                                                                     |
 | bucket_items         | bucket_id, bookmark_id, position(버킷 안 직접 순서), note(버킷 메모 500자, NULL 허용), created_at, updated_at (ADR-023)                                                                                                                                                                    |
-| templates            | id, name, schema_version, config                                                                                                                                                                                                                                                           |
-| publications         | id, user_id, slug, template_id, status, published_version_id                                                                                                                                                                                                                               |
-| publication_versions | id, publication_id, version, content_json, created_at                                                                                                                                                                                                                                      |
+| publications         | id, bucket_id(UNIQUE), slug(10자, UNIQUE), is_active, show_notes(기본 false), published_at, created_at, updated_at (ADR-025)                                                                                                                                                               |
 | api_tokens           | id, user_id, name, token_hash, scope(read), last_used_at, revoked_at, created_at                                                                                                                                                                                                           |
 | plan_limits          | plan_id, resource_type, limit_value                                                                                                                                                                                                                                                        |
 | usage_counters       | user_id, resource_type, period, used                                                                                                                                                                                                                                                       |
@@ -48,7 +45,7 @@
 - `category_aliases(user_id, normalized_alias)` UNIQUE
 - `tags(user_id, normalized_name)` UNIQUE
 - `bookmarks.category_id` FK `ON DELETE SET NULL`
-- `publications(slug)` UNIQUE
+- `publications(slug)` UNIQUE + 형식 CHECK, `publications(bucket_id)` UNIQUE. `bucket_id` FK `ON DELETE CASCADE`(ADR-025)
 - `bookmarks(user_id, normalized_url) WHERE deleted_at IS NULL` 부분 UNIQUE 인덱스
 - 부분 인덱스는 Prisma 스키마(`partialIndexes` preview)로, Prisma가 표현하지 못하는 제약(CHECK)은 SQL 마이그레이션으로 관리
 - `bookmarks` URL 길이 CHECK(`original_url`·`normalized_url` 2048자 이하)
@@ -109,12 +106,9 @@
 | GET/POST         | /api/tokens                        | MCP 토큰 조회/발급(예정)                                          |
 | DELETE           | /api/tokens/:id                    | MCP 토큰 폐기(예정)                                               |
 | POST             | /mcp                               | MCP 서버(읽기 전용, Bearer 토큰, 예정)                            |
-| GET              | /api/templates                     | 템플릿 조회                                                       |
-| GET/POST         | /api/publications                  | 발행물 조회/초안 생성                                             |
-| PATCH            | /api/publications/:id              | 초안 수정                                                         |
-| POST             | /api/publications/:id/publish      | 발행/수정 발행                                                    |
-| POST             | /api/publications/:id/unpublish    | 발행 취소                                                         |
-| GET              | /p/:slug                           | 공개 페이지                                                       |
+| PUT              | /api/buckets/:id/publication       | 공유 켜기·끄기, 메모 공개(FEAT-018)                               |
+| GET              | /api/publications                  | 공유 중인 페이지 목록(FEAT-018)                                   |
+| GET              | /api/public/pages/:slug            | 공유 페이지 내용(로그인 없음, FEAT-018)                           |
 | GET              | /api/usage                         | 사용량 조회                                                       |
 
 FEAT-008 AC-19의 `POST /api/bookmarks/bulk`는 `{ ids: string[], categoryId: string }`를 받아 `{ updatedCount: number }`를 반환한다. 중복 없는 활성 링크 ID 1~100개를 같은 사용자 범위에서 검증하고, 모두 유효할 때만 한 트랜잭션에서 카테고리를 바꾼다. 하나라도 없거나 휴지통에 있거나 다른 사용자 소유면 404로 전체를 취소한다.
@@ -149,28 +143,6 @@ FEAT-008 AC-19의 `POST /api/bookmarks/bulk`는 `{ ids: string[], categoryId: st
 
 AI confidence는 모델의 자기 평가값으로 취급하며 자동 적용 기준은 실제 검증 결과로 조정.
 
-## 발행 스냅샷 예시
+## 공유 페이지
 
-```json
-{
-  "title": "제주 여행 숙소 추천",
-  "template": "magazine",
-  "schemaVersion": 1,
-  "blocks": [
-    { "id": "b1", "type": "heading", "text": "내가 고른 제주 숙소" },
-    { "id": "b2", "type": "image", "assetId": "asset_cover" },
-    {
-      "id": "b3",
-      "type": "link_card",
-      "sourceBookmarkId": "bm_123",
-      "url": "https://example.com/hotel",
-      "title": "추천 숙소",
-      "description": "오션뷰 숙소"
-    }
-  ]
-}
-```
-
-이미지 경로("예정")와 MCP 도구 이름·응답 형태는 해당 Feature 문서에서 확정한다(ADR-014). 발행 스냅샷에는 `is_public`인 항목 이미지만 복사한다.
-
-`sourceBookmarkId`는 추적용이며 공개 렌더링은 스냅샷 값 사용. 발행 상태는 draft/published/unpublished. 공개 버전 포인터 변경은 트랜잭션으로 수행.
+요청·응답은 [FEAT-018](../features/bucket-publish.md)이 원본이다. 내용을 복사해 두지 않고 요청할 때 버킷과 원본 링크에서 읽는다(ADR-018·025). 공개 응답에는 허용한 값만 넣고 내부 ID·카테고리·태그·사용자 정보는 넣지 않는다. 이미지 경로("예정")와 MCP 도구 이름·응답 형태는 해당 Feature 문서에서 확정한다(ADR-014).

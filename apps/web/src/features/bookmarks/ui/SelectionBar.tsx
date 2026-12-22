@@ -3,7 +3,7 @@
 import { LinkIcon } from "./LinkIcons";
 
 // FEAT-011 AC-08. 하나라도 고르면 화면 아래에 붙는 작업 막대. PC는 가운데 알약, 모바일은 하단 탭 자리.
-// 공유 페이지는 준비 중. 카테고리 변경은 모달을 연다(FEAT-008 AC-19). 버킷에 추가는 모달(FEAT-016 AC-10)
+// 공유는 버킷 단위라 여기에 없다(ADR-025). 카테고리 변경은 모달을 연다(FEAT-008 AC-19). 버킷에 추가는 모달(FEAT-016 AC-10)
 
 export function SelectionBar({
   count,
@@ -52,15 +52,6 @@ export function SelectionBar({
             <span className="sr-only"> (준비 중)</span>
           </span>
         )}
-        <span
-          role="button"
-          aria-disabled="true"
-          title="준비 중"
-          className="inline-flex min-h-10 cursor-default items-center rounded-full bg-primary-foreground/15 px-3.5 text-[13px] opacity-70"
-        >
-          공유 페이지 만들기
-          <span className="sr-only"> (준비 중)</span>
-        </span>
         <button
           type="button"
           onClick={onCategory}
@@ -90,7 +81,7 @@ export function SelectionBar({
       <div
         role="toolbar"
         aria-label="선택한 링크 작업"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border-subtle bg-background px-2 pt-1.5 pb-4 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-border-subtle bg-background px-2 pt-1.5 pb-4 md:hidden"
       >
         {onBucket ? (
           <button
@@ -112,15 +103,6 @@ export function SelectionBar({
             <span className="sr-only"> (준비 중)</span>
           </span>
         )}
-        <span
-          role="button"
-          aria-disabled="true"
-          title="준비 중"
-          className="flex min-h-13 items-center justify-center text-caption text-muted-foreground"
-        >
-          공유 페이지
-          <span className="sr-only"> (준비 중)</span>
-        </span>
         <button
           type="button"
           onClick={onCategory}

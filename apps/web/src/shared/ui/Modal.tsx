@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useScrollLock } from "@/shared/lib/useScrollLock";
 
-// 버킷 화면의 모달 틀(BulkCategoryModal·ConfirmDialog와 같은 <dialog> 방식).
+// 공용 모달 틀(버킷·공유 페이지, BulkCategoryModal·ConfirmDialog와 같은 <dialog> 방식).
 // Esc는 onClose로 넘긴다(바뀐 게 있으면 부른 쪽이 확인을 띄운다). 열려 있는 동안 뒤 화면 스크롤을 막는다
 export function Modal({
   title,

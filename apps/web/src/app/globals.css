@@ -16,7 +16,9 @@
 
 /* 디자인 토큰 원본(ADR-002). 값과 근거: docs/spec/07-BRAND.md, 규칙: docs/standards/DESIGN.md
    D-09 부분 확정(2026-11-13): 인증 화면(FEAT-007)에 쓰는 토큰. 나머지는 내 링크 화면 디자인 때 확정 */
-:root {
+/* [data-theme="light"]: 화면 모드와 관계없이 늘 라이트인 영역(공유 페이지, FEAT-018)을 감싸는 요소에도 쓴다 */
+:root,
+[data-theme="light"] {
   /* 2026-12-04: 흰 바탕 → 아주 연한 회색(사용자 지정 #F8F8F8). 카드·시트(--surface)는 흰색이라 바탕 위로 뜬다 */
   --background: #f8f8f8;
   --foreground: #20212a;
@@ -103,7 +105,8 @@
   --google-foreground: #1f1f1f;
 }
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
 }
 /* 다크 토큰: 시스템 설정을 따르되, 화면 테마 버튼으로 고른 값(html[data-theme])이 우선 */

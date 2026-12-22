@@ -5,6 +5,7 @@ import { BookmarksModule } from "./bookmarks/bookmarks.module.js";
 import { BucketsModule } from "./buckets/buckets.module.js";
 import { CategoriesModule } from "./categories/categories.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { PublicationsModule } from "./publications/publications.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 
 @Module({
@@ -17,6 +18,7 @@ import { PrismaModule } from "./prisma/prisma.module.js";
     BookmarksModule,
     CategoriesModule,
     BucketsModule,
+    PublicationsModule,
   ],
 })
 export class AppModule {}

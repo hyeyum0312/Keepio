@@ -48,7 +48,12 @@ function titleSource(bookmark: BookmarkRecord): "user" | "page" | "site" {
 }
 
 // FEAT-010 AC-07·17·18·19. 넣은 제목 → og:title → 사이트 이름(짧은 주소면 따라간 마지막 주소 기준)
-export function displayTitle(bookmark: BookmarkRecord): string {
+export function displayTitle(
+  bookmark: Pick<
+    BookmarkRecord,
+    "title" | "pageTitle" | "originalUrl" | "resolvedUrl"
+  >,
+): string {
   return (
     bookmark.title ??
     (bookmark.pageTitle

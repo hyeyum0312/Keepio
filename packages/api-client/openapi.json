@@ -2103,6 +2103,151 @@
         ],
         "tags": ["BucketItems"]
       }
+    },
+    "/api/buckets/{id}/publication": {
+      "put": {
+        "operationId": "BucketPublicationController_set",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["BucketPublication"]
+      }
+    },
+    "/api/publications": {
+      "get": {
+        "operationId": "PublicationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Publications"]
+      }
+    },
+    "/api/public/pages/{slug}": {
+      "get": {
+        "operationId": "PublicPagesController_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPageResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["PublicPages"]
+      }
     }
   },
   "info": {
@@ -2667,6 +2812,30 @@
         },
         "required": ["targetId"]
       },
+      "PublicationResponse": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "공유 주소 /p/{slug}. 껐다 켜도 같다",
+            "example": "7hQ2mXc9Tk"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "지금 공유 중인지"
+          },
+          "showNotes": {
+            "type": "boolean",
+            "description": "버킷 메모도 보이는지"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "마지막으로 공유를 켠 시각"
+          }
+        },
+        "required": ["slug", "active", "showNotes", "publishedAt"]
+      },
       "BucketResponse": {
         "type": "object",
         "properties": {
@@ -2700,6 +2869,20 @@
             "format": "date-time",
             "description": "이름·설명·표지, 넣기·빼기·순서·버킷 메모 때 바뀐다"
           },
+          "publication": {
+            "nullable": true,
+            "description": "공유 페이지(FEAT-018). 만든 적이 없으면 null, 껐으면 active=false",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicationResponse"
+              }
+            ]
+          },
+          "noteCount": {
+            "type": "number",
+            "description": "버킷 하나를 조회했을 때만: 메모가 있는 링크 수(휴지통 제외)"
+          },
           "containsCount": {
             "type": "number",
             "description": "목록을 bookmarkIds와 함께 요청했을 때만: 그 링크 중 이 버킷에 이미 들어 있는 수"
@@ -2712,7 +2895,8 @@
           "coverArt",
           "itemCount",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "publication"
         ]
       },
       "BucketListResponse": {
@@ -2919,6 +3103,157 @@
           }
         },
         "required": ["results"]
+      },
+      "SetPublicationDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "true면 공유를 켜고 false면 끈다"
+          },
+          "showNotes": {
+            "type": "boolean",
+            "description": "버킷 메모도 공유 페이지에 보일지"
+          }
+        },
+        "required": ["active", "showNotes"]
+      },
+      "PublicationListItemResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "버킷 ID"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverArt": {
+            "type": "number",
+            "nullable": true,
+            "description": "중성 아트 번호(0~7). null이면 화면이 버킷 ID로 고른다"
+          },
+          "itemCount": {
+            "type": "number",
+            "description": "휴지통에 없는 링크 수"
+          },
+          "publication": {
+            "$ref": "#/components/schemas/PublicationResponse"
+          }
+        },
+        "required": ["id", "title", "coverArt", "itemCount", "publication"]
+      },
+      "PublicationListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationListItemResponse"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "PublicThumbnailResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "보관한 썸네일의 서명 주소(짧게 만료)"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "링크 페이지의 원본 이미지 주소"
+          }
+        },
+        "required": ["url", "sourceUrl"]
+      },
+      "PublicPageItemResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "표시 제목"
+          },
+          "siteHost": {
+            "type": "string",
+            "example": "press.stripe.com"
+          },
+          "thumbnail": {
+            "nullable": true,
+            "description": "없거나 직접 올린 썸네일이면 null",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicThumbnailResponse"
+              }
+            ]
+          },
+          "faviconUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "버킷 메모. 메모 공개를 끄면 늘 null"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "siteHost",
+          "thumbnail",
+          "faviconUrl",
+          "note"
+        ]
+      },
+      "PublicPageResponse": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverArt": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7,
+            "description": "표지 그림 번호"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "description": "버킷의 직접 순서",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPageItemResponse"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "coverArt",
+          "itemCount",
+          "updatedAt",
+          "items"
+        ]
       }
     }
   }

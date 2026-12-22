@@ -28,6 +28,7 @@ import { type AuthUser, UserGuard } from "../auth/user.guard.js";
 import { toBookmarkResponse } from "../bookmarks/bookmark-response.js";
 import { BookmarkThumbnailsService } from "../bookmarks/bookmark-thumbnails.service.js";
 import { ApiErrorResponse } from "../common/api-error.js";
+import { toPublicationResponse } from "../publications/publication-record.js";
 import type { BucketItemRecord, BucketRecord } from "./buckets.repository.js";
 import { BucketsService } from "./buckets.service.js";
 import {
@@ -97,7 +98,7 @@ export class BucketsController {
     @CurrentUser() user: AuthUser,
     @Param("id") id: string,
   ): Promise<BucketResponse> {
-    return toBucketResponse(await this.buckets.get(user.id, id));
+    return toBucketResponse(await this.buckets.getDetail(user.id, id));
   }
 
   // AC-04
@@ -236,7 +237,7 @@ export class BucketItemsController {
 }
 
 function toBucketResponse(
-  bucket: BucketRecord & { containsCount?: number },
+  bucket: BucketRecord & { containsCount?: number; noteCount?: number },
 ): BucketResponse {
   return {
     id: bucket.id,
@@ -246,6 +247,10 @@ function toBucketResponse(
     itemCount: bucket.itemCount,
     createdAt: bucket.createdAt.toISOString(),
     updatedAt: bucket.updatedAt.toISOString(),
+    publication: bucket.publication
+      ? toPublicationResponse(bucket.publication)
+      : null,
+    ...(bucket.noteCount === undefined ? {} : { noteCount: bucket.noteCount }),
     ...(bucket.containsCount === undefined
       ? {}
       : { containsCount: bucket.containsCount }),

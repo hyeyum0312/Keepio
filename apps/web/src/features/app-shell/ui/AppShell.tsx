@@ -20,7 +20,8 @@ const MAIN: NavItem[] = [
   // 카테고리는 따로 두지 않는다: 내 링크의 카테고리 칩으로 보고, 관리는 칩 줄에서(2026-11-21 사용자 결정)
   // FEAT-016 AC-24
   { label: "버킷", icon: "bucket", href: "/buckets" },
-  { label: "공유한 페이지", icon: "pages", soon: true },
+  // FEAT-018 AC-17
+  { label: "공유한 페이지", icon: "pages", href: "/publications" },
   // AI 도구(MCP)에서 내 링크를 쓰게 하는 연결 설정. 기능은 나중에(목록만). 위쪽 막대에서는 짧게 "MCP"
   { label: "MCP", icon: "plug", soon: true },
 ];
@@ -28,7 +29,7 @@ const TABS: NavItem[] = [
   { label: "홈", icon: "home", href: "/" },
   { label: "링크", icon: "links", href: "/links" },
   { label: "버킷", icon: "bucket", href: "/buckets" },
-  { label: "공유", icon: "pages", soon: true },
+  { label: "공유", icon: "pages", href: "/publications" },
 ];
 
 // 로그인 뒤 화면의 틀(FEAT-009). 2026-12-04 HOME-02 v5: 사이드바를 없애고 메뉴를 위쪽 막대로 옮겼다(사용자 결정).
