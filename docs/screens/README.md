@@ -40,5 +40,8 @@
 | SAVE-01   | [저장 칸 (링크·메모·이미지)](SAVE-01-save-any.md)     |
 | PUB-01    | [공유한 페이지](PUB-01-shared-pages.md)               |
 | PUBLIC-01 | [공유 페이지](PUBLIC-01-shared-page.md)               |
+| INFO-01   | [이용약관](INFO-01-terms.md)                          |
+| INFO-02   | [개인정보처리방침](INFO-02-privacy.md)                |
+| SET-01    | [설정](SET-01-settings.md)                            |
 
 새 문서는 [TEMPLATE.md](TEMPLATE.md)로 시작한다.
