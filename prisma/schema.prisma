@@ -287,6 +287,8 @@ model Publication {
   slug        String   @unique @db.VarChar(10)
   isActive    Boolean  @map("is_active")
   showNotes   Boolean  @default(false) @map("show_notes")
+  // FEAT-020 링크 보기 방식: card | list(값 CHECK는 SQL 마이그레이션)
+  layout      String   @default("card") @db.VarChar(10)
   // 마지막으로 공유를 켠 시각
   publishedAt DateTime @map("published_at") @db.Timestamptz(3)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

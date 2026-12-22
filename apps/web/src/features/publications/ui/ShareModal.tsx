@@ -3,27 +3,33 @@
 import type { PublicationResponse } from "@keepio/api-client";
 import { useId, useRef, useState } from "react";
 import { LinkIcon } from "@/features/bookmarks";
+import { CoverPickerModal } from "@/shared/ui/CoverPickerModal";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "@/shared/ui/Modal";
 import { Switch } from "@/shared/ui/Switch";
 import { useToast } from "@/shared/ui/Toast";
 import { displayAddress, pageAddress } from "../lib/page-address";
-import { useSetPublication } from "../model/usePublications";
+import {
+  type BucketInfoInput,
+  type PublicationLayout,
+  type SharedBucket,
+  useSetPublication,
+  useUpdateSharedBucket,
+} from "../model/usePublications";
 import { CopyAddressButton } from "./CopyAddressButton";
+import { LayoutChoice } from "./LayoutChoice";
+import { PageInfoForm } from "./PageInfoForm";
 
 const SHOWN = [
-  "버킷 이름, 설명, 표지",
+  "버킷 이름, 상세정보, 표지",
   "링크 제목, 주소, 썸네일",
+  "직접 올린 썸네일",
   "버킷에서 정한 순서",
 ];
-const HIDDEN = [
-  "내 이메일과 계정 정보",
-  "카테고리, 태그",
-  "직접 올린 썸네일 이미지",
-];
+const HIDDEN = ["내 이메일과 계정 정보", "카테고리, 태그"];
 const COPY_FAILED_MESSAGE = "주소를 길게 눌러 복사해 주세요.";
 
-// BKT-02-M2 공유 페이지 만들기·관리(FEAT-018 AC-01~06). 시작하면 같은 모달이 관리 상태로 바뀐다.
+// BKT-02-M2 공유 페이지 만들기·관리(FEAT-018 AC-01~06, FEAT-020). 시작하면 같은 모달이 관리 상태로 바뀐다.
 // 실패 문구는 모달 안에 보인다: <dialog>가 맨 위 층이라 토스트가 뒤에 가려진다
 export function ShareModal({
   bucket,
@@ -31,7 +37,7 @@ export function ShareModal({
   noteCount = 0,
   onClose,
 }: {
-  bucket: { id: string; title: string };
+  bucket: SharedBucket;
   publication: PublicationResponse | null;
   // 만들기에서만 쓴다(메모가 없으면 메모 스위치를 숨긴다)
   noteCount?: number;
@@ -39,15 +45,28 @@ export function ShareModal({
 }) {
   const toast = useToast();
   const setPublication = useSetPublication();
+  const updateBucket = useUpdateSharedBucket();
+  // 연 뒤에 이 창에서 고친 값. 목록(PUB-01)에서 열면 props는 연 순간의 값이다
+  const [info, setInfo] = useState(bucket);
+  const [dirty, setDirty] = useState(false);
+  const [dialog, setDialog] = useState<"off" | "cover" | "discard" | null>(
+    null,
+  );
   const [current, setCurrent] = useState(publication);
   const [showNotes, setShowNotes] = useState(publication?.showNotes ?? false);
+  const [layout, setLayout] = useState<PublicationLayout>(
+    publication?.layout ?? "card",
+  );
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const id = useId();
 
-  async function save(input: { active: boolean; showNotes: boolean }) {
+  async function save(input: {
+    active: boolean;
+    showNotes: boolean;
+    layout: PublicationLayout;
+  }) {
     setBusy(true);
     setError(null);
     const r = await setPublication(bucket.id, input);
@@ -58,6 +77,7 @@ export function ShareModal({
     }
     setCurrent(r.value);
     setShowNotes(r.value.showNotes);
+    setLayout(r.value.layout);
     return true;
   }
 
@@ -65,10 +85,39 @@ export function ShareModal({
   async function toggleNotes(next: boolean) {
     if (busy) return;
     setShowNotes(next);
-    if (current?.active && !(await save({ active: true, showNotes: next }))) {
+    if (
+      current?.active &&
+      !(await save({ active: true, showNotes: next, layout }))
+    ) {
       setShowNotes(!next);
     }
   }
+
+  // FEAT-020 AC-06. 메모 스위치와 같은 규칙
+  async function chooseLayout(next: PublicationLayout) {
+    if (busy || next === layout) return;
+    setLayout(next);
+    if (
+      current?.active &&
+      !(await save({ active: true, showNotes, layout: next }))
+    ) {
+      setLayout(layout);
+    }
+  }
+
+  async function saveInfo(changes: BucketInfoInput) {
+    const message = await updateBucket(bucket.id, changes);
+    if (!message) setInfo((value) => ({ ...value, ...changes }));
+    return message;
+  }
+
+  const layoutChoice = (
+    <LayoutChoice
+      name={`${id}-layout`}
+      value={layout}
+      onChange={(next) => void chooseLayout(next)}
+    />
+  );
 
   const errorText = error && (
     <p role="alert" className="text-sm text-destructive">
@@ -100,6 +149,7 @@ export function ShareModal({
                 void save({
                   active: true,
                   showNotes: noteCount > 0 && showNotes,
+                  layout,
                 })
               }
               className={BUTTON_PRIMARY}
@@ -117,6 +167,7 @@ export function ShareModal({
             <ScopeList title="보이는 것" items={SHOWN} />
             <ScopeList title="보이지 않는 것" items={HIDDEN} />
           </div>
+          {layoutChoice}
           {noteCount > 0 && (
             <NotesSwitch
               id={`${id}-notes`}
@@ -139,9 +190,9 @@ export function ShareModal({
     <>
       <Modal
         title="공유 중이에요"
-        description={bucket.title}
+        description={info.title}
         wide
-        onClose={onClose}
+        onClose={() => (dirty ? setDialog("discard") : onClose())}
       >
         <div className="flex flex-col gap-5">
           <div className="flex gap-2">
@@ -165,6 +216,16 @@ export function ShareModal({
               }}
             />
           </div>
+          <hr className="border-border-subtle" />
+          <PageInfoForm
+            bucket={info}
+            onSave={saveInfo}
+            onDirtyChange={setDirty}
+            onPickCover={() => setDialog("cover")}
+          />
+          <hr className="border-border-subtle" />
+          {layoutChoice}
+          <hr className="border-border-subtle" />
           <NotesSwitch
             id={`${id}-notes`}
             checked={showNotes}
@@ -176,7 +237,7 @@ export function ShareModal({
             <button
               type="button"
               disabled={busy}
-              onClick={() => setConfirming(true)}
+              onClick={() => setDialog("off")}
               className="min-h-11 rounded-xl px-1 text-sm font-semibold text-destructive focus-visible:focus-ring disabled:opacity-50"
             >
               공유 끄기
@@ -193,19 +254,40 @@ export function ShareModal({
           </div>
         </div>
       </Modal>
-      {confirming && (
+      {dialog === "off" && (
         <ConfirmDialog
           title="공유를 끌까요?"
           description="받은 사람도 더는 볼 수 없어요. 다시 켜면 같은 주소로 열려요."
           confirmLabel="공유 끄기"
           busyLabel="끄는 중…"
-          onCancel={() => setConfirming(false)}
+          onCancel={() => setDialog(null)}
           onConfirm={async () => {
-            if (await save({ active: false, showNotes })) {
+            if (await save({ active: false, showNotes, layout })) {
               toast("공유를 껐어요");
               onClose();
             }
           }}
+        />
+      )}
+      {dialog === "cover" && (
+        <CoverPickerModal
+          bucket={info}
+          onClose={() => setDialog(null)}
+          onSave={async (coverArt) => {
+            const message = await saveInfo({ coverArt });
+            if (!message) setDialog(null);
+            return message;
+          }}
+        />
+      )}
+      {dialog === "discard" && (
+        <ConfirmDialog
+          title="작성 중인 내용을 버릴까요?"
+          description="고친 이름과 상세정보가 저장되지 않아요."
+          confirmLabel="버리기"
+          busyLabel="닫는 중…"
+          onCancel={() => setDialog(null)}
+          onConfirm={async () => onClose()}
         />
       )}
     </>

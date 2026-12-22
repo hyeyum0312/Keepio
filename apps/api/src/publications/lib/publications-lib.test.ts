@@ -68,10 +68,17 @@ describe("공개 응답의 링크 (FEAT-018)", () => {
     );
   });
 
-  it("AC-10: 직접 올린 썸네일은 보관 파일도 원본 주소도 주지 않는다", () => {
+  it("FEAT-020 AC-10·11: 직접 올린 썸네일은 보관 파일만 주고, 파일이 없으면 null이다", () => {
     expect(
       toPublicLink(record({ thumbnailSource: "upload" }), true, thumbnails)
         .thumbnail,
+    ).toEqual({ url: "/signed/k.png", sourceUrl: null });
+    expect(
+      toPublicLink(
+        record({ thumbnailSource: "upload", thumbnailStatus: "failed" }),
+        true,
+        thumbnails,
+      ).thumbnail,
     ).toBeNull();
   });
 

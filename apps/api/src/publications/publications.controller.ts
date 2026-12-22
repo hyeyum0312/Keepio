@@ -26,7 +26,7 @@ import {
 } from "./dto/publication.dto.js";
 import { autoCoverArt } from "./lib/auto-cover.js";
 import { toPublicLink } from "./lib/public-link.js";
-import { toPublicationResponse } from "./publication-record.js";
+import { toLayout, toPublicationResponse } from "./publication-record.js";
 import { PublicationsService } from "./publications.service.js";
 
 // FEAT-018 AC-01~04. 버킷 공유 켜기·끄기·메모 공개
@@ -50,6 +50,7 @@ export class BucketPublicationController {
       await this.publications.set(user.id, id, {
         active: dto.active,
         showNotes: dto.showNotes,
+        layout: dto.layout,
       }),
     );
   }
@@ -71,6 +72,7 @@ export class PublicationsController {
       items: rows.map((row) => ({
         id: row.bucket.id,
         title: row.bucket.title,
+        description: row.bucket.description,
         coverArt: row.bucket.coverArt,
         itemCount: row.bucket._count.items,
         publication: toPublicationResponse(row),
@@ -93,11 +95,13 @@ export class PublicPagesController {
   @ApiOkResponse({ type: PublicPageResponse })
   @ApiNotFoundResponse({ type: ApiErrorResponse })
   async get(@Param("slug") slug: string): Promise<PublicPageResponse> {
-    const { bucket, showNotes } = await this.publications.getPublic(slug);
+    const { bucket, showNotes, layout } =
+      await this.publications.getPublic(slug);
     return {
       title: bucket.title,
       description: bucket.description,
       coverArt: bucket.coverArt ?? autoCoverArt(bucket.id),
+      layout: toLayout(layout),
       itemCount: bucket.items.length,
       updatedAt: bucket.updatedAt.toISOString(),
       items: bucket.items.map((item) =>

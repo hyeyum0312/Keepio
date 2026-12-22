@@ -89,10 +89,12 @@ describe("공유 페이지 (FEAT-018)", () => {
     bucketId: string,
     active = true,
     showNotes = false,
+    layout = "card",
   ) {
     return call(userId, "put", `/api/buckets/${bucketId}/publication`, {
       active,
       showNotes,
+      layout,
     });
   }
 
@@ -163,6 +165,47 @@ describe("공유 페이지 (FEAT-018)", () => {
     expect((await visit(first.slug)).body.items[0].note).toBe("비밀 메모");
   });
 
+  it("FEAT-020 AC-06·07: 보기 방식을 저장하고, 껐다 켜도 켠 시각과 따로 남는다", async () => {
+    const userId = await newUser();
+    const { bucketId } = await bucketWithLinks(userId, ["하나"]);
+    const first = (await publish(userId, bucketId)).body;
+    expect(first.layout).toBe("card");
+    expect((await visit(first.slug)).body.layout).toBe("card");
+
+    const list = (await publish(userId, bucketId, true, false, "list")).body;
+    expect(list).toEqual({ ...first, layout: "list" });
+    expect((await visit(first.slug)).body.layout).toBe("list");
+
+    await publish(userId, bucketId, false, false, "list");
+    const bucket = await call(userId, "get", `/api/buckets/${bucketId}`);
+    expect(bucket.body.publication).toMatchObject({
+      active: false,
+      layout: "list",
+    });
+  });
+
+  it("FEAT-020 AC-09: 보기 방식이 없거나 다른 값이면 400이고 그대로 둔다", async () => {
+    const userId = await newUser();
+    const { bucketId } = await bucketWithLinks(userId, []);
+    const { slug } = (await publish(userId, bucketId, true, false, "list"))
+      .body;
+    for (const body of [
+      { active: true, showNotes: false },
+      { active: true, showNotes: false, layout: "grid" },
+      { active: true, showNotes: false, layout: null },
+    ]) {
+      const res = await call(
+        userId,
+        "put",
+        `/api/buckets/${bucketId}/publication`,
+        body,
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("VALIDATION_FAILED");
+    }
+    expect((await visit(slug)).body.layout).toBe("list");
+  });
+
   it("AC-08·09: 로그인 없이 직접 순서대로 보이고, 정해 둔 값만 있다", async () => {
     const userId = await newUser();
     const { bucketId, ids } = await bucketWithLinks(userId, ["가", "나", "다"]);
@@ -186,6 +229,7 @@ describe("공유 페이지 (FEAT-018)", () => {
       "description",
       "itemCount",
       "items",
+      "layout",
       "title",
       "updatedAt",
     ]);
@@ -218,7 +262,7 @@ describe("공유 페이지 (FEAT-018)", () => {
     }
   });
 
-  it("AC-10: 직접 올린 썸네일은 공개하지 않는다", async () => {
+  it("FEAT-020 AC-10·11: 직접 올린 썸네일도 공개하고, 바꾸기 전 원본 주소는 주지 않는다", async () => {
     const userId = await newUser();
     const { bucketId, ids } = await bucketWithLinks(userId, ["자동", "직접"]);
     const key = (c: string) => `${c.repeat(32)}.png`;
@@ -242,8 +286,9 @@ describe("공유 페이지 (FEAT-018)", () => {
     const { slug } = (await publish(userId, bucketId)).body;
     const res = await visit(slug);
     expect(res.body.items[0].thumbnail.url).toContain(key("a"));
-    expect(res.body.items[1].thumbnail).toBeNull();
-    expect(res.text).not.toContain(key("b"));
+    expect(res.body.items[1].thumbnail.url).toContain(key("b"));
+    expect(res.body.items[1].thumbnail.sourceUrl).toBeNull();
+    expect(res.text).not.toContain("cdn.example/og.png");
   });
 
   it("AC-11: 버킷·원본 링크를 고치면 바로 반영되고, 휴지통 링크는 빠졌다가 복구하면 돌아온다", async () => {
@@ -323,7 +368,8 @@ describe("공유 페이지 (FEAT-018)", () => {
       title: "브랜딩",
       coverArt: null,
       itemCount: 1,
-      publication: { active: true, showNotes: false },
+      description: "톤 잡기용",
+      publication: { active: true, showNotes: false, layout: "card" },
     });
   });
 

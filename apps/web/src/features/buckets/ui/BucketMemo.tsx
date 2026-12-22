@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { LinkIcon } from "@/features/bookmarks";
-import { charCount } from "../lib/relative-time";
+import { charCount } from "@/shared/lib/char-count";
 
 const NOTE_MAX = 500;
 

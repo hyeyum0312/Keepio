@@ -1,4 +1,7 @@
-import type { PublicPageResponse } from "@keepio/api-client";
+import type {
+  PublicPageItemResponse,
+  PublicPageResponse,
+} from "@keepio/api-client";
 import Image from "next/image";
 import Link from "next/link";
 import { BookmarkThumb } from "@/features/bookmarks";
@@ -57,47 +60,7 @@ export function PublicPage({ page }: { page: PublicPageResponse }) {
             아직 담긴 링크가 없어요.
           </p>
         ) : (
-          <ul
-            aria-label="링크 목록"
-            className="grid gap-x-6 gap-y-8 pt-8 pb-16 min-[480px]:grid-cols-2 min-[860px]:grid-cols-3 min-[860px]:gap-y-10 min-[860px]:pt-10 min-[860px]:pb-22"
-          >
-            {page.items.map((item, index) => (
-              // 공개 응답에는 링크 ID가 없다. 이 목록은 서버에서 한 번 그리고 바뀌지 않는다
-              <li key={index} className="min-w-0">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block rounded-2xl focus-visible:focus-ring"
-                >
-                  <span className="block overflow-hidden rounded-2xl">
-                    <BookmarkThumb
-                      pageUrl={item.url}
-                      faviconUrl={item.faviconUrl}
-                      thumbnail={{
-                        status: item.thumbnail?.url ? "ready" : "failed",
-                        url: item.thumbnail?.url ?? null,
-                        sourceUrl: item.thumbnail?.sourceUrl ?? null,
-                      }}
-                      variant="card"
-                    />
-                  </span>
-                  <h2 className="mt-3.5 text-base leading-normal font-bold break-words break-keep group-hover:underline">
-                    {item.title}
-                  </h2>
-                  <p className="mt-1 truncate text-[13px] text-muted-foreground">
-                    {item.siteHost}
-                    <span className="sr-only"> (새 탭)</span>
-                  </p>
-                </a>
-                {item.note && (
-                  <p className="mt-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-foreground/85">
-                    {item.note}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <LinkList items={page.items} layout={page.layout} />
         )}
       </main>
       <footer className="bg-primary text-primary-foreground">
@@ -131,5 +94,98 @@ export function PublicPage({ page }: { page: PublicPageResponse }) {
         </nav>
       </footer>
     </div>
+  );
+}
+
+// FEAT-020 AC-08. 주인이 고른 보기 방식. 두 방식 모두 메모는 링크 밖에 두어 글자를 고를 수 있다
+function LinkList({
+  items,
+  layout,
+}: {
+  items: PublicPageItemResponse[];
+  layout: PublicPageResponse["layout"];
+}) {
+  const list = layout === "list";
+  return (
+    <ul
+      aria-label="링크 목록"
+      className={
+        list
+          ? "divide-y divide-border-subtle pt-1 pb-12 min-[860px]:pt-3 min-[860px]:pb-18"
+          : "grid gap-x-6 gap-y-8 pt-8 pb-16 min-[480px]:grid-cols-2 min-[860px]:grid-cols-3 min-[860px]:gap-y-10 min-[860px]:pt-10 min-[860px]:pb-22"
+      }
+    >
+      {items.map((item, index) => {
+        const thumb = (
+          <BookmarkThumb
+            pageUrl={item.url}
+            faviconUrl={item.faviconUrl}
+            thumbnail={{
+              status: item.thumbnail?.url ? "ready" : "failed",
+              url: item.thumbnail?.url ?? null,
+              sourceUrl: item.thumbnail?.sourceUrl ?? null,
+            }}
+            variant={list ? "row" : "card"}
+          />
+        );
+        // 공개 응답에는 링크 ID가 없다. 이 목록은 서버에서 한 번 그리고 바뀌지 않는다
+        return list ? (
+          <li
+            key={index}
+            className="relative flex gap-3.5 py-4 min-[860px]:items-center min-[860px]:gap-6 min-[860px]:py-5"
+          >
+            {thumb}
+            <div className="min-w-0 flex-1">
+              {/* 줄 전체를 누를 수 있게 링크 영역을 넓힌다. 메모는 그 위에 올린다 */}
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block rounded after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:focus-ring"
+              >
+                <h2 className="text-[15px] leading-normal font-bold break-words break-keep group-hover:underline min-[860px]:text-lg">
+                  {item.title}
+                </h2>
+                <SiteHost host={item.siteHost} />
+              </a>
+              {item.note && <Note text={item.note} />}
+            </div>
+          </li>
+        ) : (
+          <li key={index} className="min-w-0">
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group block rounded-2xl focus-visible:focus-ring"
+            >
+              <span className="block overflow-hidden rounded-2xl">{thumb}</span>
+              <h2 className="mt-3.5 text-base leading-normal font-bold break-words break-keep group-hover:underline">
+                {item.title}
+              </h2>
+              <SiteHost host={item.siteHost} />
+            </a>
+            {item.note && <Note text={item.note} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function SiteHost({ host }: { host: string }) {
+  return (
+    <p className="mt-1 truncate text-[13px] text-muted-foreground">
+      {host}
+      <span className="sr-only"> (새 탭)</span>
+    </p>
+  );
+}
+
+function Note({ text }: { text: string }) {
+  return (
+    <p className="relative z-10 mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-foreground/85">
+      {text}
+    </p>
   );
 }

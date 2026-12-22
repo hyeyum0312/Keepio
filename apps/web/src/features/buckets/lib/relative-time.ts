@@ -13,8 +13,3 @@ export function relativeTime(iso: string, now = Date.now()): string {
   const date = new Date(iso);
   return `${date.getFullYear()}. ${date.getMonth() + 1}. ${date.getDate()}.`;
 }
-
-// 글자 수(이모지는 한 글자, 서버와 같은 기준)
-export function charCount(value: string): number {
-  return Array.from(value).length;
-}

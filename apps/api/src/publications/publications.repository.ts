@@ -4,6 +4,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { createSlug } from "./lib/slug.js";
 import {
   PUBLICATION_SELECT,
+  type PublicationInput,
   type PublicationRecord,
 } from "./publication-record.js";
 
@@ -47,6 +48,7 @@ const PUBLIC_BUCKET_SELECT = {
 
 export type PublicPageRecord = {
   showNotes: boolean;
+  layout: string;
   bucket: Prisma.BucketGetPayload<{ select: typeof PUBLIC_BUCKET_SELECT }>;
 };
 
@@ -56,6 +58,7 @@ const LIST_SELECT = {
     select: {
       id: true,
       title: true,
+      description: true,
       coverArt: true,
       _count: {
         select: { items: { where: { bookmark: { deletedAt: null } } } },
@@ -76,7 +79,7 @@ export class PublicationsRepository {
   async set(
     userId: string,
     bucketId: string,
-    input: { active: boolean; showNotes: boolean },
+    input: PublicationInput,
   ): Promise<PublicationRecord | null> {
     return this.prisma.$transaction(async (tx) => {
       const owned = await tx.$queryRaw<{ id: string }[]>`
@@ -92,7 +95,7 @@ export class PublicationsRepository {
       });
       if (!existing) {
         if (!input.active) return null;
-        await insertWithNewSlug(tx, bucketId, input.showNotes);
+        await insertWithNewSlug(tx, bucketId, input);
         return tx.publication.findUniqueOrThrow({
           where: { bucketId },
           select: PUBLICATION_SELECT,
@@ -103,6 +106,7 @@ export class PublicationsRepository {
         data: {
           isActive: input.active,
           showNotes: input.showNotes,
+          layout: input.layout,
           // 꺼진 것을 다시 켤 때만 새 시각(AC-03)
           ...(input.active && !existing.isActive
             ? { publishedAt: new Date() }
@@ -126,7 +130,11 @@ export class PublicationsRepository {
   findPublic(slug: string): Promise<PublicPageRecord | null> {
     return this.prisma.publication.findFirst({
       where: { slug, isActive: true },
-      select: { showNotes: true, bucket: { select: PUBLIC_BUCKET_SELECT } },
+      select: {
+        showNotes: true,
+        layout: true,
+        bucket: { select: PUBLIC_BUCKET_SELECT },
+      },
     });
   }
 }
@@ -135,12 +143,12 @@ export class PublicationsRepository {
 async function insertWithNewSlug(
   tx: Prisma.TransactionClient,
   bucketId: string,
-  showNotes: boolean,
+  { showNotes, layout }: PublicationInput,
 ): Promise<void> {
   for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
     const inserted = await tx.$executeRaw`
-      INSERT INTO publications (bucket_id, slug, is_active, show_notes, published_at)
-      VALUES (${bucketId}::uuid, ${createSlug()}, true, ${showNotes}, ${new Date()})
+      INSERT INTO publications (bucket_id, slug, is_active, show_notes, layout, published_at)
+      VALUES (${bucketId}::uuid, ${createSlug()}, true, ${showNotes}, ${layout}, ${new Date()})
       ON CONFLICT (slug) DO NOTHING`;
     if (inserted === 1) return;
   }

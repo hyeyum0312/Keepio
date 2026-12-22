@@ -53,7 +53,7 @@ import { BucketFormModal } from "./BucketFormModal";
 import { BucketItemRow } from "./BucketItemRow";
 import { BucketMemo } from "./BucketMemo";
 import { BucketSelectionBar } from "./BucketSelectionBar";
-import { CoverPickerModal } from "./CoverPickerModal";
+import { CoverPickerModal } from "@/shared/ui/CoverPickerModal";
 import { MenuButton, type MenuItem } from "./MenuButton";
 
 const SORTS: { value: BucketItemSort; label: string }[] = [
@@ -385,11 +385,11 @@ export function BucketDetail({ id }: { id: string }) {
             )}
           </div>
           <MenuButton
-            label="버킷 메뉴: 이름·설명 수정, 표지 바꾸기, 버킷 삭제"
+            label="버킷 메뉴: 이름·상세정보 수정, 표지 바꾸기, 버킷 삭제"
             title={info.title}
             items={[
               {
-                label: "이름·설명 수정",
+                label: "이름·상세정보 수정",
                 icon: "pencil",
                 onSelect: () => setHeaderDialog("edit"),
               },

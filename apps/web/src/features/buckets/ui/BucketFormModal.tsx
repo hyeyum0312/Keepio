@@ -3,15 +3,17 @@
 import Image from "next/image";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
-import { charCount } from "../lib/relative-time";
+import {
+  BUCKET_DESCRIPTION_MAX as DESCRIPTION_MAX,
+  BUCKET_TITLE_MAX as TITLE_MAX,
+} from "@/shared/lib/bucket-limits";
+import { charCount } from "@/shared/lib/char-count";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "@/shared/ui/Modal";
 
-const TITLE_MAX = 40;
-const DESCRIPTION_MAX = 200;
 // 만들기 모달의 표지 미리보기(서버가 버킷 ID로 정하므로 만들기 전에는 중성 아트 한 장)
 const PREVIEW_ART = "/bucket-art/stone-blend.webp";
 
-// BKT-01 만들기 모달 · BKT-02 "이름·설명 수정"(같은 폼). 이름 1~40자(필수), 설명 200자.
+// BKT-01 만들기 모달 · BKT-02 "이름·상세정보 수정"(같은 폼). 이름 1~40자(필수), 상세정보 200자.
 // 이름이 비면 [만들기]를 누를 수 없고, Enter(이름 칸)로도 만든다. 입력이 있는 채로 닫으면 버릴지 묻는다.
 // 길이·중복 판정의 최종 권위는 서버(같은 이름 허용, AC-03). 실패 문구는 서버 message
 export function BucketFormModal({
@@ -90,7 +92,7 @@ export function BucketFormModal({
             htmlFor={`${id}-description`}
             className="text-sm font-semibold"
           >
-            설명{" "}
+            상세정보{" "}
             <span className="text-[13px] font-medium text-muted-foreground">
               (선택)
             </span>
@@ -161,7 +163,7 @@ export function BucketFormModal({
       {confirmDiscard && (
         <ConfirmDialog
           title="작성 중인 내용을 버릴까요?"
-          description="입력한 이름과 설명이 저장되지 않아요."
+          description="입력한 이름과 상세정보가 저장되지 않아요."
           confirmLabel="버리기"
           busyLabel="닫는 중…"
           onCancel={() => setConfirmDiscard(false)}

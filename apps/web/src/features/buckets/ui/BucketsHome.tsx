@@ -17,7 +17,7 @@ import {
   useBucketList,
 } from "../model/useBuckets";
 import { BucketFormModal } from "./BucketFormModal";
-import { CoverPickerModal } from "./CoverPickerModal";
+import { CoverPickerModal } from "@/shared/ui/CoverPickerModal";
 import { MenuButton } from "./MenuButton";
 import { NewBucket } from "./NewBucket";
 
@@ -31,7 +31,7 @@ const NEW_BUTTON =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground focus-visible:focus-ring";
 
 // BKT-01 버킷 목록(FEAT-016 AC-02~05). 카드 = 표지 · 이름 · "링크 N개 · 마지막 변경" · 설명 한 줄.
-// 정렬은 화면 상태(새로 고침하면 최근 업데이트순). ⋯: 이름·설명 수정 · 표지 바꾸기 · 버킷 삭제(확인)
+// 정렬은 화면 상태(새로 고침하면 최근 업데이트순). ⋯: 이름·상세정보 수정 · 표지 바꾸기 · 버킷 삭제(확인)
 export function BucketsHome() {
   const [sort, setSort] = useState<BucketSort>("updated");
   const list = useBucketList(sort);
@@ -164,7 +164,7 @@ function BucketCard({ bucket }: { bucket: BucketResponse }) {
           title={bucket.title}
           items={[
             {
-              label: "이름·설명 수정",
+              label: "이름·상세정보 수정",
               icon: "pencil",
               onSelect: () => setDialog("edit"),
             },

@@ -132,7 +132,7 @@ describe("회원 탈퇴 (FEAT-019)", () => {
       user.id,
       "put",
       `/api/buckets/${bucket.body.id}/publication`,
-      { active: true, showNotes: false },
+      { active: true, showNotes: false, layout: "card" },
     );
     return {
       userId: user.id,
@@ -171,6 +171,7 @@ describe("회원 탈퇴 (FEAT-019)", () => {
     await call(userId, "put", `/api/buckets/${bucketId}/publication`, {
       active: false,
       showNotes: false,
+      layout: "card",
     });
     const off = await call(userId, "get", "/api/me/withdrawal");
     expect(off.body.publicationCount).toBe(0);

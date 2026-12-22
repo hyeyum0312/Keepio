@@ -20,17 +20,17 @@ export function toPublicLink(
   };
 }
 
-// 직접 올린 썸네일은 캡처에 개인정보가 섞일 수 있어 보이지 않는다(ADR-014 4번, ADR-025 4번)
+// 직접 올린 썸네일도 보인다(ADR-027). 다만 바꾸기 전의 원본 이미지 주소는 주지 않는다(내 링크 응답과 같다)
 function publicThumbnail(
   bookmark: PublicItemRecord["bookmark"],
   thumbnails: Pick<BookmarkThumbnailsService, "publicPath">,
 ): PublicPageItemResponse["thumbnail"] {
-  if (bookmark.thumbnailSource === "upload") return null;
   const url =
     bookmark.thumbnailStatus === "ready"
       ? thumbnails.publicPath(bookmark.thumbnailKey)
       : null;
-  const sourceUrl = bookmark.thumbnailSourceUrl;
+  const sourceUrl =
+    bookmark.thumbnailSource === "upload" ? null : bookmark.thumbnailSourceUrl;
   return url || sourceUrl ? { url, sourceUrl } : null;
 }
 

@@ -3,8 +3,7 @@
 - 경로: `/publications` · 플랫폼: 웹·앱
 - 관련: FEAT-018 / ADR-025 / BKT-02(공유 관리 모달)
 - 시안: [PC](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-PUB01-list-pc), [빈 상태](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-PUB-states)
-- 예정: [공유 관리]에서 이름·상세정보·표지·보기 방식 수정(FEAT-020)
-- 마지막 확인: 2026-12-22 (브랜치 `feat/bucket-price`, FEAT-018 구현)
+- 마지막 확인: 2026-12-22 (브랜치 `feat/bucket-price`, FEAT-018·020 구현). [공유 관리] 창에서 이름·상세정보·표지·보기 방식도 고친다
 
 ## 목적
 

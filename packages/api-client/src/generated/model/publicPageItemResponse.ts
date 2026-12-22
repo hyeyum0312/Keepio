@@ -12,7 +12,7 @@ export interface PublicPageItemResponse {
   title: string;
   siteHost: string;
   /**
-   * 없거나 직접 올린 썸네일이면 null
+   * 썸네일이 없으면 null
    * @nullable
    */
   thumbnail: PublicThumbnailResponse | null;

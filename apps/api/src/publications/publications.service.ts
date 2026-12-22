@@ -2,7 +2,10 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { isUuid } from "../bookmarks/lib/cursor.js";
 import { ApiException } from "../common/api-error.js";
 import { isSlug } from "./lib/slug.js";
-import type { PublicationRecord } from "./publication-record.js";
+import type {
+  PublicationInput,
+  PublicationRecord,
+} from "./publication-record.js";
 import {
   type PublicationListRecord,
   type PublicPageRecord,
@@ -23,7 +26,7 @@ export class PublicationsService {
   async set(
     userId: string,
     bucketId: string,
-    input: { active: boolean; showNotes: boolean },
+    input: PublicationInput,
   ): Promise<PublicationRecord> {
     if (!isUuid(bucketId)) throw notFound(BUCKET_NOT_FOUND_MESSAGE);
     const saved = await this.publications.set(userId, bucketId, input);

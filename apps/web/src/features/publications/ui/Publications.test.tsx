@@ -17,9 +17,15 @@ const PUBLICATION = {
   slug: "7hQ2mXc9Tk",
   active: true,
   showNotes: false,
+  layout: "card" as const,
   publishedAt: new Date().toISOString(),
 };
-const BUCKET = { id: "b1", title: "브랜딩 무드보드" };
+const BUCKET = {
+  id: "b1",
+  title: "브랜딩 무드보드",
+  description: "톤 잡기용",
+  coverArt: 1,
+};
 const PATH = "/api/buckets/b1/publication";
 
 type Call = { method: string; path: string; body?: unknown };
@@ -85,7 +91,7 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "공유 페이지 만들기" });
     expect(within(dialog).getByText("링크 제목, 주소, 썸네일")).toBeVisible();
-    expect(within(dialog).getByText("직접 올린 썸네일 이미지")).toBeVisible();
+    expect(within(dialog).getByText("직접 올린 썸네일")).toBeVisible();
     expect(within(dialog).getByText(/메모 3개가 함께/)).toBeVisible();
     expect(
       within(dialog).getByRole("switch", { name: "버킷 메모도 보이기" }),
@@ -95,7 +101,11 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
       within(dialog).getByRole("button", { name: "공유 시작하기" }),
     );
     const manage = await screen.findByRole("dialog", { name: "공유 중이에요" });
-    expect(calls[0].body).toEqual({ active: true, showNotes: false });
+    expect(calls[0].body).toEqual({
+      active: true,
+      showNotes: false,
+      layout: "card",
+    });
     expect(within(manage).getByLabelText("공유 주소")).toHaveValue(
       "localhost:3000/p/7hQ2mXc9Tk",
     );
@@ -127,7 +137,11 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
       screen.getByRole("button", { name: "공유 시작하기" }),
     );
     await waitFor(() =>
-      expect(calls[0]?.body).toEqual({ active: true, showNotes: false }),
+      expect(calls[0]?.body).toEqual({
+        active: true,
+        showNotes: false,
+        layout: "card",
+      }),
     );
   });
 
@@ -147,7 +161,11 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
     const notes = screen.getByRole("switch", { name: "버킷 메모도 보이기" });
     await userEvent.click(notes);
     await waitFor(() =>
-      expect(calls[0]?.body).toEqual({ active: true, showNotes: true }),
+      expect(calls[0]?.body).toEqual({
+        active: true,
+        showNotes: true,
+        layout: "card",
+      }),
     );
     expect(notes).toBeChecked();
 
@@ -176,7 +194,11 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
       within(confirm).getByRole("button", { name: "공유 끄기" }),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(calls[0].body).toEqual({ active: false, showNotes: false });
+    expect(calls[0].body).toEqual({
+      active: false,
+      showNotes: false,
+      layout: "card",
+    });
   });
 
   it("AC-06: 복사가 막히면 직접 복사하라고 안내한다", async () => {
@@ -199,6 +221,144 @@ describe("BKT-02-M2 공유 페이지 만들기·관리 (FEAT-018)", () => {
   });
 });
 
+describe("BKT-02-M2 공유 관리: 정보 수정·보기 방식 (FEAT-020)", () => {
+  const UPDATE = "PATCH /api/buckets/b1";
+  const SERVER_ERROR = () => json(500, { message: "서버 문구" });
+
+  function open(onClose = vi.fn()) {
+    renderWithClient(
+      <ShareModal
+        bucket={BUCKET}
+        publication={PUBLICATION}
+        onClose={onClose}
+      />,
+    );
+    return onClose;
+  }
+
+  it("AC-01·02: 고쳤을 때만 [저장]이 보이고, 바뀐 항목만 버킷에 저장한다", async () => {
+    const calls = stubServer({ [UPDATE]: () => json(200, {}) });
+    const onClose = open();
+    expect(
+      screen.queryByRole("button", { name: "저장" }),
+    ).not.toBeInTheDocument();
+    const title = screen.getByLabelText("이름");
+    expect(title).toHaveValue("브랜딩 무드보드");
+    expect(screen.getByLabelText(/상세정보/)).toHaveValue("톤 잡기용");
+
+    await userEvent.clear(title);
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+    await userEvent.type(title, "가".repeat(41));
+    expect(screen.getByText("41/40")).toBeVisible();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+
+    await userEvent.clear(title);
+    await userEvent.type(title, " 새 이름 ");
+    await userEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(await screen.findByText("저장했어요")).toBeVisible();
+    expect(calls.map((c) => c.body)).toEqual([{ title: "새 이름" }]);
+    // 창 머리의 이름도 바뀌고, 닫을 때 묻지 않는다
+    expect(screen.getByText("새 이름")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("AC-02: 실패하면 입력을 남기고 창 안에 서버 문구를 보인다. [되돌리기]는 저장된 값으로", async () => {
+    stubServer({ [UPDATE]: SERVER_ERROR });
+    open();
+    const description = screen.getByLabelText(/상세정보/);
+    await userEvent.type(description, "!");
+    await userEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버 문구");
+    expect(description).toHaveValue("톤 잡기용!");
+    await userEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(description).toHaveValue("톤 잡기용");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("AC-03: 저장하지 않은 글이 있으면 닫기 전에 묻고, 보기 방식을 바꿔도 글은 남는다", async () => {
+    stubServer({ [`PUT ${PATH}`]: saved });
+    const onClose = open();
+    await userEvent.type(screen.getByLabelText("이름"), "2");
+    await userEvent.click(screen.getByRole("radio", { name: "목록형" }));
+    expect(screen.getByLabelText("이름")).toHaveValue("브랜딩 무드보드2");
+
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    const confirm = screen.getByRole("dialog", {
+      name: "작성 중인 내용을 버릴까요?",
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "취소" }),
+    );
+    expect(screen.getByLabelText("이름")).toHaveValue("브랜딩 무드보드2");
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    await userEvent.click(screen.getByRole("button", { name: "버리기" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("AC-04: 표지를 고르면 버킷 표지로 저장하고 공유 관리 창으로 돌아온다", async () => {
+    const calls = stubServer({ [UPDATE]: () => json(200, {}) });
+    open();
+    await userEvent.click(screen.getByRole("button", { name: "표지 바꾸기" }));
+    const picker = within(screen.getByRole("dialog", { name: "표지 바꾸기" }));
+    expect(picker.getByRole("radio", { name: "표지 2" })).toBeChecked();
+    await userEvent.click(picker.getByRole("radio", { name: "표지 5" }));
+    await userEvent.click(picker.getByRole("button", { name: "저장" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "표지 바꾸기" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(calls[0].body).toEqual({ coverArt: 4 });
+    // 다시 열면 고른 표지가 선택돼 있다
+    await userEvent.click(screen.getByRole("button", { name: "표지 바꾸기" }));
+    expect(screen.getByRole("radio", { name: "표지 5" })).toBeChecked();
+  });
+
+  it("AC-06: 관리에서 고르면 바로 저장하고, 실패하면 되돌리고 서버 문구를 보인다", async () => {
+    let fail = false;
+    const calls = stubServer({
+      [`PUT ${PATH}`]: (c) => (fail ? SERVER_ERROR() : saved(c)),
+    });
+    open();
+    expect(screen.getByRole("radio", { name: "카드형" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "목록형" }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toEqual({
+        active: true,
+        showNotes: false,
+        layout: "list",
+      }),
+    );
+    expect(screen.getByRole("radio", { name: "목록형" })).toBeChecked();
+
+    fail = true;
+    await userEvent.click(screen.getByRole("radio", { name: "카드형" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버 문구");
+    expect(screen.getByRole("radio", { name: "목록형" })).toBeChecked();
+  });
+
+  it("AC-06: 만들기에서 고른 값은 [공유 시작하기]와 함께 보낸다", async () => {
+    const calls = stubServer({ [`PUT ${PATH}`]: saved });
+    renderWithClient(
+      <ShareModal bucket={BUCKET} publication={null} onClose={() => {}} />,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "목록형" }));
+    expect(calls).toHaveLength(0);
+    await userEvent.click(
+      screen.getByRole("button", { name: "공유 시작하기" }),
+    );
+    await screen.findByRole("dialog", { name: "공유 중이에요" });
+    expect(calls[0].body).toEqual({
+      active: true,
+      showNotes: false,
+      layout: "list",
+    });
+    expect(screen.getByRole("radio", { name: "목록형" })).toBeChecked();
+  });
+});
+
 describe("PUB-01 공유한 페이지 (FEAT-018 AC-16)", () => {
   it("공유 중인 버킷과 주소를 보이고, [공유 관리]로 모달을 연다", async () => {
     stubServer({
@@ -207,7 +367,6 @@ describe("PUB-01 공유한 페이지 (FEAT-018 AC-16)", () => {
           items: [
             {
               ...BUCKET,
-              coverArt: null,
               itemCount: 8,
               publication: { ...PUBLICATION, showNotes: true },
             },
@@ -224,6 +383,8 @@ describe("PUB-01 공유한 페이지 (FEAT-018 AC-16)", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /공유 관리/ }));
     expect(screen.getByRole("dialog", { name: "공유 중이에요" })).toBeVisible();
+    // FEAT-020 AC-05. 목록에서 열어도 정보를 고칠 수 있다
+    expect(screen.getByLabelText(/상세정보/)).toHaveValue("톤 잡기용");
   });
 
   it("없으면 버킷으로 안내하고, 실패하면 서버 문구와 [다시 시도]를 보인다", async () => {
@@ -263,6 +424,7 @@ describe("PUBLIC-01 공유 페이지 (FEAT-018)", () => {
     title: "브랜딩 무드보드",
     description: "톤 잡기용",
     coverArt: 1,
+    layout: "card" as const,
     itemCount: 2,
     updatedAt: "2026-12-21T16:00:00.000Z",
     items: [
@@ -309,7 +471,23 @@ describe("PUBLIC-01 공유 페이지 (FEAT-018)", () => {
     expect(within(rows[0]).getByText("그리드 참고")).toBeVisible();
   });
 
-  it("AC-10: 썸네일이 없으면(직접 올린 것 포함) 이미지 대신 회색 면과 사이트 아이콘만 그린다", () => {
+  it("FEAT-020 AC-08: 목록형도 순서·링크·메모가 같다", () => {
+    render(<PublicPage page={{ ...page, layout: "list" }} />);
+    const rows = within(
+      screen.getByRole("list", { name: "링크 목록" }),
+    ).getAllByRole("listitem");
+    expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual(
+      ["Stripe Press", "무인양품"],
+    );
+    const link = within(rows[0]).getByRole("link");
+    expect(link).toHaveAttribute("href", "https://press.stripe.com/");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    // 메모는 링크 이름에 섞이지 않는다
+    expect(link).not.toHaveTextContent("그리드 참고");
+    expect(within(rows[0]).getByText("그리드 참고")).toBeVisible();
+  });
+
+  it("AC-10: 썸네일이 없으면 이미지 대신 회색 면과 사이트 아이콘만 그린다", () => {
     const { container } = render(
       <PublicPage page={{ ...page, items: [page.items[1]] }} />,
     );
