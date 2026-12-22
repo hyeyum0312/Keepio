@@ -320,6 +320,20 @@ describe("PUBLIC-01 공유 페이지 (FEAT-018)", () => {
     );
   });
 
+  it("FEAT-019 AC-03·04: 푸터에 이용약관·개인정보처리방침·신고가 있다", () => {
+    render(<PublicPage page={page} />);
+    const nav = within(screen.getByRole("navigation", { name: "안내" }));
+    expect(
+      nav
+        .getAllByRole("link")
+        .map((a) => [a.textContent, a.getAttribute("href")]),
+    ).toEqual([
+      ["이용약관", "/terms"],
+      ["개인정보처리방침", "/privacy"],
+      ["신고", "/terms#report"],
+    ]);
+  });
+
   it("링크가 0개면 빈 안내를 보이고, 늘 라이트 모드다", () => {
     const { container } = render(
       <PublicPage page={{ ...page, itemCount: 0, items: [] }} />,

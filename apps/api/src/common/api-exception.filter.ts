@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 import { ApiException, type ApiErrorResponse } from "./api-error.js";
+import { isMissingUserError } from "./db-error.js";
 import { currentRequestId } from "./request-context.js";
 
 const logger = new Logger("Error");
@@ -17,6 +18,7 @@ const USER_MESSAGES = {
   validationFailed: "입력한 내용을 확인해 주세요.",
   notFound: "요청한 주소를 찾을 수 없어요.",
   httpError: "요청을 처리하지 못했어요.",
+  unauthenticated: "로그인이 필요해요.",
   internalError: "일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.",
 } as const;
 
@@ -86,6 +88,17 @@ function toErrorBody(
           status === HttpStatus.NOT_FOUND
             ? USER_MESSAGES.notFound
             : USER_MESSAGES.httpError,
+        requestId,
+      },
+    };
+  }
+  // FEAT-019 AC-11. 탈퇴한 계정의 남은 토큰으로 저장하려 했다
+  if (isMissingUserError(exception)) {
+    return {
+      status: HttpStatus.UNAUTHORIZED,
+      payload: {
+        code: "UNAUTHENTICATED",
+        message: USER_MESSAGES.unauthenticated,
         requestId,
       },
     };

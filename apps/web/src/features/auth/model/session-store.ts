@@ -4,6 +4,9 @@ export type AuthStatus = "checking" | "authenticated" | "anonymous";
 
 let accessToken: string | null = null;
 let status: AuthStatus = "checking";
+// 비로그인이 됐을 때 RequireAuth가 보낼 곳. 탈퇴 직후에만 /goodbye로 바뀐다(FEAT-019 AC-09)
+const LOGIN_PATH = "/login";
+let signedOutPath = LOGIN_PATH;
 const listeners = new Set<() => void>();
 
 export function getAccessToken() {
@@ -16,10 +19,20 @@ export function getAuthStatus() {
 
 export function setSession(token: string) {
   accessToken = token;
+  resetSignedOutPath();
   setStatus("authenticated");
 }
 
-export function clearSession() {
+export function getSignedOutPath() {
+  return signedOutPath;
+}
+
+export function resetSignedOutPath() {
+  signedOutPath = LOGIN_PATH;
+}
+
+export function clearSession(nextPath?: string) {
+  if (nextPath) signedOutPath = nextPath;
   accessToken = null;
   setStatus("anonymous");
 }
@@ -41,5 +54,6 @@ function setStatus(next: AuthStatus) {
 export function resetSessionForTest() {
   accessToken = null;
   status = "checking";
+  resetSignedOutPath();
   listeners.clear();
 }

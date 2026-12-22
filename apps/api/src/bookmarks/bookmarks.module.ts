@@ -23,6 +23,7 @@ import { ThumbnailStorage } from "./thumbnail.storage.js";
     { provide: LinkPreviewFetcher, useClass: SafeLinkPreviewFetcher },
   ],
   // FEAT-016. 버킷 안 링크 응답이 썸네일 주소를 같은 방식으로 만든다
-  exports: [BookmarkThumbnailsService],
+  // FEAT-019. 탈퇴할 때 썸네일 파일을 지운다
+  exports: [BookmarkThumbnailsService, ThumbnailStorage],
 })
 export class BookmarksModule {}

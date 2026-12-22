@@ -75,8 +75,8 @@
 | POST             | /api/auth/logout                   | 로그아웃                                                          |
 | POST             | /api/auth/password-reset           | 재설정 요청(+/confirm)                                            |
 | GET              | /api/me                            | 현재 사용자                                                       |
-| GET              | /api/me/withdrawal                 | 탈퇴 전 지워질 개수(FEAT-019, 예정)                               |
-| DELETE           | /api/me                            | 회원 탈퇴, 바로 영구 삭제(ADR-026, 예정)                          |
+| GET              | /api/me/withdrawal                 | 탈퇴 전 지워질 개수(FEAT-019)                                     |
+| DELETE           | /api/me                            | 회원 탈퇴, 바로 영구 삭제(ADR-026)                                |
 | GET              | /api/auth/oauth/providers          | 사용 가능한 소셜 제공자                                           |
 | GET              | /api/auth/oauth/:provider/start    | 소셜 로그인 시작(302)                                             |
 | GET              | /api/auth/oauth/:provider/callback | 소셜 로그인 콜백(302)                                             |

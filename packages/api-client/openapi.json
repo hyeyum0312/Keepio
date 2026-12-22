@@ -382,6 +382,31 @@
           }
         ],
         "tags": ["Me"]
+      },
+      "delete": {
+        "operationId": "AccountController_withdraw",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "계정과 저장한 내용을 모두 지웠다. 되돌릴 수 없다"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Account"]
       }
     },
     "/api/auth/oauth/providers": {
@@ -2248,6 +2273,40 @@
         },
         "tags": ["PublicPages"]
       }
+    },
+    "/api/me/withdrawal": {
+      "get": {
+        "operationId": "AccountController_withdrawalSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Account"]
+      }
     }
   },
   "info": {
@@ -3254,6 +3313,20 @@
           "updatedAt",
           "items"
         ]
+      },
+      "WithdrawalSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "bookmarkCount": {
+            "type": "number",
+            "description": "지워질 링크 수(휴지통 포함)"
+          },
+          "publicationCount": {
+            "type": "number",
+            "description": "닫힐 공유 페이지 수(공유 중인 것만)"
+          }
+        },
+        "required": ["bookmarkCount", "publicationCount"]
       }
     }
   }

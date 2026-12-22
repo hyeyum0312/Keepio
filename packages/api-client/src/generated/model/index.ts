@@ -66,3 +66,4 @@ export * from "./updateBookmarkDto";
 export * from "./updateBucketDto";
 export * from "./updateBucketItemDto";
 export * from "./updateCategoryDto";
+export * from "./withdrawalSummaryResponse";

@@ -11,6 +11,13 @@ const DATE = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
 });
 
+// FEAT-019 AC-03·04. 신고는 약관의 "신고와 공유 중단" 절로 간다
+const INFO_LINKS = [
+  { href: "/terms", label: "이용약관" },
+  { href: "/privacy", label: "개인정보처리방침" },
+  { href: "/terms#report", label: "신고" },
+];
+
 // PUBLIC-01 공유 페이지(FEAT-018 AC-08~11·15). 로그인과 관계없이 같은 화면이고, 늘 라이트 모드다(07-BRAND 4장)
 export function PublicPage({ page }: { page: PublicPageResponse }) {
   return (
@@ -108,6 +115,20 @@ export function PublicPage({ page }: { page: PublicPageResponse }) {
             keepio 시작하기
           </Link>
         </div>
+        <nav
+          aria-label="안내"
+          className="mx-auto flex w-full max-w-[1104px] flex-wrap gap-x-5 px-5 pb-6 text-sm min-[860px]:px-10"
+        >
+          {INFO_LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="inline-flex min-h-11 items-center rounded opacity-80 hover:underline hover:opacity-100 focus-visible:focus-ring"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </footer>
     </div>
   );

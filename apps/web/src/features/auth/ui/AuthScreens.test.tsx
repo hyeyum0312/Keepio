@@ -114,6 +114,28 @@ describe("인증 화면 (FEAT-006)", () => {
       expect(push).toHaveBeenCalledWith("/login?method=email");
     });
 
+    it("FEAT-019 AC-05: 첫 화면에만 소셜 가입의 약관 안내가 있고 새 탭으로 연다", () => {
+      searchParams = new URLSearchParams();
+      stubApi({});
+      const { unmount } = renderWithClient(<LoginForm />);
+      for (const [name, href] of [
+        [/이용약관/, "/terms"],
+        [/개인정보처리방침/, "/privacy"],
+      ] as const) {
+        const link = screen.getByRole("link", { name });
+        expect(link).toHaveAttribute("href", href);
+        expect(link).toHaveAttribute("target", "_blank");
+      }
+      expect(
+        screen.getByText(/만 14세 이상만 가입할 수 있어요/),
+      ).toBeInTheDocument();
+      unmount();
+
+      searchParams = new URLSearchParams("method=email");
+      renderWithClient(<LoginForm />);
+      expect(screen.queryByText(/만 14세 이상만/)).not.toBeInTheDocument();
+    });
+
     it("FEAT-007 AC-03: 마지막에 이메일로 로그인했으면 [이메일로 로그인]에 최근 사용 배지가 붙는다", () => {
       searchParams = new URLSearchParams();
       window.localStorage.setItem("keepio.lastLoginMethod", "email");
@@ -225,6 +247,10 @@ describe("인증 화면 (FEAT-006)", () => {
       const submitButton = screen.getByRole("button", { name: "가입하기" });
 
       expect(submitButton).toBeDisabled();
+      // FEAT-019 AC-03. 입력한 내용이 사라지지 않게 새 탭으로 연다
+      for (const view of screen.getAllByRole("link", { name: /보기/ })) {
+        expect(view).toHaveAttribute("target", "_blank");
+      }
       await userEvent.click(
         screen.getByRole("checkbox", { name: /만 14세 이상/ }),
       );

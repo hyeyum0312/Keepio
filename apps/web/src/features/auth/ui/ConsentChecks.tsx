@@ -1,5 +1,5 @@
 // FEAT-007 AC-06·07, AUTH-02 결정 2·3. 필수 동의 3개. 화면에서만 제출을 막고 서버에 기록하지 않는다(공개 전 후속 작업).
-// 약관 본문(INFO-01·02)은 아직 없어 [보기]는 예정 경로로 연결한다
+// [보기]는 새 탭으로 연다. 입력하던 내용이 사라지지 않게(FEAT-019 AC-03)
 const ITEMS = [
   { key: "age", label: "만 14세 이상이에요" },
   { key: "terms", label: "이용약관 동의", href: "/terms" },
@@ -50,7 +50,9 @@ export function ConsentChecks({
           {"href" in item && (
             <a
               href={item.href}
-              aria-label={`${item.label.replace(" 동의", "")} 보기`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${item.label.replace(" 동의", "")} 보기 (새 탭)`}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1 text-sm text-foreground underline underline-offset-4 focus-visible:focus-ring md:min-h-9"
             >
               보기

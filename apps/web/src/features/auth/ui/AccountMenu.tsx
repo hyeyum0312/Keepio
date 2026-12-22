@@ -83,14 +83,9 @@ export function AccountMenu({
         <Link href="/trash" className={ITEM}>
           휴지통
         </Link>
-        <span
-          role="link"
-          aria-disabled="true"
-          title="준비 중"
-          className={`${ITEM} cursor-default hover:bg-transparent`}
-        >
-          설정<span className="sr-only"> (준비 중)</span>
-        </span>
+        <Link href="/settings" className={ITEM}>
+          설정
+        </Link>
         <div className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm">
           화면 모드
           <ThemeToggle className="size-9!" />

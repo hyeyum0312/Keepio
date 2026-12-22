@@ -3,7 +3,7 @@
 - 경로: `/p/[slug]` · 플랫폼: 웹(비로그인)
 - 관련: FEAT-018 / ADR-025 / ADR-018 / 07-BRAND §4(라이트 고정) / OPEN-QUESTIONS D-05·D-18
 - 시안: [PC](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-PUBLIC01-pc), [모바일(메모 보임)](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-PUBLIC01-m), [상태](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-PUB-states)
-- 마지막 확인: 2026-12-22 (브랜치 `feat/bucket-price`, FEAT-018 구현)
+- 마지막 확인: 2026-12-22 (브랜치 `feat/bucket-price`, FEAT-018·019 구현)
 
 ## 목적
 
@@ -19,7 +19,7 @@
 1. [구현] 머리: 버킷 이름(PC 48px, 모바일 32px) · 설명(없으면 숨김) · "링크 N개 · 2026년 12월 22일 업데이트" | 표지. PC는 좌우 2단, 모바일은 표지가 위.
 2. [구현] 링크 카드 격자: PC 3열, 860px 이하 2열, 480px 이하 1열.
 3. [구현] 푸터(잉크 배경): 로고 · "나도 링크를 모아 공유해 보세요" · [keepio 시작하기].
-   - [예정] 그 아래 이용약관 · 개인정보처리방침 · 신고(`/terms#report`) 링크(FEAT-019 AC-03·04).
+   - [구현] 그 아래 이용약관 · 개인정보처리방침 · 신고(`/terms#report`) 링크(FEAT-019 AC-03·04).
 
 ## 요소별 규칙
 

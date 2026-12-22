@@ -48,6 +48,15 @@ export function confirmPendingSocialLogin() {
   }
 }
 
+// FEAT-019 AC-09. 탈퇴하면 이 브라우저에 남긴 기록도 지운다
+export function forgetLastLoginMethod() {
+  try {
+    window.localStorage.removeItem(LAST_KEY);
+  } catch {
+    // 저장소를 못 쓰면 남은 기록도 없다
+  }
+}
+
 // 화면이 열릴 때 한 번 읽는다. 서버 렌더에서는 배지 없음(저장소가 없다)
 const noop = () => () => {};
 export function useLastLoginMethod(): LoginMethod | null {
