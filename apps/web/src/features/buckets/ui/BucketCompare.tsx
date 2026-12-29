@@ -11,7 +11,7 @@ import {
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
 import { FormError, Notice } from "@/shared/ui/FormParts";
 import { useToast } from "@/shared/ui/Toast";
-import { charCount } from "../lib/relative-time";
+import { charCount } from "@/shared/lib/char-count";
 import {
   type BucketItemResponse,
   useBucket,

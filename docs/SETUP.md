@@ -197,3 +197,27 @@ npm run dev:api                       # api (다른 터미널에서 npm run dev:
 - Render Free는 15분 쉬면 잠들어 첫 요청이 30초쯤 걸린다. Neon Free도 쉬면 멈췄다 깬다.
 - 기획·디자인 보기(`/preview/design`)는 Vercel에 `NEXT_PUBLIC_SHOW_DEV_TOOLS=true`가 있을 때만 배포 사이트에 열린다(dev 프로젝트만, 운영에는 넣지 않음).
 - `NEXT_PUBLIC_*`·`API_PROXY_TARGET`은 빌드할 때 들어가므로 바꾸면 Vercel에서 Redeploy한다.
+
+## 11. 신고받은 공유 페이지 끄기 (운영자)
+
+신고는 keepio.link@gmail.com로 온다(`/terms#report`). 운영자 화면은 아직 없어(D-10) DB에서 직접 끈다. Neon 콘솔의 SQL Editor에서 실행한다. `abc123` 자리에 신고받은 주소 `/p/` 뒤의 글자를 넣는다.
+
+먼저 맞는 페이지인지 확인한다.
+
+```sql
+SELECT p.slug, p.is_active, b.title, u.email
+FROM publications p
+JOIN buckets b ON b.id = p.bucket_id
+JOIN workspaces w ON w.id = b.workspace_id
+JOIN users u ON u.id = w.owner_user_id
+WHERE p.slug = 'abc123';
+```
+
+끈다. 바로 404가 된다. `UPDATE 1`이 나와야 한다.
+
+```sql
+UPDATE publications SET is_active = false WHERE slug = 'abc123';
+```
+
+- 끈 뒤 위에서 확인한 이메일로 이유를 알린다(약관 7절). 이메일이 없는 소셜 계정은 알릴 방법이 없다.
+- 주인이 앱에서 다시 켤 수 있다. 운영자가 막아 두는 기능은 D-10에서 정한다.

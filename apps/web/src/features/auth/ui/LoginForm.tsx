@@ -89,11 +89,37 @@ function LoginScreen() {
           <p className="text-center text-caption leading-normal text-muted-foreground">
             카카오·Google은 처음이면 자동으로 가입돼요.
           </p>
+          <SocialSignupNotice />
         </div>
       )}
       <Divider />
       <SignupLink />
     </AuthStage>
+  );
+}
+
+// FEAT-019 AC-05. 소셜 가입은 동의 화면이 없어 누르기 전에 알린다
+function SocialSignupNotice() {
+  return (
+    <p className="text-center text-caption leading-relaxed break-keep text-muted-foreground">
+      가입하면 <NewTabLink href="/terms">이용약관</NewTabLink>에 동의하고{" "}
+      <NewTabLink href="/privacy">개인정보처리방침</NewTabLink>을 확인한 것으로
+      봐요. 만 14세 이상만 가입할 수 있어요.
+    </p>
+  );
+}
+
+function NewTabLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="rounded text-foreground underline underline-offset-3 focus-visible:focus-ring"
+    >
+      {children}
+      <span className="sr-only"> (새 탭)</span>
+    </a>
   );
 }
 

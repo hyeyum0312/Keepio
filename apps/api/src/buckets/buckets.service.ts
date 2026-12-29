@@ -25,7 +25,7 @@ import {
 } from "./lib/bucket-text.js";
 
 const TITLE_INVALID_MESSAGE = "버킷 이름은 1~40자로 입력해 주세요.";
-const DESCRIPTION_TOO_LONG_MESSAGE = "설명은 200자까지 입력할 수 있어요.";
+const DESCRIPTION_TOO_LONG_MESSAGE = "상세정보는 200자까지 입력할 수 있어요.";
 const NOTE_TOO_LONG_MESSAGE = "메모는 500자까지 입력할 수 있어요.";
 const NOTHING_TO_UPDATE_MESSAGE = "고칠 내용을 보내 주세요.";
 const BUCKET_NOT_FOUND_MESSAGE = "버킷을 찾을 수 없어요.";

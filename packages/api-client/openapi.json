@@ -382,6 +382,31 @@
           }
         ],
         "tags": ["Me"]
+      },
+      "delete": {
+        "operationId": "AccountController_withdraw",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "계정과 저장한 내용을 모두 지웠다. 되돌릴 수 없다"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Account"]
       }
     },
     "/api/auth/oauth/providers": {
@@ -2248,6 +2273,40 @@
         },
         "tags": ["PublicPages"]
       }
+    },
+    "/api/me/withdrawal": {
+      "get": {
+        "operationId": "AccountController_withdrawalSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Account"]
+      }
     }
   },
   "info": {
@@ -2828,13 +2887,18 @@
             "type": "boolean",
             "description": "버킷 메모도 보이는지"
           },
+          "layout": {
+            "type": "string",
+            "enum": ["card", "list"],
+            "description": "링크 보기 방식"
+          },
           "publishedAt": {
             "type": "string",
             "format": "date-time",
             "description": "마지막으로 공유를 켠 시각"
           }
         },
-        "required": ["slug", "active", "showNotes", "publishedAt"]
+        "required": ["slug", "active", "showNotes", "layout", "publishedAt"]
       },
       "BucketResponse": {
         "type": "object",
@@ -3114,9 +3178,14 @@
           "showNotes": {
             "type": "boolean",
             "description": "버킷 메모도 공유 페이지에 보일지"
+          },
+          "layout": {
+            "type": "string",
+            "enum": ["card", "list"],
+            "description": "링크 보기 방식: 카드형 또는 목록형"
           }
         },
-        "required": ["active", "showNotes"]
+        "required": ["active", "showNotes", "layout"]
       },
       "PublicationListItemResponse": {
         "type": "object",
@@ -3128,6 +3197,11 @@
           },
           "title": {
             "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "버킷 상세정보(FEAT-020 공유 관리에서 고친다)"
           },
           "coverArt": {
             "type": "number",
@@ -3142,7 +3216,14 @@
             "$ref": "#/components/schemas/PublicationResponse"
           }
         },
-        "required": ["id", "title", "coverArt", "itemCount", "publication"]
+        "required": [
+          "id",
+          "title",
+          "description",
+          "coverArt",
+          "itemCount",
+          "publication"
+        ]
       },
       "PublicationListResponse": {
         "type": "object",
@@ -3188,7 +3269,7 @@
           },
           "thumbnail": {
             "nullable": true,
-            "description": "없거나 직접 올린 썸네일이면 null",
+            "description": "썸네일이 없으면 null",
             "type": "object",
             "allOf": [
               {
@@ -3231,6 +3312,11 @@
             "maximum": 7,
             "description": "표지 그림 번호"
           },
+          "layout": {
+            "type": "string",
+            "enum": ["card", "list"],
+            "description": "링크 보기 방식"
+          },
           "itemCount": {
             "type": "number"
           },
@@ -3250,10 +3336,25 @@
           "title",
           "description",
           "coverArt",
+          "layout",
           "itemCount",
           "updatedAt",
           "items"
         ]
+      },
+      "WithdrawalSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "bookmarkCount": {
+            "type": "number",
+            "description": "지워질 링크 수(휴지통 포함)"
+          },
+          "publicationCount": {
+            "type": "number",
+            "description": "닫힐 공유 페이지 수(공유 중인 것만)"
+          }
+        },
+        "required": ["bookmarkCount", "publicationCount"]
       }
     }
   }

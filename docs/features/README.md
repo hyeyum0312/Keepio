@@ -28,3 +28,5 @@
 | FEAT-015 | [즐겨찾기(★)·홈 미리보기·⋯ 메뉴 공유](favorites.md)           | Implemented |
 | FEAT-016 | [버킷: 만들기·넣기·순서·버킷 메모·비교](buckets.md)           | Implemented |
 | FEAT-018 | [공유 페이지: 버킷을 링크 하나로 공유하기](bucket-publish.md) | Implemented |
+| FEAT-019 | [약관·개인정보처리방침과 회원 탈퇴](legal-withdrawal.md)      | Implemented |
+| FEAT-020 | [공유 관리: 정보 수정·보기 방식](share-manage.md)             | Implemented |

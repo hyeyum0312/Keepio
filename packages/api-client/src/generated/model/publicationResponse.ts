@@ -4,6 +4,7 @@
  * keepio API
  * OpenAPI spec version: 0.1.0
  */
+import type { PublicationResponseLayout } from "./publicationResponseLayout";
 
 export interface PublicationResponse {
   /** 공유 주소 /p/{slug}. 껐다 켜도 같다 */
@@ -12,6 +13,8 @@ export interface PublicationResponse {
   active: boolean;
   /** 버킷 메모도 보이는지 */
   showNotes: boolean;
+  /** 링크 보기 방식 */
+  layout: PublicationResponseLayout;
   /** 마지막으로 공유를 켠 시각 */
   publishedAt: string;
 }

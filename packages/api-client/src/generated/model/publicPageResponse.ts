@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PublicPageItemResponse } from "./publicPageItemResponse";
+import type { PublicPageResponseLayout } from "./publicPageResponseLayout";
 
 export interface PublicPageResponse {
   title: string;
@@ -16,6 +17,8 @@ export interface PublicPageResponse {
    * @maximum 7
    */
   coverArt: number;
+  /** 링크 보기 방식 */
+  layout: PublicPageResponseLayout;
   itemCount: number;
   updatedAt: string;
   /** 버킷의 직접 순서 */

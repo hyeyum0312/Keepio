@@ -11,6 +11,11 @@ export interface PublicationListItemResponse {
   id: string;
   title: string;
   /**
+   * 버킷 상세정보(FEAT-020 공유 관리에서 고친다)
+   * @nullable
+   */
+  description: string | null;
+  /**
    * 중성 아트 번호(0~7). null이면 화면이 버킷 ID로 고른다
    * @nullable
    */

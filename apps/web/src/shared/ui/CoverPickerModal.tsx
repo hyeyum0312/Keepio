@@ -7,9 +7,9 @@ import {
   DEFAULT_BUCKET_ART,
   bucketCover,
 } from "@/shared/lib/bucket-art";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "@/shared/ui/Modal";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, Modal } from "./Modal";
 
-// BKT-01·02 ⋯ "표지 바꾸기": 중성 아트 8장 중 하나 또는 "자동"(버킷 ID로 정한 그림). 이미지 올리기는 D-28
+// 버킷 ⋯ 메뉴(BKT-01·02)와 공유 관리(BKT-02-M2)의 "표지 바꾸기": 중성 아트 8장 중 하나 또는 "자동"(버킷 ID로 정한 그림). 이미지 올리기는 D-28
 export function CoverPickerModal({
   bucket,
   onSave,

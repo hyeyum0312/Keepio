@@ -48,4 +48,13 @@ describe("계정 메뉴 (FEAT-009)", () => {
     await userEvent.click(screen.getByLabelText("계정 메뉴"));
     expect(screen.queryByText("개발용")).not.toBeInTheDocument();
   });
+
+  it("[설정]이 /settings로 간다 (FEAT-019 AC-06)", async () => {
+    renderMenu();
+    await userEvent.click(screen.getByLabelText("계정 메뉴"));
+    expect(screen.getByRole("link", { name: "설정" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
+  });
 });

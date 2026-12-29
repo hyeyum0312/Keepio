@@ -4,10 +4,13 @@
  * keepio API
  * OpenAPI spec version: 0.1.0
  */
+import type { SetPublicationDtoLayout } from "./setPublicationDtoLayout";
 
 export interface SetPublicationDto {
   /** true면 공유를 켜고 false면 끈다 */
   active: boolean;
   /** 버킷 메모도 공유 페이지에 보일지 */
   showNotes: boolean;
+  /** 링크 보기 방식: 카드형 또는 목록형 */
+  layout: SetPublicationDtoLayout;
 }
