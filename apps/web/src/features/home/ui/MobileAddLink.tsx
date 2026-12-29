@@ -52,7 +52,7 @@ export function MobileAddLink({
 
   useEffect(() => {
     if (!open) return;
-    sheetRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+    sheetRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
     function onKey(e: KeyboardEvent) {
       // 안쪽(카테고리 고르기 Popover 등)이 이미 닫으며 처리한 Esc는 넘긴다
       if (e.key === "Escape" && !e.defaultPrevented) onOpenChange(false);
@@ -136,7 +136,7 @@ export function MobileAddLink({
             />
             <div className="-mt-1 flex items-center justify-between">
               <h2 id={titleId} className="text-lg font-bold">
-                링크 추가
+                저장
               </h2>
               <button
                 type="button"
@@ -149,7 +149,7 @@ export function MobileAddLink({
             </div>
             {/* 홈 v3 모바일 시트 시안: 초록 안내 한 줄 + 큰 밑줄 칸 + 전체 폭 [저장](2026-12-01) */}
             <p className="text-[13px] text-muted-foreground">
-              링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요.
+              링크, 글, 이미지를 붙여넣으세요. 알아서 나눠 저장해요.
             </p>
             <SaveBookmarkForm
               onSaved={(id) => {

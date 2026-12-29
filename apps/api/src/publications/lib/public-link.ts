@@ -10,10 +10,13 @@ export function toPublicLink(
   showNotes: boolean,
   thumbnails: Pick<BookmarkThumbnailsService, "publicPath">,
 ): PublicPageItemResponse {
+  // 조회에서 링크만 고른다(PUBLIC_BOOKMARK_WHERE). DB CHECK로 링크에는 늘 주소가 있다
+  const url = bookmark.originalUrl;
+  if (url === null) throw new Error("공유 페이지에 링크가 아닌 항목이 섞였다");
   return {
-    url: withoutCredentials(bookmark.originalUrl),
+    url: withoutCredentials(url),
     title: displayTitle(bookmark),
-    siteHost: siteHost(bookmark.originalUrl),
+    siteHost: siteHost(url),
     thumbnail: publicThumbnail(bookmark, thumbnails),
     faviconUrl: bookmark.faviconUrl,
     note: showNotes ? note : null,

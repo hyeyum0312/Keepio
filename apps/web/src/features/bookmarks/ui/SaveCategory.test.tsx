@@ -44,7 +44,7 @@ describe("링크 저장 시 카테고리 (FEAT-008 AC-18)", () => {
     );
 
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://example.com/a",
     );
     await userEvent.click(
@@ -80,11 +80,11 @@ describe("링크 저장 시 카테고리 (FEAT-008 AC-18)", () => {
     );
 
     // 다음 저장은 미분류(카테고리를 비웠다). 칸은 비워졌지만 user-event가 기억한 값이 남아 있어 한 번 지우고 친다
-    const url = screen.getByLabelText("링크 주소");
+    const url = screen.getByLabelText("저장할 링크나 글");
     expect(url).toHaveValue("");
     await userEvent.clear(url);
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://example.com/b",
     );
     await userEvent.click(screen.getByRole("button", { name: "저장" }));

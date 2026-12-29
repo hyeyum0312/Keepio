@@ -13,7 +13,9 @@ export {
   useRenameBookmark,
 } from "./model/useRenameBookmark";
 // FEAT-016 버킷 화면이 링크 줄·수정 모달·아이콘을 함께 쓴다
-export { BookmarkThumb } from "./ui/BookmarkThumb";
+export { BookmarkThumb, thumbProps } from "./ui/BookmarkThumb";
+export { EntryLink } from "./ui/EntryLink";
+export { entrySubtitle, KIND_LABEL } from "./lib/entry-kind";
 export { LinkEditModal } from "./ui/LinkEditModal";
 export { LinkIcon } from "./ui/LinkIcons";
 export {

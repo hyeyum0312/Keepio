@@ -17,6 +17,9 @@ function sample(
 ) {
   return {
     id: `preview-${n}`,
+    kind: "link" as const,
+    bodyPreview: null,
+    bodyLength: null,
     url,
     normalizedUrl: url,
     createdAt: new Date(Date.UTC(2026, 10, 19 - n)).toISOString(),

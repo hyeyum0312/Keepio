@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
+import { withEul } from "@/shared/lib/josa";
 import { submit } from "@/shared/lib/server-message";
 import { FormError, Notice } from "@/shared/ui/FormParts";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
@@ -19,7 +20,9 @@ import {
   useInvalidateBookmarkLists,
 } from "../model/useBookmarkPages";
 import { shareLink } from "../lib/share-link";
-import { BookmarkThumb } from "./BookmarkThumb";
+import { entrySubtitle, KIND_LABEL } from "../lib/entry-kind";
+import { BookmarkThumb, thumbProps } from "./BookmarkThumb";
+import { EntryLink } from "./EntryLink";
 import { FavoriteButton } from "./FavoriteButton";
 import { LinkEditModal } from "./LinkEditModal";
 import { LinkIcon } from "./LinkIcons";
@@ -91,8 +94,8 @@ export function BookmarkList({
     return () => clearTimeout(timer);
   }, [notice]);
 
-  async function share(b: BookmarkResponse) {
-    const result = await shareLink(b.url, b.displayTitle);
+  async function share(url: string, title: string) {
+    const result = await shareLink(url, title);
     if (result === "copied") setNotice("링크를 복사했어요.");
     else if (result === "failed")
       setActionError("링크를 복사하지 못했어요. 다시 시도해 주세요.");
@@ -144,6 +147,7 @@ export function BookmarkList({
   const editing = active ? items.find((b) => b.id === editId) : undefined;
 
   function action(b: BookmarkResponse) {
+    const { url } = b;
     return active ? (
       // FEAT-015: ★은 메뉴 밖에서 한 번에 켜고 끈다. ⋯ 메뉴 = 수정 · 공유 | 삭제
       <div className="flex shrink-0 items-center">
@@ -159,7 +163,8 @@ export function BookmarkList({
           disabled={pendingId === b.id}
           onEdit={() => setEditId(b.id)}
           onAddToBucket={onAddToBucket ? () => onAddToBucket(b.id) : undefined}
-          onShare={() => void share(b)}
+          // 메모·이미지는 보낼 주소가 없다
+          onShare={url ? () => void share(url, b.displayTitle) : undefined}
           onDelete={() => setDeleteTarget(b)}
         />
       </div>
@@ -179,9 +184,7 @@ export function BookmarkList({
   function thumb(b: BookmarkResponse) {
     return (
       <BookmarkThumb
-        pageUrl={b.url}
-        faviconUrl={b.faviconUrl}
-        thumbnail={b.thumbnail}
+        {...thumbProps(b)}
         variant={view === "list" ? "row" : "card"}
         select={
           active && selection
@@ -201,6 +204,7 @@ export function BookmarkList({
     return (
       <LinkText
         bookmark={b}
+        onOpen={active ? () => setEditId(b.id) : undefined}
         bucketLimit={view === "list" ? 2 : 1}
         onAddTitle={
           active && b.titleSource === "site" ? () => setEditId(b.id) : undefined
@@ -273,8 +277,8 @@ export function BookmarkList({
       )}
       {deleteTarget && (
         <ConfirmDialog
-          title="링크를 삭제할까요?"
-          description={`‘${deleteTarget.displayTitle}’ 링크를 휴지통으로 옮겨요. 휴지통에서 복구할 수 있어요.`}
+          title={`${withEul(KIND_LABEL[deleteTarget.kind])} 삭제할까요?`}
+          description={`‘${deleteTarget.displayTitle}’ ${withEul(KIND_LABEL[deleteTarget.kind])} 휴지통으로 옮겨요. 휴지통에서 복구할 수 있어요.`}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => act(deleteTarget.id)}
         />
@@ -296,10 +300,13 @@ export function BookmarkList({
 
 function LinkText({
   bookmark: b,
+  onOpen,
   bucketLimit,
   onAddTitle,
 }: {
   bookmark: BookmarkResponse;
+  // 메모·이미지 제목을 누르면 수정 모달(FEAT-014 AC-07). 휴지통에서는 없다
+  onOpen?: () => void;
   // FEAT-016 AC-11. 버킷 알약을 몇 개까지 보일지(PC 목록형 2개, 카드형 1개, 모바일은 늘 1개)
   bucketLimit: number;
   // 제목을 못 받아 사이트 이름으로 보이는 링크(FEAT-011 AC-04)
@@ -308,14 +315,13 @@ function LinkText({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex min-w-0 items-baseline gap-2">
-        <a
-          href={b.url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <EntryLink
+          bookmark={b}
+          onOpen={onOpen}
           className="block max-w-2xl min-w-0 truncate text-base font-bold hover:underline focus-visible:focus-ring"
         >
           {b.displayTitle}
-        </a>
+        </EntryLink>
         {onAddTitle && (
           <button
             type="button"
@@ -327,7 +333,9 @@ function LinkText({
           </button>
         )}
       </div>
-      <p className="truncate text-sm text-muted-foreground">{host(b.url)}</p>
+      <p className="truncate text-sm text-muted-foreground">
+        {entrySubtitle(b)}
+      </p>
       {/* 분류 줄(2026-11-22): 카테고리 → 버킷 → 태그 순. 모양으로 종류를 구분한다(카테고리 폴더 + 테두리,
           버킷 버킷 아이콘 + 진한 테두리, 태그 회색 #). 미분류면 카테고리 칩을 그리지 않고, 모두 없으면 줄을 그리지 않는다 */}
       {(b.category || b.buckets.length > 0 || b.tags.length > 0) && (
@@ -388,8 +396,4 @@ function LinkText({
 
 function menuId(id: string) {
   return `row-menu-${id}`;
-}
-
-function host(url: string) {
-  return URL.parse(url)?.host ?? url;
 }

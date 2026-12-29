@@ -7,6 +7,9 @@ type Bookmark = {
   id: string;
   url: string;
   normalizedUrl: string;
+  kind: string;
+  bodyPreview: null;
+  bodyLength: null;
   createdAt: string;
   deletedAt: string | null;
   title: string | null;
@@ -21,6 +24,9 @@ function bookmark(n: number, deleted = false): Bookmark {
     id: `id-${n}`,
     url: `https://example.com/${n}`,
     normalizedUrl: `https://example.com/${n}`,
+    kind: "link",
+    bodyPreview: null,
+    bodyLength: null,
     createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
     deletedAt: deleted ? new Date().toISOString() : null,
     // FEAT-010 필드. 목록 표시 제목은 서버 값을 그대로 쓴다
@@ -167,13 +173,13 @@ describe("북마크 화면 (FEAT-002)", () => {
     const before = server.listCalls("active");
 
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://new.example",
     );
     await userEvent.click(screen.getByRole("button", { name: "저장" }));
 
     await vi.waitFor(() => expect(links()[0]).toBe("https://new.example"));
-    expect(screen.getByLabelText("링크 주소")).toHaveValue("");
+    expect(screen.getByLabelText("저장할 링크나 글")).toHaveValue("");
     expect(server.listCalls("active")).toBeGreaterThan(before);
   });
 
@@ -187,7 +193,7 @@ describe("북마크 화면 (FEAT-002)", () => {
       });
     renderPanel();
 
-    await userEvent.type(screen.getByLabelText("링크 주소"), "nope");
+    await userEvent.type(screen.getByLabelText("저장할 링크나 글"), "nope");
     await userEvent.click(screen.getByRole("button", { name: "저장" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -208,7 +214,7 @@ describe("북마크 화면 (FEAT-002)", () => {
     await screen.findByText("저장한 링크가 없어요.");
 
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://example.com/5",
     );
     await userEvent.click(screen.getByRole("button", { name: "저장" }));

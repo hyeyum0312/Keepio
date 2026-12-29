@@ -20,3 +20,10 @@ export function withEun(word: string): string {
   if (f === null) return `${word}은(는)`;
   return `${word}${f === 0 ? "는" : "은"}`;
 }
+
+// 받침 없으면 "를", 있으면 "을"
+export function withEul(word: string): string {
+  const f = finalConsonant(word);
+  if (f === null) return `${word}을(를)`;
+  return `${word}${f === 0 ? "를" : "을"}`;
+}

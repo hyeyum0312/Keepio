@@ -3,10 +3,13 @@
 import { apiUrl } from "@keepio/api-client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
+  entrySubtitle,
   FavoriteLinks,
+  LinkEditModal,
   SaveLinkCard,
   ServerMessageError,
   useBookmarkPages,
+  useInvalidateBookmarkLists,
   useRenameBookmark,
 } from "@/features/bookmarks";
 import {
@@ -77,11 +80,16 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   // 사용자가 열고 닫기 전에는 /?save=1 + 모바일이면 열린 채로 시작한다
   const [sheet, setSheet] = useState<boolean | null>(null);
   const sheetOpen = sheet ?? (openSave && mobile);
-  const items: TriageLink[] = (
-    pages.data?.pages.flatMap((p) => p.items) ?? []
-  ).map((b) => ({
+  const loaded = pages.data?.pages.flatMap((p) => p.items) ?? [];
+  // 최근 추가한 메모·이미지를 눌러 연 수정 모달(FEAT-014 AC-07)
+  const invalidate = useInvalidateBookmarkLists();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = loaded.find((b) => b.id === openId);
+  const items: TriageLink[] = loaded.map((b) => ({
     id: b.id,
     url: b.url,
+    memo: b.bodyPreview,
+    meta: b.kind === "link" ? undefined : entrySubtitle(b),
     title: b.title,
     displayTitle: b.displayTitle,
     thumbnailUrl:
@@ -138,103 +146,120 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
     pages.data !== undefined && !pages.hasNextPage && items.length === 0;
 
   return (
-    <HomeView
-      sample={showSample}
-      favorites={
-        favoriteItems.length > 0 ? (
-          <FavoriteLinks
-            items={favoriteItems}
-            // 최근 추가한 링크 옆(좁은 칸)에 놓이면 세로 목록(FEAT-009 AC-14)
-            layout={queue.current ? "list" : "cards"}
+    <>
+      <HomeView
+        sample={showSample}
+        favorites={
+          favoriteItems.length > 0 ? (
+            <FavoriteLinks
+              items={favoriteItems}
+              // 최근 추가한 링크 옆(좁은 칸)에 놓이면 세로 목록(FEAT-009 AC-14)
+              layout={queue.current ? "list" : "cards"}
+            />
+          ) : undefined
+        }
+        favoriteCount={categories.data?.favoriteCount}
+        // 시트가 열린 동안에는 같은 폼이 두 개가 되지 않게 PC 카드를 뺀다(시트는 모바일에서만 열린다)
+        savePanel={
+          sheetOpen ? undefined : <SaveLinkCard onSaved={queue.show} />
+        }
+        mobileAdd={
+          <MobileAddLink
+            open={sheetOpen}
+            onOpenChange={setSheet}
+            tip={showSample}
+            onSaved={queue.show}
           />
-        ) : undefined
-      }
-      favoriteCount={categories.data?.favoriteCount}
-      // 시트가 열린 동안에는 같은 폼이 두 개가 되지 않게 PC 카드를 뺀다(시트는 모바일에서만 열린다)
-      savePanel={sheetOpen ? undefined : <SaveLinkCard onSaved={queue.show} />}
-      mobileAdd={
-        <MobileAddLink
-          open={sheetOpen}
-          onOpenChange={setSheet}
-          tip={showSample}
-          onSaved={queue.show}
+        }
+        triage={
+          showSample ? (
+            <TriageRow link={SAMPLE_TRIAGE} createCategory onSkip={() => {}} />
+          ) : queue.current ? (
+            <TriageRow
+              // 링크가 바뀌면 줄 상태(고른 카테고리·만들기 입력)를 새로 시작한다
+              key={queue.current.id}
+              createCategory
+              link={queue.current}
+              categories={categories.data?.items ?? []}
+              categoriesStatus={categories.status}
+              onRetryCategories={() => void categories.refetch()}
+              onCreate={(name) => createAndApply(queue.current!.id, name)}
+              onPin={(categoryId, pinned) => void setPinned(categoryId, pinned)}
+              // 저장이 끝난 뒤에만 다음 링크로 넘긴다. 실패하면 이 링크에 남아 서버 문구를 보여 준다
+              onSave={async (categoryId) => {
+                const id = queue.current!.id;
+                const message = await applyCategory(id, categoryId);
+                if (!message) queue.skip(id);
+                return message;
+              }}
+              onSkip={() => queue.skip(queue.current!.id)}
+              onOpen={() => setOpenId(queue.current!.id)}
+              onRename={(title) => rename(queue.current!.id, title)}
+              // 다 정리한 뒤(최근 추가한 링크): 카테고리는 칩, 바꾸기는 ⋯ 메뉴(FEAT-009 AC-18)
+              mode={sorting ? "sort" : "recent"}
+              onChangeCategory={(categoryId) =>
+                applyCategory(queue.current!.id, categoryId)
+              }
+            />
+          ) : triageBusy ? (
+            <TriageStatus pages={pages} />
+          ) : null
+        }
+        triageCount={exactCount}
+        triageTitle={
+          !showSample && sorting ? "정리할 링크" : "최근 추가한 링크"
+        }
+        buckets={
+          showSample
+            ? SAMPLE_BUCKETS
+            : (bucketList.data ?? []).slice(0, HOME_BUCKETS).map((b) => ({
+                id: b.id,
+                name: b.title,
+                description: b.description ?? undefined,
+                art:
+                  b.coverArt === null
+                    ? undefined
+                    : DEFAULT_BUCKET_ART[b.coverArt],
+                href: `/buckets/${b.id}`,
+              }))
+        }
+        bucketCount={bucketList.data?.length}
+        bucketAction={
+          showSample || !bucketList.data ? undefined : (
+            <NewBucket className="flex aspect-[16/10] w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-border text-sm font-semibold text-foreground/85 hover:bg-surface focus-visible:focus-ring">
+              + {bucketList.data.length === 0 ? "첫 버킷 만들기" : "새 버킷"}
+            </NewBucket>
+          )
+        }
+        pages={
+          showSample
+            ? SAMPLE_PAGES
+            : (sharedPages.data ?? []).slice(0, HOME_PAGES).map((p) => {
+                const address = pageAddress(p.publication.slug);
+                return {
+                  id: p.id,
+                  title: p.title,
+                  url: displayAddress(address),
+                  isPublic: true,
+                  href: `/buckets/${p.id}`,
+                  copyAddress: address,
+                };
+              })
+        }
+        pageCount={sharedPages.data?.length}
+        pagesHref={showSample ? undefined : "/publications"}
+      />
+      {opened && (
+        <LinkEditModal
+          key={opened.id}
+          bookmark={opened}
+          onClose={(saved) => {
+            setOpenId(null);
+            if (saved) void invalidate();
+          }}
         />
-      }
-      triage={
-        showSample ? (
-          <TriageRow link={SAMPLE_TRIAGE} createCategory onSkip={() => {}} />
-        ) : queue.current ? (
-          <TriageRow
-            // 링크가 바뀌면 줄 상태(고른 카테고리·만들기 입력)를 새로 시작한다
-            key={queue.current.id}
-            createCategory
-            link={queue.current}
-            categories={categories.data?.items ?? []}
-            categoriesStatus={categories.status}
-            onRetryCategories={() => void categories.refetch()}
-            onCreate={(name) => createAndApply(queue.current!.id, name)}
-            onPin={(categoryId, pinned) => void setPinned(categoryId, pinned)}
-            // 저장이 끝난 뒤에만 다음 링크로 넘긴다. 실패하면 이 링크에 남아 서버 문구를 보여 준다
-            onSave={async (categoryId) => {
-              const id = queue.current!.id;
-              const message = await applyCategory(id, categoryId);
-              if (!message) queue.skip(id);
-              return message;
-            }}
-            onSkip={() => queue.skip(queue.current!.id)}
-            onRename={(title) => rename(queue.current!.id, title)}
-            // 다 정리한 뒤(최근 추가한 링크): 카테고리는 칩, 바꾸기는 ⋯ 메뉴(FEAT-009 AC-18)
-            mode={sorting ? "sort" : "recent"}
-            onChangeCategory={(categoryId) =>
-              applyCategory(queue.current!.id, categoryId)
-            }
-          />
-        ) : triageBusy ? (
-          <TriageStatus pages={pages} />
-        ) : null
-      }
-      triageCount={exactCount}
-      triageTitle={!showSample && sorting ? "정리할 링크" : "최근 추가한 링크"}
-      buckets={
-        showSample
-          ? SAMPLE_BUCKETS
-          : (bucketList.data ?? []).slice(0, HOME_BUCKETS).map((b) => ({
-              id: b.id,
-              name: b.title,
-              description: b.description ?? undefined,
-              art:
-                b.coverArt === null
-                  ? undefined
-                  : DEFAULT_BUCKET_ART[b.coverArt],
-              href: `/buckets/${b.id}`,
-            }))
-      }
-      bucketCount={bucketList.data?.length}
-      bucketAction={
-        showSample || !bucketList.data ? undefined : (
-          <NewBucket className="flex aspect-[16/10] w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-border text-sm font-semibold text-foreground/85 hover:bg-surface focus-visible:focus-ring">
-            + {bucketList.data.length === 0 ? "첫 버킷 만들기" : "새 버킷"}
-          </NewBucket>
-        )
-      }
-      pages={
-        showSample
-          ? SAMPLE_PAGES
-          : (sharedPages.data ?? []).slice(0, HOME_PAGES).map((p) => {
-              const address = pageAddress(p.publication.slug);
-              return {
-                id: p.id,
-                title: p.title,
-                url: displayAddress(address),
-                isPublic: true,
-                href: `/buckets/${p.id}`,
-                copyAddress: address,
-              };
-            })
-      }
-      pageCount={sharedPages.data?.length}
-      pagesHref={showSample ? undefined : "/publications"}
-    />
+      )}
+    </>
   );
 }
 

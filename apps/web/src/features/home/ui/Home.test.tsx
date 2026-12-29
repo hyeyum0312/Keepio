@@ -30,6 +30,9 @@ function link(n: number): {
   id: string;
   url: string;
   normalizedUrl: string;
+  kind: string;
+  bodyPreview: null;
+  bodyLength: null;
   createdAt: string;
   deletedAt: null;
   title: null;
@@ -45,6 +48,9 @@ function link(n: number): {
     id: `id-${n}`,
     url: `https://site${n}.example/page`,
     normalizedUrl: `https://site${n}.example/page`,
+    kind: "link",
+    bodyPreview: null,
+    bodyLength: null,
     createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
     deletedAt: null,
     // FEAT-010 필드. 제목이 없으면 서버가 도메인을 표시 제목으로 준다
@@ -282,9 +288,7 @@ describe("홈 (FEAT-009)", () => {
       screen.queryByRole("button", { name: "링크 복사" }),
     ).not.toBeInTheDocument();
     // PC 저장 카드는 늘 맨 위에 있다
-    expect(
-      screen.getByRole("region", { name: "링크 저장" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "저장" })).toBeInTheDocument();
   });
 
   it("링크가 있으면 예시를 보여 주지 않고 개수를 보여 준다", async () => {
@@ -295,9 +299,7 @@ describe("홈 (FEAT-009)", () => {
     await screen.findByRole("link", { name: "site1.example" });
     expect(heading).not.toHaveTextContent("예시");
     expect(heading).toHaveTextContent("1개");
-    expect(
-      screen.getByRole("region", { name: "링크 저장" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "저장" })).toBeInTheDocument();
   });
 
   it("카테고리가 하나도 없으면 [카테고리 만들기] [저장] [건너뛰기] 순서. 저장은 만들기 전까지 누를 수 없다 (FEAT-008 AC-13)", async () => {
@@ -448,9 +450,7 @@ describe("홈 (FEAT-009)", () => {
   it("링크 저장 카드는 링크가 있어도 맨 위에 있다", async () => {
     renderHome([link(1)]);
     await screen.findByRole("link", { name: "site1.example" });
-    expect(
-      screen.getByRole("region", { name: "링크 저장" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "저장" })).toBeInTheDocument();
   });
 
   it("카테고리가 없는 링크를 최근 추가한 링크로 한 장씩 보여 주고, 건너뛰면 다음 링크가 나온다", async () => {
@@ -512,10 +512,10 @@ describe("홈 (FEAT-009)", () => {
           screen.getByRole("button", { name: "링크 추가" }),
         );
       const form = mobile
-        ? screen.getByRole("dialog", { name: "링크 추가" })
-        : screen.getByRole("region", { name: "링크 저장" });
+        ? screen.getByRole("dialog", { name: "저장" })
+        : screen.getByRole("region", { name: "저장" });
       await userEvent.type(
-        within(form).getByLabelText("링크 주소"),
+        within(form).getByLabelText("저장할 링크나 글"),
         "https://site3.example/page",
       );
       await userEvent.click(within(form).getByRole("button", { name: "저장" }));
@@ -647,10 +647,10 @@ describe("홈 (FEAT-009)", () => {
     await screen.findByRole("link", { name: "site1.example" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "링크 추가" }));
-    const sheet = screen.getByRole("dialog", { name: "링크 추가" });
-    expect(screen.getAllByLabelText("링크 주소")).toHaveLength(1);
-    expect(sheet).toContainElement(screen.getByLabelText("링크 주소"));
-    expect(screen.getByLabelText("링크 주소")).toHaveFocus();
+    const sheet = screen.getByRole("dialog", { name: "저장" });
+    expect(screen.getAllByLabelText("저장할 링크나 글")).toHaveLength(1);
+    expect(sheet).toContainElement(screen.getByLabelText("저장할 링크나 글"));
+    expect(screen.getByLabelText("저장할 링크나 글")).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "링크 추가" }));
@@ -662,16 +662,14 @@ describe("홈 (FEAT-009)", () => {
     stubWidth(true);
     const { unmount } = renderHome([link(1)], null, true);
     expect(
-      await screen.findByRole("dialog", { name: "링크 추가" }),
+      await screen.findByRole("dialog", { name: "저장" }),
     ).toBeInTheDocument();
     unmount();
     stubWidth(false);
     renderHome([link(1)], null, true);
     await screen.findByRole("link", { name: "site1.example" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "링크 저장" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "저장" })).toBeInTheDocument();
   });
 
   it("처음 온 사용자(예시 화면)에게만 + 버튼 옆 안내를 보여 주고, 닫으면 다시 나오지 않는다", async () => {

@@ -91,8 +91,11 @@ model EmailToken {
 model Bookmark {
   id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String           @map("user_id") @db.Uuid
-  originalUrl        String           @map("original_url")
-  normalizedUrl      String           @map("normalized_url")
+  // FEAT-014, ADR-020. 저장할 때 정해지고 바뀌지 않는다. 주소는 link에만, 본문은 memo에만 있다(DB CHECK)
+  kind               BookmarkKind     @default(link)
+  originalUrl        String?          @map("original_url")
+  normalizedUrl      String?          @map("normalized_url")
+  body               String?
   createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   // raw INSERT도 값을 갖도록 DB 기본값을 함께 둔다
   updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -133,6 +136,15 @@ model Bookmark {
   // FEAT-015 즐겨찾기 목록(홈 섹션·내 링크 칩, 저장 순 키셋)과 개수
   @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "bookmarks_active_favorite_idx", where: raw("deleted_at IS NULL AND favorited_at IS NOT NULL"))
   @@map("bookmarks")
+}
+
+// FEAT-014. 항목 종류
+enum BookmarkKind {
+  link
+  memo
+  image
+
+  @@map("bookmark_kind")
 }
 
 enum OAuthProvider {

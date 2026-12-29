@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  KIND_LABEL,
   LinkEditModal,
   LinkIcon,
   ServerMessageError,
@@ -284,13 +285,13 @@ export function BucketDetail({ id }: { id: string }) {
     }
     menu.push(
       {
-        label: item.note ? "메모 수정" : "메모 쓰기",
+        label: item.note ? "버킷 메모 수정" : "버킷 메모 쓰기",
         icon: "pencil",
         separated: manual,
         onSelect: () => setMemoId(b.id),
       },
       {
-        label: "링크 수정",
+        label: `${KIND_LABEL[b.kind]} 수정`,
         icon: "image",
         onSelect: () => setEditId(b.id),
       },
@@ -320,6 +321,7 @@ export function BucketDetail({ id }: { id: string }) {
       selected={selected.includes(item.bookmark.id)}
       selectAlways={selecting}
       onToggle={(checked) => toggle(item.bookmark.id, checked)}
+      onOpen={() => setEditId(item.bookmark.id)}
       menu={rowMenu(item, index)}
       memo={
         <BucketMemo

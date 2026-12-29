@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-29 | feat: 저장 칸 하나로 링크·메모·이미지 저장 (FEAT-014)
+
+- Feature: FEAT-014, ADR-020
+- 목적: AI 답변 같은 글과 캡처 이미지도 링크처럼 모아 같은 카테고리·태그·버킷에 넣는다(사용자 결정 2026-12-01).
+- 변경: 저장 칸이 넣은 것을 보고 링크·메모·이미지로 나눠 저장한다. 목록·홈·즐겨찾기·버킷·비교에 세 종류를 그리고, 수정 모달에 메모 본문 칸. API에 `kind`·`body`와 `GET /api/bookmarks/:id`. 버킷 줄 메뉴 "메모 쓰기"는 메모 항목과 헷갈리지 않게 "버킷 메모 쓰기"로 바꿈. 공유 페이지에는 링크만 보인다(AC-10, D-33).
+- 영향: 마이그레이션 1개(`bookmarks.kind`·`body`, 주소 NULL 허용, CHECK 3개). 기존 행은 모두 `link`. 응답의 `url`·`normalizedUrl`이 null일 수 있다. 주소가 아닌 글은 오류 대신 메모로 저장된다. 비용: 메모 하나에 최대 약 60KB, 이미지 하나에 최대 10MB(썸네일 업로드와 같은 저장소).
+- 검증: API 단위 208건, 웹 253건 PASS. API 통합 204건 중 203건 PASS(health 1건은 `_prisma_migrations`가 없는 환경 탓). typecheck·ESLint·prettier 오류 없음, OpenAPI 생성물 일치, `next build` 성공. 운영 빌드를 Chrome(PC·모바일 다크)으로 링크·메모·이미지 저장과 수정 모달까지 확인. `npm run verify`·`prisma migrate deploy`는 미실행(환경 제한, CI에서 확인).
+- 주의/롤백: 메모·이미지 행이 없을 때만 revert하고 칸을 지울 수 있다. 있으면 먼저 내보내거나 지운다(ADR-020).
+
 ## 2026-12-29 | chore(ci): dev에 PR 없이 직접 push하기 (ADR-028)
 
 - Feature: N/A, ADR-028

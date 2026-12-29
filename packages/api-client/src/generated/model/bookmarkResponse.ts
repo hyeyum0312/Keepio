@@ -6,15 +6,32 @@
  */
 import type { BookmarkBucketResponse } from "./bookmarkBucketResponse";
 import type { BookmarkCategoryResponse } from "./bookmarkCategoryResponse";
+import type { BookmarkResponseKind } from "./bookmarkResponseKind";
 import type { BookmarkResponseTitleSource } from "./bookmarkResponseTitleSource";
 import type { BookmarkTagResponse } from "./bookmarkTagResponse";
 import type { BookmarkThumbnailResponse } from "./bookmarkThumbnailResponse";
 
 export interface BookmarkResponse {
   id: string;
-  /** 사용자가 저장한 원래 URL */
-  url: string;
-  normalizedUrl: string;
+  /** 항목 종류 */
+  kind: BookmarkResponseKind;
+  /**
+   * 사용자가 저장한 원래 URL. 링크가 아니면 null
+   * @nullable
+   */
+  url: string | null;
+  /** @nullable */
+  normalizedUrl: string | null;
+  /**
+   * 메모 본문 앞 300자. 메모가 아니면 null. 전체는 GET /api/bookmarks/{id}
+   * @nullable
+   */
+  bodyPreview: string | null;
+  /**
+   * 메모 본문 글자 수. 메모가 아니면 null
+   * @nullable
+   */
+  bodyLength: number | null;
   createdAt: string;
   /** @nullable */
   deletedAt: string | null;
@@ -23,11 +40,11 @@ export interface BookmarkResponse {
    * @nullable
    */
   title: string | null;
-  /** 보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인 */
+  /** 보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인. 메모는 넣은 제목 → 본문 첫 줄 */
   displayTitle: string;
   /** 즐겨찾기(★)했는지 */
   favorite: boolean;
-  /** displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) */
+  /** displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) · body(메모 본문 첫 줄) */
   titleSource: BookmarkResponseTitleSource;
   /**
    * 링크의 카테고리 ID(FEAT-008). null이면 미분류

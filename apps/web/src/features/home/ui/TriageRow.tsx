@@ -3,6 +3,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { EntryLink } from "@/features/bookmarks";
 import { FaviconTile } from "@/shared/ui/FaviconTile";
 import {
   CategoryPicker,
@@ -13,7 +14,10 @@ import { HomeIcon } from "./HomeIcons";
 // FEAT-010: 서버가 주는 표시 제목(넣은 제목 → 페이지 제목 → 도메인)과 썸네일 주소가 있으면 쓴다
 export type TriageLink = {
   id: string;
-  url: string;
+  // 메모·이미지는 null(FEAT-014)
+  url: string | null;
+  // 메모 본문 앞부분. 썸네일 자리에 보인다
+  memo?: string | null;
   title?: string | null;
   displayTitle?: string;
   // 이미지로 바로 쓸 수 있는 주소(서명 포함). 없으면 회색 면 + 파비콘
@@ -37,8 +41,8 @@ export type TriageCategory = {
   pinned: boolean;
 };
 
-function origin(url: string) {
-  return URL.parse(url)?.origin ?? url;
+function origin(url: string | null) {
+  return URL.parse(url ?? "")?.origin ?? url ?? "";
 }
 
 // 최근 추가한 링크 한 줄(2026-11-21 시안, 옛 "정리할 링크"): 썸네일 · 제목·주소 · [카테고리 선택] [저장] [건너뛰기].
@@ -58,6 +62,7 @@ export function TriageRow({
   onCreate,
   onPin,
   onSkip,
+  onOpen,
   onRename,
   mode = "sort",
   onChangeCategory,
@@ -75,6 +80,8 @@ export function TriageRow({
   // 고르기 목록에서 바로 고정·해제(FEAT-008 AC-15)
   onPin?: (categoryId: string, pinned: boolean) => void;
   onSkip: () => void;
+  // 메모·이미지 제목을 누르면 수정 모달
+  onOpen?: () => void;
   // ⋯ → 제목 수정(2026-12-04, 우선 제목만). 없으면 ⋯를 그리지 않는다(예시 화면)
   onRename?: (
     title: string,
@@ -208,7 +215,11 @@ export function TriageRow({
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted">
-          {source ? (
+          {link.memo != null ? (
+            <span className="absolute inset-0 overflow-hidden bg-memo-paper p-2 text-[10px] leading-[14px] break-words whitespace-pre-wrap text-foreground/80">
+              {link.memo}
+            </span>
+          ) : source ? (
             <Image
               key={source}
               src={source}
@@ -220,7 +231,7 @@ export function TriageRow({
               onError={() => setBroken((b) => [...b, source])}
               className="object-cover"
             />
-          ) : (
+          ) : link.url === null ? null : (
             <FaviconTile
               faviconUrl={link.faviconUrl}
               pageUrl={link.url}
@@ -289,15 +300,14 @@ export function TriageRow({
               )}
             </div>
           ) : (
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <EntryLink
+              bookmark={link}
+              onOpen={onOpen}
               // 줄을 아래로 내려 폭이 남으니 제목은 두 줄까지(2026-12-04)
               className="line-clamp-2 text-sm font-bold break-all hover:underline focus-visible:focus-ring md:text-[15px]"
             >
               {title}
-            </a>
+            </EntryLink>
           )}
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {link.meta ?? origin(link.url)}

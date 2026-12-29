@@ -2,6 +2,8 @@
 
 import {
   type BookmarkResponse,
+  getBookmarksControllerGetQueryKey,
+  useBookmarksControllerGet,
   useBookmarksControllerUpdate,
   useBookmarksControllerUploadThumbnail,
   type UpdateBookmarkDto,
@@ -15,12 +17,16 @@ import {
 } from "@/features/categories";
 import { submit } from "@/shared/lib/server-message";
 import { useScrollLock } from "@/shared/lib/useScrollLock";
-import { BookmarkThumb } from "./BookmarkThumb";
+import { NETWORK_ERROR_MESSAGE } from "@/shared/lib/network-error";
+import { thumbnailSources } from "@/shared/lib/thumbnail-sources";
+import { entrySubtitle, KIND_LABEL } from "../lib/entry-kind";
+import { BookmarkThumb, thumbProps } from "./BookmarkThumb";
 import { addTag, TagInput } from "./TagInput";
 import { LinkIcon } from "./LinkIcons";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 const MAX_TITLE = 500;
+const MAX_MEMO = 20_000;
 
 type Snapshot = { title: string; categoryId: string | null; tags: string[] };
 
@@ -28,7 +34,8 @@ type Snapshot = { title: string; categoryId: string | null; tags: string[] };
 // 썸네일·제목·카테고리·태그를 한곳에서 고치고, 네 항목 모두 [저장] 때 한 번에 반영한다([취소]는 전부 되돌림).
 // 제목·카테고리·태그는 PATCH 한 번(서버가 한 트랜잭션), 이미지는 그 뒤 업로드. 바뀐 게 없으면 요청 없이 닫는다.
 // 바뀐 게 있으면 바깥 누름은 무시하고 Esc·✕·[취소]는 "변경 내용을 버릴까요?"를 묻는다. 저장 중에는 닫지 않는다.
-// 형식·크기 오류 문구는 서버가 정한다(ADR-009)
+// 형식·크기 오류 문구는 서버가 정한다(ADR-009).
+// FEAT-014 AC-08: 메모는 이미지 줄 대신 본문 칸(제목 → 본문 → 카테고리 → 태그), 이미지는 [원본 열기] 대신 [크게 보기]
 export function LinkEditModal({
   bookmark: b,
   onClose,
@@ -49,9 +56,43 @@ export function LinkEditModal({
   const createCategory = useCreateCategory();
   const setPinned = useSetCategoryPinned();
 
+  const memo = b.kind === "memo";
+  // 목록에는 본문 앞부분만 있어 전체를 따로 받는다. 고치는 동안 바뀌지 않게 다시 받지 않고, 닫으면 버린다
+  const detail = useBookmarksControllerGet(b.id, {
+    query: {
+      queryKey: getBookmarksControllerGetQueryKey(b.id),
+      enabled: memo,
+      gcTime: 0,
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+  });
+  const loadedBody =
+    detail.data?.status === 200 ? (detail.data.data.body ?? "") : null;
+  const bodyFailed =
+    detail.isError || (detail.data !== undefined && detail.data.status !== 200);
+  // null: 아직 고치지 않음
+  const [bodyDraft, setBodyDraft] = useState<string | null>(null);
+  const body = bodyDraft ?? loadedBody ?? "";
+  const bodyChanged =
+    bodyDraft !== null &&
+    loadedBody !== null &&
+    bodyDraft.trim() !== loadedBody.trim();
+  const bodyError = !bodyChanged
+    ? null
+    : !body.trim()
+      ? "저장할 내용을 입력해 주세요."
+      : body.trim().length > MAX_MEMO
+        ? "메모는 20,000자까지 저장할 수 있어요."
+        : null;
+
   // 사이트 이름으로 보이던 링크는 빈 칸으로 시작한다(FEAT-011 AC-04)
   const [base, setBase] = useState<Snapshot>(() => ({
-    title: b.titleSource === "site" ? "" : b.displayTitle,
+    title:
+      b.titleSource === "site" || b.titleSource === "body"
+        ? ""
+        : b.displayTitle,
     categoryId: b.categoryId,
     tags: b.tags.map((t) => t.name),
   }));
@@ -68,6 +109,7 @@ export function LinkEditModal({
   const [confirming, setConfirming] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const titleBox = useRef<HTMLInputElement>(null);
+  const bodyBox = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const keepEditing = useRef<HTMLButtonElement>(null);
 
@@ -77,9 +119,14 @@ export function LinkEditModal({
     changes.title = title.trim() ? title : null;
   }
   if (categoryId !== base.categoryId) changes.categoryId = categoryId;
+  if (bodyChanged) changes.body = body;
   if (!sameList(finalTags, base.tags)) changes.tags = finalTags;
   const dirty = Object.keys(changes).length > 0 || file !== null;
   const titleTooLong = title.trim().length > MAX_TITLE;
+  const blocked = titleTooLong || bodyError !== null;
+
+  // 링크는 원본 페이지, 이미지는 올린 그림
+  const openUrl = b.url ?? thumbnailSources(b.thumbnail)[0];
 
   // 미리보기 주소는 바꾸거나 닫을 때 돌려준다
   const previewUrl = useRef<string | null>(null);
@@ -96,11 +143,11 @@ export function LinkEditModal({
     [],
   );
 
-  // PC는 제목 칸에서 시작한다. 모바일은 키보드가 시트를 가리지 않게 포커스를 두지 않는다
+  // PC는 제목 칸(메모는 본문)에서 시작한다. 모바일은 키보드가 시트를 가리지 않게 포커스를 두지 않는다
   useEffect(() => {
     const mobile = window.matchMedia?.("(max-width: 767px)").matches;
     if (mobile) dialog.current?.focus();
-    else titleBox.current?.focus();
+    else (bodyBox.current ?? titleBox.current)?.focus();
   }, []);
 
   useEffect(() => {
@@ -114,7 +161,7 @@ export function LinkEditModal({
   }
 
   async function save() {
-    if (saving || titleTooLong) return;
+    if (saving || blocked) return;
     if (!dirty) {
       onClose(savedSome);
       return;
@@ -181,7 +228,7 @@ export function LinkEditModal({
         ref={dialog}
         role="dialog"
         aria-modal="true"
-        aria-label="링크 수정"
+        aria-label={`${KIND_LABEL[b.kind]} 수정`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[20px] bg-surface shadow-[0_12px_40px_var(--shadow-soft)] outline-none md:max-w-[560px] md:rounded-[20px]"
@@ -209,86 +256,86 @@ export function LinkEditModal({
 
         <div className="flex flex-col gap-6 overflow-y-auto p-4 pt-6 md:p-6">
           {/* 이미지 줄: 썸네일 · (주소 / [이미지 바꾸기] [원본 열기]) */}
-          <div className="flex flex-col gap-2">
-            <div className="flex gap-3 md:gap-4">
-              {preview ? (
-                <div className="relative h-18 w-30 shrink-0 overflow-hidden rounded-xl bg-muted md:h-24 md:w-40">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 미리보기(blob 주소) */}
-                  <img
-                    src={preview}
-                    alt="새로 고른 이미지 미리보기"
-                    className="size-full object-cover"
-                  />
-                  <span className="absolute top-1.5 left-1.5 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
-                    새 이미지
-                  </span>
-                </div>
-              ) : (
-                <BookmarkThumb
-                  pageUrl={b.url}
-                  faviconUrl={b.faviconUrl}
-                  thumbnail={b.thumbnail}
-                />
-              )}
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 pr-10 md:py-0.5">
-                <p className="truncate text-[13px] text-muted-foreground">
-                  {b.url}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {preview ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        choosePreview(null);
-                        setImageError(null);
-                      }}
-                      disabled={saving}
-                      className={SMALL_BUTTON}
-                    >
-                      되돌리기
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => fileInput.current?.click()}
-                      disabled={saving}
-                      className={SMALL_BUTTON}
-                    >
-                      {hasImage(b) ? "이미지 바꾸기" : "캡처 올리기"}
-                    </button>
-                  )}
-                  <a
-                    href={b.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={SMALL_BUTTON}
-                  >
-                    원본 열기
-                  </a>
+          {b.kind !== "memo" && (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-3 md:gap-4">
+                {preview ? (
+                  <div className="relative h-18 w-30 shrink-0 overflow-hidden rounded-xl bg-muted md:h-24 md:w-40">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 미리보기(blob 주소) */}
+                    <img
+                      src={preview}
+                      alt="새로 고른 이미지 미리보기"
+                      className="size-full object-cover"
+                    />
+                    <span className="absolute top-1.5 left-1.5 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
+                      새 이미지
+                    </span>
+                  </div>
+                ) : (
+                  <BookmarkThumb {...thumbProps(b)} />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 pr-10 md:py-0.5">
+                  <p className="truncate text-[13px] text-muted-foreground">
+                    {b.url ?? entrySubtitle(b)}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {preview ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          choosePreview(null);
+                          setImageError(null);
+                        }}
+                        disabled={saving}
+                        className={SMALL_BUTTON}
+                      >
+                        되돌리기
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => fileInput.current?.click()}
+                        disabled={saving}
+                        className={SMALL_BUTTON}
+                      >
+                        {hasImage(b) ? "이미지 바꾸기" : "캡처 올리기"}
+                      </button>
+                    )}
+                    {openUrl && (
+                      <a
+                        href={openUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={SMALL_BUTTON}
+                      >
+                        {b.url ? "원본 열기" : "크게 보기"}
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
+              {imageError && (
+                <p role="alert" className="text-caption text-destructive">
+                  {imageError}
+                </p>
+              )}
+              <input
+                ref={fileInput}
+                type="file"
+                accept={ACCEPT}
+                hidden
+                aria-label="썸네일 이미지 파일"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  e.target.value = "";
+                  if (picked) {
+                    setImageError(null);
+                    choosePreview(picked);
+                  }
+                }}
+              />
             </div>
-            {imageError && (
-              <p role="alert" className="text-caption text-destructive">
-                {imageError}
-              </p>
-            )}
-            <input
-              ref={fileInput}
-              type="file"
-              accept={ACCEPT}
-              hidden
-              aria-label="썸네일 이미지 파일"
-              onChange={(e) => {
-                const picked = e.target.files?.[0];
-                e.target.value = "";
-                if (picked) {
-                  setImageError(null);
-                  choosePreview(picked);
-                }
-              }}
-            />
-          </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <label
@@ -311,7 +358,7 @@ export function LinkEditModal({
               }}
               aria-invalid={titleTooLong || undefined}
               aria-describedby={`${id}-count`}
-              placeholder="비우면 페이지 제목으로 돌아가요"
+              placeholder={TITLE_PLACEHOLDER[b.kind]}
               className={`h-11 w-full kp-field text-sm ${
                 titleTooLong
                   ? "border-destructive shadow-[inset_0_-1px_0_var(--destructive)]"
@@ -328,6 +375,51 @@ export function LinkEditModal({
             </p>
           </div>
 
+          {memo && (
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor={`${id}-body`}
+                className="text-[13px] font-semibold"
+              >
+                본문
+              </label>
+              <textarea
+                ref={bodyBox}
+                id={`${id}-body`}
+                value={body}
+                readOnly={loadedBody === null}
+                aria-busy={detail.isPending || undefined}
+                onChange={(e) => setBodyDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void save();
+                  }
+                }}
+                placeholder={detail.isPending ? "불러오는 중이에요…" : ""}
+                aria-invalid={bodyError !== null || undefined}
+                aria-describedby={`${id}-body-help`}
+                className={`h-60 w-full resize-y rounded-xl border bg-surface p-3 text-base leading-6 break-words text-foreground focus-visible:focus-ring md:text-sm ${
+                  bodyError ? "border-destructive" : "border-border"
+                }`}
+              />
+              <p
+                id={`${id}-body-help`}
+                role={bodyError || bodyFailed ? "alert" : undefined}
+                className={`text-caption ${
+                  bodyError || bodyFailed
+                    ? "text-destructive"
+                    : "self-end text-muted-foreground"
+                }`}
+              >
+                {bodyFailed
+                  ? NETWORK_ERROR_MESSAGE
+                  : (bodyError ??
+                    `${body.trim().length.toLocaleString("ko")}/20,000`)}
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2">
             <span className="text-[13px] font-semibold" id={`${id}-cat`}>
               카테고리
@@ -342,7 +434,7 @@ export function LinkEditModal({
               />
             </div>
             <p className="text-caption text-muted-foreground">
-              링크당 하나만 고를 수 있어요
+              {KIND_LABEL[b.kind]}당 하나만 고를 수 있어요
             </p>
           </div>
 
@@ -380,7 +472,7 @@ export function LinkEditModal({
           <button
             type="button"
             onClick={() => void save()}
-            disabled={saving || titleTooLong}
+            disabled={saving || blocked}
             className="h-11 flex-1 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground focus-visible:focus-ring disabled:bg-muted disabled:text-muted-foreground md:flex-none"
           >
             {saving ? "저장 중…" : "저장"}
@@ -430,6 +522,12 @@ export function LinkEditModal({
   );
 }
 
+const TITLE_PLACEHOLDER = {
+  link: "비우면 페이지 제목으로 돌아가요",
+  memo: "비우면 첫 줄을 제목으로 써요",
+  image: "비우면 ‘이미지’로 보여요",
+} as const;
+
 const SMALL_BUTTON =
   "inline-flex h-9 items-center rounded-xl border border-border bg-surface px-3 text-[13px] font-medium hover:bg-muted focus-visible:focus-ring disabled:opacity-50";
 
@@ -446,7 +544,7 @@ function trapTab(e: React.KeyboardEvent, root: HTMLElement | null) {
   if (!root) return;
   const items = Array.from(
     root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), [tabindex]:not([tabindex="-1"])',
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     ),
   ).filter((el) => !el.hasAttribute("hidden") && el.offsetParent !== null);
   if (items.length === 0) return;

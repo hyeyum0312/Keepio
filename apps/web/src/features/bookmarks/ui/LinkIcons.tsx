@@ -9,6 +9,8 @@ const PATHS = {
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   pencil: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  // FEAT-014. 저장 칸의 메모 표시
+  note: "M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4",
   image: "M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",

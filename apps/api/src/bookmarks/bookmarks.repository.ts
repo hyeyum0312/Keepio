@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type {
+  BookmarkKind,
   Prisma,
   ThumbnailSource,
   ThumbnailStatus,
@@ -10,8 +11,11 @@ import { MAX_TAGS_PER_USER, type TagName } from "./lib/normalize-tag.js";
 
 export type BookmarkRecord = {
   id: string;
-  originalUrl: string;
-  normalizedUrl: string;
+  // FEAT-014, ADR-020. 주소는 link에만, 본문은 memo에만 있다
+  kind: BookmarkKind;
+  originalUrl: string | null;
+  normalizedUrl: string | null;
+  body: string | null;
   createdAt: Date;
   deletedAt: Date | null;
   // FEAT-010
@@ -49,8 +53,10 @@ export class BulkCategoryMissingError extends Error {}
 
 export const BOOKMARK_RECORD_SELECT = {
   id: true,
+  kind: true,
   originalUrl: true,
   normalizedUrl: true,
+  body: true,
   createdAt: true,
   deletedAt: true,
   title: true,
@@ -220,6 +226,51 @@ export class BookmarksRepository {
     return id ? this.findOwned(userId, id) : null;
   }
 
+  // FEAT-014 AC-03·04. 주소가 없어 중복을 보지 않는다. 이미지는 파일이 올라올 때까지 pending
+  async insertWithoutUrl(
+    userId: string,
+    item: { kind: "memo"; body: string } | { kind: "image" },
+    meta: { title: string | null; tags: TagName[]; categoryId: string | null },
+  ): Promise<BookmarkRecord> {
+    const id = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.bookmark.create({
+        data: {
+          userId,
+          ...item,
+          title: meta.title,
+          categoryId: meta.categoryId,
+          thumbnailStatus: item.kind === "image" ? "pending" : "failed",
+        },
+        select: { id: true },
+      });
+      if (meta.tags.length > 0) await attachTags(tx, userId, row.id, meta.tags);
+      return row.id;
+    });
+    const created = await this.findOwned(userId, id);
+    if (!created) throw new Error("Bookmark disappeared after insert");
+    return created;
+  }
+
+  // FEAT-014 AC-04. 파일이 올라오지 않은 이미지 항목은 보여 줄 것이 없어 휴지통을 거치지 않고 지운다
+  async deleteEmptyImage(userId: string, id: string): Promise<boolean> {
+    const { count } = await this.prisma.bookmark.deleteMany({
+      where: { id, userId, kind: "image", thumbnailKey: null },
+    });
+    return count === 1;
+  }
+
+  // 업로드 중 창을 닫는 등으로 남은 빈 이미지 항목
+  async deleteStaleEmptyImages(olderThan: Date): Promise<number> {
+    const { count } = await this.prisma.bookmark.deleteMany({
+      where: {
+        kind: "image",
+        thumbnailKey: null,
+        createdAt: { lt: olderThan },
+      },
+    });
+    return count;
+  }
+
   // FEAT-010 AC-04·05. 자동 수집 결과. 직접 올린 썸네일은 덮어쓰지 않는다(AC-06). 바뀌었으면 true
   async setAutoThumbnail(id: string, key: string): Promise<boolean> {
     const { count } = await this.prisma.bookmark.updateMany({
@@ -280,7 +331,8 @@ export class BookmarksRepository {
   ): Promise<{ previousKey: string | null } | null> {
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.bookmark.findFirst({
-        where: { id, userId, deletedAt: null },
+        // 메모는 이미지를 갖지 않는다(ADR-020: 한 항목은 한 종류)
+        where: { id, userId, deletedAt: null, kind: { not: "memo" } },
         select: { thumbnailKey: true },
       });
       if (!current) return null;
@@ -384,6 +436,7 @@ export class BookmarksRepository {
     id: string,
     data: {
       title?: string | null;
+      body?: string;
       categoryId?: string | null;
       favoritedAt?: Date | null;
     },
@@ -392,7 +445,12 @@ export class BookmarksRepository {
     const ok = await this.prisma.$transaction(async (tx) => {
       // 행을 잠가 동시 수정이 태그를 섞지 않게 한다. 바꿀 칸이 없어도 updatedAt을 갱신한다
       const { count } = await tx.bookmark.updateMany({
-        where: { id, userId, deletedAt: null },
+        where: {
+          id,
+          userId,
+          deletedAt: null,
+          ...(data.body !== undefined ? { kind: "memo" } : {}),
+        },
         data: { ...data, updatedAt: new Date() },
       });
       if (count !== 1) return false;

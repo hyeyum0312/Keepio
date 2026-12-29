@@ -3,8 +3,12 @@
 import type { BookmarkResponse } from "@keepio/api-client";
 import Link from "next/link";
 import { useState } from "react";
-import { BookmarkThumb } from "./BookmarkThumb";
+import { entrySubtitle } from "../lib/entry-kind";
+import { useInvalidateBookmarkLists } from "../model/useBookmarkPages";
+import { BookmarkThumb, thumbProps } from "./BookmarkThumb";
+import { EntryLink } from "./EntryLink";
 import { FavoriteButton } from "./FavoriteButton";
+import { LinkEditModal } from "./LinkEditModal";
 
 // 홈에서 보여 줄 즐겨찾기 수(PC 한 줄 4개, 넓으면 6개). 모바일은 옆으로 밀어서 본다
 export const HOME_FAVORITE_LIMIT = 6;
@@ -23,6 +27,7 @@ export function FavoriteLinks({
   layout?: "cards" | "list";
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   if (layout === "list") return <FavoriteList items={items} />;
   const single = items.length === 1;
 
@@ -50,10 +55,9 @@ export function FavoriteLinks({
                 : "relative w-[46%] shrink-0 snap-start md:w-auto"
             }
           >
-            <a
-              href={b.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <EntryLink
+              bookmark={b}
+              onOpen={() => setOpenId(b.id)}
               className={
                 single
                   ? "group flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:focus-ring"
@@ -68,9 +72,7 @@ export function FavoriteLinks({
                 }
               >
                 <BookmarkThumb
-                  pageUrl={b.url}
-                  faviconUrl={b.faviconUrl}
-                  thumbnail={b.thumbnail}
+                  {...thumbProps(b)}
                   variant={single ? "row" : "card"}
                 />
               </div>
@@ -79,10 +81,10 @@ export function FavoriteLinks({
                   {b.displayTitle}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {URL.parse(b.url)?.host ?? b.url}
+                  {entrySubtitle(b)}
                 </span>
               </span>
-            </a>
+            </EntryLink>
             <div className={single ? "shrink-0" : "absolute top-1 right-1"}>
               <FavoriteButton
                 id={b.id}
@@ -95,12 +97,39 @@ export function FavoriteLinks({
           </li>
         ))}
       </ul>
+      <OpenedEntry
+        bookmark={items.find((b) => b.id === openId)}
+        onClose={() => setOpenId(null)}
+      />
     </div>
+  );
+}
+
+// 메모·이미지를 눌렀을 때의 수정 모달(FEAT-014 AC-07)
+function OpenedEntry({
+  bookmark,
+  onClose,
+}: {
+  bookmark?: BookmarkResponse;
+  onClose: () => void;
+}) {
+  const invalidate = useInvalidateBookmarkLists();
+  if (!bookmark) return null;
+  return (
+    <LinkEditModal
+      key={bookmark.id}
+      bookmark={bookmark}
+      onClose={(saved) => {
+        onClose();
+        if (saved) void invalidate();
+      }}
+    />
   );
 }
 
 function FavoriteList({ items }: { items: BookmarkResponse[] }) {
   const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
       {error && (
@@ -116,27 +145,21 @@ function FavoriteList({ items }: { items: BookmarkResponse[] }) {
             key={b.id}
             className="flex items-center gap-1 rounded-xl hover:bg-muted/60"
           >
-            <a
-              href={b.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <EntryLink
+              bookmark={b}
+              onOpen={() => setOpenId(b.id)}
               className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl py-2 pl-2.5 focus-visible:focus-ring"
             >
-              <BookmarkThumb
-                pageUrl={b.url}
-                faviconUrl={b.faviconUrl}
-                thumbnail={b.thumbnail}
-                variant="mini"
-              />
+              <BookmarkThumb {...thumbProps(b)} variant="mini" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-bold group-hover:underline">
                   {b.displayTitle}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {URL.parse(b.url)?.host ?? b.url}
+                  {entrySubtitle(b)}
                 </span>
               </span>
-            </a>
+            </EntryLink>
             <div className="shrink-0 pr-1">
               <FavoriteButton
                 id={b.id}
@@ -156,6 +179,10 @@ function FavoriteList({ items }: { items: BookmarkResponse[] }) {
           … 즐겨찾기 전체 보기
         </Link>
       )}
+      <OpenedEntry
+        bookmark={items.find((b) => b.id === openId)}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   );
 }

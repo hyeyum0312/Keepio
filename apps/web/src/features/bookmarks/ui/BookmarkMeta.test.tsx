@@ -11,6 +11,9 @@ function item(n: number, thumbnail: Thumb, extra: object = {}) {
     id: `id-${n}`,
     url: `https://www.instagram.com/p/${n}/`,
     normalizedUrl: `https://www.instagram.com/p/${n}/`,
+    kind: "link",
+    bodyPreview: null,
+    bodyLength: null,
     createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
     deletedAt: null,
     title: null,
@@ -50,7 +53,7 @@ describe("링크 저장 시 제목·태그와 썸네일 (FEAT-010)", () => {
     wrap(<SaveBookmarkForm />);
 
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://www.instagram.com/p/1/",
     );
     // 제목·태그는 "추가 정보 입력하기"를 펼쳐야 보인다(LINK-01)

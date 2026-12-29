@@ -8,6 +8,9 @@ function item(n: number) {
     id: `id-${n}`,
     url: `https://example.com/${n}`,
     normalizedUrl: `https://example.com/${n}`,
+    kind: "link",
+    bodyPreview: null,
+    bodyLength: null,
     createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
     deletedAt: null,
     title: null,
@@ -53,19 +56,17 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
     setup();
     const add = screen.getByRole("button", { name: "링크 저장" });
     expect(add).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("저장할 링크나 글")).not.toBeInTheDocument();
 
     await userEvent.click(add);
-    expect(screen.getByLabelText("링크 주소")).toHaveFocus();
+    expect(screen.getByLabelText("저장할 링크나 글")).toHaveFocus();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("저장할 링크나 글")).not.toBeInTheDocument();
     expect(add).toHaveFocus();
 
     await userEvent.click(add);
-    await userEvent.click(
-      screen.getByRole("button", { name: "링크 저장 닫기" }),
-    );
-    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "저장 닫기" }));
+    expect(screen.queryByLabelText("저장할 링크나 글")).not.toBeInTheDocument();
   });
 
   it("전체 목록이 비면 첫 저장 안내를 보여 주고 버튼으로 저장 카드를 연다", async () => {
@@ -83,7 +84,7 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "첫 링크 저장하기" }),
     );
-    expect(screen.getByLabelText("링크 주소")).toHaveFocus();
+    expect(screen.getByLabelText("저장할 링크나 글")).toHaveFocus();
   });
 
   it("화면에 링크를 붙여 넣으면(입력칸 밖) 그 주소가 채워진 저장 카드가 열린다. 링크가 아니면 열지 않는다", async () => {
@@ -91,9 +92,9 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
     await screen.findByRole("link", { name: "레퍼런스 2" });
     document.body.focus();
     await userEvent.paste("그냥 글자");
-    expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("저장할 링크나 글")).not.toBeInTheDocument();
     await userEvent.paste("https://example.com/pasted");
-    expect(screen.getByLabelText("링크 주소")).toHaveValue(
+    expect(screen.getByLabelText("저장할 링크나 글")).toHaveValue(
       "https://example.com/pasted",
     );
   });
@@ -102,7 +103,7 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
     const { bodies } = setup();
     await userEvent.click(screen.getByRole("button", { name: "링크 저장" }));
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://example.com/9",
     );
     await userEvent.click(screen.getByRole("button", { name: "저장" }));
@@ -110,7 +111,9 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
       expect(bodies[0]).toEqual({ url: "https://example.com/9" }),
     );
     await vi.waitFor(() =>
-      expect(screen.queryByLabelText("링크 주소")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByLabelText("저장할 링크나 글"),
+      ).not.toBeInTheDocument(),
     );
   });
 
@@ -129,7 +132,7 @@ describe("내 링크 화면 (LINK-01 시안, FEAT-009 후속)", () => {
     await userEvent.click(toggle);
 
     await userEvent.type(
-      screen.getByLabelText("링크 주소"),
+      screen.getByLabelText("저장할 링크나 글"),
       "https://example.com/3",
     );
     await userEvent.click(screen.getByRole("button", { name: "저장" }));

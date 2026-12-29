@@ -110,13 +110,14 @@ export function sortBucketItems(
   }
 }
 
-// AC-12. 제목·주소·태그·버킷 메모에서 찾는다(대소문자 무시)
+// AC-12. 제목·주소·메모 본문(FEAT-014)·태그·버킷 메모에서 찾는다(대소문자 무시)
 export function matchesQuery(item: BucketItemRecord, q: string): boolean {
   const needle = q.trim().toLocaleLowerCase("ko");
   if (!needle) return true;
   const haystack = [
     displayTitle(item.bookmark),
-    item.bookmark.originalUrl,
+    item.bookmark.originalUrl ?? "",
+    item.bookmark.body ?? "",
     ...item.bookmark.tags.map((t) => t.name),
     item.note ?? "",
   ];

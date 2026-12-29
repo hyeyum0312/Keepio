@@ -76,6 +76,9 @@ describe("POST /api/bookmarks (실제 PostgreSQL, FEAT-001)", () => {
     expect(res.status).toBe(201);
     expect(res.body).toEqual({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      kind: "link",
+      bodyPreview: null,
+      bodyLength: null,
       url: URL_A,
       normalizedUrl: URL_A,
       createdAt: expect.any(String),

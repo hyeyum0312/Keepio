@@ -43,6 +43,7 @@ import { MAX_IMAGE_BYTES } from "./link-preview.fetcher.js";
 import { UploadErrorFilter } from "./upload-error.filter.js";
 import {
   BookmarkConflictErrorResponse,
+  BookmarkDetailResponse,
   BookmarkListResponse,
   BookmarkResponse,
 } from "./dto/bookmark-response.dto.js";
@@ -105,6 +106,18 @@ export class BookmarksController {
       items: page.items.map((b) => this.toResponse(b)),
       nextCursor: page.nextCursor,
     };
+  }
+
+  // FEAT-014 AC-08. 메모 본문 전체(수정 모달). 목록은 앞 300자만 준다
+  @Get(":id")
+  @ApiOkResponse({ type: BookmarkDetailResponse })
+  @ApiNotFoundResponse({ type: ApiErrorResponse })
+  async get(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+  ): Promise<BookmarkDetailResponse> {
+    const bookmark = await this.bookmarks.get(user.id, id);
+    return { ...this.toResponse(bookmark), body: bookmark.body };
   }
 
   @Post("bulk")

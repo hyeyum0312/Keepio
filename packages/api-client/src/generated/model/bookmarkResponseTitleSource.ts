@@ -6,7 +6,7 @@
  */
 
 /**
- * displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음)
+ * displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) · body(메모 본문 첫 줄)
  */
 export type BookmarkResponseTitleSource =
   (typeof BookmarkResponseTitleSource)[keyof typeof BookmarkResponseTitleSource];
@@ -15,4 +15,5 @@ export const BookmarkResponseTitleSource = {
   user: "user",
   page: "page",
   site: "site",
+  body: "body",
 } as const;

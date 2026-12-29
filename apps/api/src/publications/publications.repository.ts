@@ -10,6 +10,12 @@ import {
 
 const SLUG_ATTEMPTS = 3;
 
+// 공유 페이지에는 링크만 보인다. 메모·이미지를 공개할지는 정하지 않았다(FEAT-014 AC-10, D-33)
+const PUBLIC_BOOKMARK_WHERE = {
+  deletedAt: null,
+  kind: "link",
+} as const satisfies Prisma.BookmarkWhereInput;
+
 // 공개 응답에 필요한 값만 읽는다(카테고리·태그·소유자는 조회하지 않는다)
 const PUBLIC_ITEM_SELECT = {
   note: true,
@@ -40,7 +46,7 @@ const PUBLIC_BUCKET_SELECT = {
   updatedAt: true,
   // AC-11. 휴지통에 없는 링크만, 버킷의 직접 순서(같은 자리면 넣은 순서 — FEAT-016 AC-12와 같다)
   items: {
-    where: { bookmark: { deletedAt: null } },
+    where: { bookmark: PUBLIC_BOOKMARK_WHERE },
     orderBy: [{ position: "asc" }, { createdAt: "asc" }, { bookmarkId: "asc" }],
     select: PUBLIC_ITEM_SELECT,
   },
@@ -61,7 +67,7 @@ const LIST_SELECT = {
       description: true,
       coverArt: true,
       _count: {
-        select: { items: { where: { bookmark: { deletedAt: null } } } },
+        select: { items: { where: { bookmark: PUBLIC_BOOKMARK_WHERE } } },
       },
     },
   },

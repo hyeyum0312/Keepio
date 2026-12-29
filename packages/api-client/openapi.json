@@ -705,37 +705,26 @@
         "tags": ["Bookmarks"]
       }
     },
-    "/api/bookmarks/bulk": {
-      "post": {
-        "operationId": "BookmarksController_bulkCategory",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkCategoryDto"
-              }
+    "/api/bookmarks/{id}": {
+      "get": {
+        "operationId": "BookmarksController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
             }
           }
-        },
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BulkCategoryResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/BookmarkDetailResponse"
                 }
               }
             }
@@ -767,9 +756,7 @@
           }
         ],
         "tags": ["Bookmarks"]
-      }
-    },
-    "/api/bookmarks/{id}": {
+      },
       "patch": {
         "operationId": "BookmarksController_update",
         "parameters": [
@@ -856,6 +843,70 @@
         "responses": {
           "204": {
             "description": "이미 삭제됐어도 204"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["Bookmarks"]
+      }
+    },
+    "/api/bookmarks/bulk": {
+      "post": {
+        "operationId": "BookmarksController_bulkCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkCategoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "",
@@ -2457,9 +2508,21 @@
       "SaveBookmarkDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["link", "memo", "image"],
+            "default": "link",
+            "description": "link: url 필수 · memo: body 필수 · image: 만든 뒤 썸네일 업로드로 이미지를 올린다"
+          },
           "url": {
             "type": "string",
-            "example": "https://example.com/article?id=1"
+            "example": "https://example.com/article?id=1",
+            "description": "kind가 link일 때 필수"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "메모 본문. kind가 memo일 때만"
           },
           "title": {
             "type": "string",
@@ -2478,8 +2541,7 @@
             "format": "uuid",
             "description": "저장하면서 넣을 카테고리. 보내지 않으면 미분류"
           }
-        },
-        "required": ["url"]
+        }
       },
       "BookmarkCategoryResponse": {
         "type": "object",
@@ -2552,12 +2614,29 @@
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "type": "string",
+            "enum": ["link", "memo", "image"],
+            "description": "항목 종류"
+          },
           "url": {
             "type": "string",
-            "description": "사용자가 저장한 원래 URL"
+            "nullable": true,
+            "description": "사용자가 저장한 원래 URL. 링크가 아니면 null"
           },
           "normalizedUrl": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "bodyPreview": {
+            "type": "string",
+            "nullable": true,
+            "description": "메모 본문 앞 300자. 메모가 아니면 null. 전체는 GET /api/bookmarks/{id}"
+          },
+          "bodyLength": {
+            "type": "number",
+            "nullable": true,
+            "description": "메모 본문 글자 수. 메모가 아니면 null"
           },
           "createdAt": {
             "type": "string",
@@ -2575,7 +2654,7 @@
           },
           "displayTitle": {
             "type": "string",
-            "description": "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인"
+            "description": "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인. 메모는 넣은 제목 → 본문 첫 줄"
           },
           "favorite": {
             "type": "boolean",
@@ -2583,8 +2662,8 @@
           },
           "titleSource": {
             "type": "string",
-            "enum": ["user", "page", "site"],
-            "description": "displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음)"
+            "enum": ["user", "page", "site", "body"],
+            "description": "displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) · body(메모 본문 첫 줄)"
           },
           "categoryId": {
             "type": "string",
@@ -2627,8 +2706,11 @@
         },
         "required": [
           "id",
+          "kind",
           "url",
           "normalizedUrl",
+          "bodyPreview",
+          "bodyLength",
           "createdAt",
           "deletedAt",
           "title",
@@ -2687,6 +2769,130 @@
         },
         "required": ["items", "nextCursor"]
       },
+      "BookmarkDetailResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["link", "memo", "image"],
+            "description": "항목 종류"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "사용자가 저장한 원래 URL. 링크가 아니면 null"
+          },
+          "normalizedUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyPreview": {
+            "type": "string",
+            "nullable": true,
+            "description": "메모 본문 앞 300자. 메모가 아니면 null. 전체는 GET /api/bookmarks/{id}"
+          },
+          "bodyLength": {
+            "type": "number",
+            "nullable": true,
+            "description": "메모 본문 글자 수. 메모가 아니면 null"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "저장할 때 넣은 제목"
+          },
+          "displayTitle": {
+            "type": "string",
+            "description": "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인. 메모는 넣은 제목 → 본문 첫 줄"
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "즐겨찾기(★)했는지"
+          },
+          "titleSource": {
+            "type": "string",
+            "enum": ["user", "page", "site", "body"],
+            "description": "displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) · body(메모 본문 첫 줄)"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "링크의 카테고리 ID(FEAT-008). null이면 미분류"
+          },
+          "category": {
+            "nullable": true,
+            "description": "링크의 카테고리(이름까지, AC-16). null이면 미분류. 목록 줄에 이름을 바로 보여 준다",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookmarkCategoryResponse"
+              }
+            ]
+          },
+          "tags": {
+            "description": "이름순",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookmarkTagResponse"
+            }
+          },
+          "buckets": {
+            "description": "이 링크가 들어 있는 버킷(이름순, FEAT-016)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookmarkBucketResponse"
+            }
+          },
+          "thumbnail": {
+            "$ref": "#/components/schemas/BookmarkThumbnailResponse"
+          },
+          "faviconUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "링크 페이지가 알려 준 사이트 아이콘 주소(apple-touch-icon → icon). 없으면 null이고 화면은 사이트 주소/favicon.ico를 불러 본다. 보여 줄 썸네일이 없을 때 아트워크 위에 올린다"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true,
+            "description": "메모 본문 전체. 메모가 아니면 null"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "normalizedUrl",
+          "bodyPreview",
+          "bodyLength",
+          "createdAt",
+          "deletedAt",
+          "title",
+          "displayTitle",
+          "favorite",
+          "titleSource",
+          "categoryId",
+          "category",
+          "tags",
+          "buckets",
+          "thumbnail",
+          "faviconUrl",
+          "body"
+        ]
+      },
       "BulkCategoryDto": {
         "type": "object",
         "properties": {
@@ -2724,6 +2930,11 @@
             "maxLength": 500,
             "example": "다이어리 데이 체크 다이어리",
             "description": "비우거나 null이면 사용자 제목을 지운다. 보내지 않으면 그대로"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "메모 본문(메모만). 보내지 않으면 그대로"
           },
           "categoryId": {
             "type": "string",

@@ -12,12 +12,14 @@ import {
   BulkCategoryTargetMissingError,
   TagLimitExceededError,
 } from "./bookmarks.repository.js";
+import type { BookmarkKind } from "./dto/save-bookmark.dto.js";
 import { decodeCursor, encodeCursor, isUuid } from "./lib/cursor.js";
 import {
   MAX_TAGS_PER_BOOKMARK,
   type TagName,
   uniqueTagNames,
 } from "./lib/normalize-tag.js";
+import { isSingleUrl, MAX_MEMO_LENGTH, normalizeMemo } from "./lib/memo.js";
 import { type NormalizeUrlError, normalizeUrl } from "./lib/normalize-url.js";
 
 // 승인된 문구(docs/features/bookmark-save.md 오류 표)
@@ -35,11 +37,17 @@ const TITLE_INVALID_MESSAGE = "제목은 500자까지 입력할 수 있어요.";
 const NOTHING_TO_UPDATE_MESSAGE = "고칠 내용을 보내 주세요.";
 const BOOKMARK_TAG_LIMIT_MESSAGE = "링크 하나에 태그는 10개까지 달 수 있어요.";
 const TAG_LIMIT_MESSAGE = "태그는 500개까지 만들 수 있어요.";
+// docs/features/save-any.md 오류 표(FEAT-014)
+const MEMO_EMPTY_MESSAGE = "저장할 내용을 입력해 주세요.";
+const MEMO_TOO_LONG_MESSAGE = "메모는 20,000자까지 저장할 수 있어요.";
+const KIND_MISMATCH_MESSAGE = "저장할 내용을 다시 확인해 주세요.";
 // 2026-12-03 100 → 500(사용자 요청). DB title varchar(500)과 같게
 export const MAX_TITLE_LENGTH = 500;
 
 export type SaveBookmarkInput = {
-  url: string;
+  kind?: BookmarkKind;
+  url?: string;
+  body?: string;
   title?: string;
   tags?: string[];
   categoryId?: string;
@@ -80,13 +88,53 @@ export class BookmarksService {
     }
   }
 
+  // FEAT-014 AC-01. 종류와 내용이 맞는지 확인하고 종류별로 저장한다. kind가 없으면 링크(기존 호출)
+  async save(
+    userId: string,
+    input: SaveBookmarkInput,
+  ): Promise<SaveBookmarkResult> {
+    const { kind = "link", url, body } = input;
+    if (kind === "link") {
+      if (url === undefined || body !== undefined) throw kindMismatch();
+      return this.saveLink(userId, { ...input, url });
+    }
+    if (url !== undefined) throw kindMismatch();
+    if (kind === "image") {
+      if (body !== undefined) throw kindMismatch();
+      return this.saveWithoutUrl(userId, { kind }, input);
+    }
+    const memo = parseMemo(body ?? "");
+    if (isSingleUrl(memo)) throw kindMismatch();
+    return this.saveWithoutUrl(userId, { kind, body: memo }, input);
+  }
+
+  // FEAT-014 AC-03·04. 주소가 없으니 중복 확인도 썸네일 수집도 없다
+  private async saveWithoutUrl(
+    userId: string,
+    item: { kind: "memo"; body: string } | { kind: "image" },
+    input: SaveBookmarkInput,
+  ): Promise<SaveBookmarkResult> {
+    const meta = parseMeta(input);
+    const categoryId = input.categoryId ?? null;
+    if (categoryId) await this.categories.requireOwned(userId, categoryId);
+    try {
+      const bookmark = await this.bookmarks.insertWithoutUrl(userId, item, {
+        ...meta,
+        categoryId,
+      });
+      return { bookmark, created: true };
+    } catch (error) {
+      throw toTagLimitError(error);
+    }
+  }
+
   // FEAT-001: 활성 북마크가 있으면 재사용(AC-02), 없으면 생성(AC-01). 휴지통에만 있으면 그 행을 영구 삭제하고
   // 새로 넣은 것처럼 저장한다(AC-07, ADR-017 — 이전 D-01의 409 복구 안내를 대체).
   // 동시 요청은 insertIfAbsent의 ON CONFLICT가 하나만 통과시키고 나머지는 승자를 다시 읽는다(AC-03)
   // FEAT-010: 새로 저장할 때만 제목·태그를 붙이고 썸네일 수집을 건다. 이미 있는 링크는 그대로 돌려준다(AC-03)
-  async save(
+  private async saveLink(
     userId: string,
-    input: SaveBookmarkInput,
+    input: SaveBookmarkInput & { url: string },
   ): Promise<SaveBookmarkResult> {
     const { url } = input;
     const normalized = normalizeUrl(url);
@@ -118,14 +166,7 @@ export class BookmarksService {
         insertMeta,
       );
     } catch (error) {
-      if (error instanceof TagLimitExceededError) {
-        throw new ApiException(
-          HttpStatus.UNPROCESSABLE_ENTITY,
-          "TAG_LIMIT",
-          TAG_LIMIT_MESSAGE,
-        );
-      }
-      throw error;
+      throw toTagLimitError(error);
     }
     if (inserted) {
       this.thumbnails.enqueue(inserted.id, normalizedUrl);
@@ -213,6 +254,7 @@ export class BookmarksService {
     id: string,
     input: {
       title?: string | null;
+      body?: string;
       categoryId?: string | null;
       tags?: string[];
       favorite?: boolean;
@@ -222,6 +264,7 @@ export class BookmarksService {
     // 고칠 항목이 하나도 없으면 거부한다(FEAT-011 AC-03. 보낼 것이 없는 요청은 클라이언트 잘못)
     if (
       input.title === undefined &&
+      input.body === undefined &&
       input.categoryId === undefined &&
       input.tags === undefined &&
       input.favorite === undefined
@@ -234,6 +277,7 @@ export class BookmarksService {
     }
     const data: {
       title?: string | null;
+      body?: string;
       categoryId?: string | null;
       favoritedAt?: Date | null;
     } = {};
@@ -253,6 +297,12 @@ export class BookmarksService {
         );
       }
       data.title = title;
+    }
+
+    if (input.body !== undefined) {
+      data.body = parseMemo(input.body);
+      // 종류는 바뀌지 않는다. 없는·남의 것은 404가 먼저다
+      if ((await this.get(userId, id)).kind !== "memo") throw kindMismatch();
     }
 
     if (input.categoryId !== undefined) {
@@ -287,22 +337,16 @@ export class BookmarksService {
     try {
       updated = await this.bookmarks.update(userId, id, data, tags);
     } catch (error) {
-      if (error instanceof TagLimitExceededError) {
-        throw new ApiException(
-          HttpStatus.UNPROCESSABLE_ENTITY,
-          "TAG_LIMIT",
-          TAG_LIMIT_MESSAGE,
-        );
-      }
-      throw error;
+      throw toTagLimitError(error);
     }
     if (!updated) throw notFound();
     return updated;
   }
 
-  // FEAT-002 AC-04·07. 이미 삭제됐어도 성공(멱등)
+  // FEAT-002 AC-04·07. 이미 삭제됐어도 성공(멱등). 파일이 없는 이미지 항목은 바로 지운다(FEAT-014 AC-04)
   async remove(userId: string, id: string): Promise<void> {
     if (!isUuid(id)) throw notFound();
+    if (await this.bookmarks.deleteEmptyImage(userId, id)) return;
     if (await this.bookmarks.softDelete(userId, id, new Date())) return;
     if (!(await this.bookmarks.findOwned(userId, id))) throw notFound();
   }
@@ -327,7 +371,7 @@ export class BookmarksService {
       // 같은 정규화 URL의 활성 북마크가 이미 있다(부분 UNIQUE가 판정)
       const owned = await this.bookmarks.findOwned(userId, id);
       const active =
-        owned &&
+        owned?.normalizedUrl &&
         (await this.bookmarks.findActiveByUrl(userId, owned.normalizedUrl));
       throw new ApiException(
         HttpStatus.CONFLICT,
@@ -360,6 +404,34 @@ function parseMeta(input: SaveBookmarkInput): {
     );
   }
   return { title, tags };
+}
+
+// FEAT-014 AC-03
+function parseMemo(raw: string): string {
+  const body = normalizeMemo(raw);
+  if (!body) throw badMemo("MEMO_EMPTY", MEMO_EMPTY_MESSAGE);
+  if (body.length > MAX_MEMO_LENGTH) {
+    throw badMemo("MEMO_TOO_LONG", MEMO_TOO_LONG_MESSAGE);
+  }
+  return body;
+}
+
+function badMemo(code: string, message: string) {
+  return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+}
+
+function kindMismatch() {
+  return badMemo("KIND_MISMATCH", KIND_MISMATCH_MESSAGE);
+}
+
+function toTagLimitError(error: unknown): unknown {
+  return error instanceof TagLimitExceededError
+    ? new ApiException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        "TAG_LIMIT",
+        TAG_LIMIT_MESSAGE,
+      )
+    : error;
 }
 
 // 앞뒤 공백 제거·연속 공백 1칸·NFC. 비면 없음(null)

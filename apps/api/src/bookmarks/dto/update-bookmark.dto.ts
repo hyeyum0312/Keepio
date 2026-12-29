@@ -25,6 +25,15 @@ export class UpdateBookmarkDto {
   @IsString()
   title?: string | null;
 
+  // FEAT-014 AC-08. 메모 본문. 링크·이미지에 보내면 KIND_MISMATCH
+  @ApiPropertyOptional({
+    maxLength: 20_000,
+    description: "메모 본문(메모만). 보내지 않으면 그대로",
+  })
+  @IsOptional()
+  @IsString()
+  body?: string;
+
   @ApiPropertyOptional({
     type: String,
     format: "uuid",

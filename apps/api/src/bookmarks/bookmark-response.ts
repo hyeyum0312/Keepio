@@ -2,7 +2,10 @@ import type { BookmarkThumbnailsService } from "./bookmark-thumbnails.service.js
 import type { BookmarkRecord } from "./bookmarks.repository.js";
 import type { BookmarkResponse } from "./dto/bookmark-response.dto.js";
 import { instagramDisplayTitle } from "./lib/instagram-title.js";
+import { memoPreview, memoTitle } from "./lib/memo.js";
 import { siteName } from "./lib/site-name.js";
+
+const UNTITLED_IMAGE = "이미지";
 
 // 링크 응답 하나. 내 링크(FEAT-002)와 버킷 안 링크(FEAT-016 AC-12)가 같은 모양을 쓴다
 export function toBookmarkResponse(
@@ -11,8 +14,11 @@ export function toBookmarkResponse(
 ): BookmarkResponse {
   return {
     id: bookmark.id,
+    kind: bookmark.kind,
     url: bookmark.originalUrl,
     normalizedUrl: bookmark.normalizedUrl,
+    bodyPreview: bookmark.body === null ? null : memoPreview(bookmark.body),
+    bodyLength: bookmark.body?.length ?? null,
     createdAt: bookmark.createdAt.toISOString(),
     deletedAt: bookmark.deletedAt?.toISOString() ?? null,
     title: bookmark.title,
@@ -39,9 +45,13 @@ export function toBookmarkResponse(
 }
 
 // FEAT-011 AC-04. 표시 제목을 무엇으로 만들었는지(사이트 이름이면 화면이 "제목 넣기"를 보여 준다)
-function titleSource(bookmark: BookmarkRecord): "user" | "page" | "site" {
+function titleSource(
+  bookmark: BookmarkRecord,
+): BookmarkResponse["titleSource"] {
   if (bookmark.title) return "user";
+  if (bookmark.body !== null) return "body";
   return bookmark.pageTitle &&
+    bookmark.originalUrl &&
     instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl)
     ? "page"
     : "site";
@@ -52,10 +62,12 @@ export function displayTitle(
   bookmark: Pick<
     BookmarkRecord,
     "title" | "pageTitle" | "originalUrl" | "resolvedUrl"
-  >,
+  > & { body?: string | null },
 ): string {
+  if (bookmark.title) return bookmark.title;
+  if (bookmark.body) return memoTitle(bookmark.body);
+  if (bookmark.originalUrl === null) return UNTITLED_IMAGE;
   return (
-    bookmark.title ??
     (bookmark.pageTitle
       ? instagramDisplayTitle(bookmark.pageTitle, bookmark.originalUrl) || null
       : null) ??

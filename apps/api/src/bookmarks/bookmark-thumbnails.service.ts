@@ -59,9 +59,12 @@ export class BookmarkThumbnailsService
   // 정리 실패가 앱 시작을 막지 않게 한다(다음 시작 때 다시 시도)
   async onModuleInit() {
     try {
-      const count = await this.bookmarks.failStalePending(
-        new Date(Date.now() - STALE_PENDING_MS),
-      );
+      const before = new Date(Date.now() - STALE_PENDING_MS);
+      const removed = await this.bookmarks.deleteStaleEmptyImages(before);
+      if (removed > 0) {
+        logger.warn(`empty image items removed count=${removed}`);
+      }
+      const count = await this.bookmarks.failStalePending(before);
       if (count > 0) {
         logger.warn(`stale pending thumbnails marked failed count=${count}`);
       }

@@ -125,13 +125,13 @@ function SaveHero({ expanded }: { expanded: boolean }) {
   );
 }
 
-// 링크 저장 카드(공통 컴포넌트). 홈 PC와 내 링크가 같은 모양을 쓴다.
+// SAVE-01 저장 카드(공통 컴포넌트, 링크·글·이미지 FEAT-014). 홈 PC와 내 링크가 같은 모양을 쓴다.
 // 2026-12-04: 테두리 없이 그림자(최근 추가한 링크 카드와 같은 그림자, 사용자 요청). 다크는 면 색 차이로 뜬다
 // 2026-12-01: 홈 v3 시안 카드(흰 면 + 얇은 테두리, 제목 "링크 저장" + 초록 안내 한 줄) + 토스 느낌의 채운 칸·둥근 [저장](사용자 요청).
 // note: 제목 아래 안내 문구, action: 오른쪽 아래 보조 버튼(예: 닫기)
 // onClose(내 링크의 펼친 카드, 2026-12-01): 오른쪽 위 ✕ · Esc로 닫는다. onSaved: 저장에 성공하면 그 링크 ID로(예: 접기, 홈 최근 추가한 링크)
 export function SaveLinkCard({
-  note = "링크를 붙여넣으면 제목과 썸네일을 알아서 가져와요.",
+  note = "링크, 글, 이미지를 붙여넣으세요. 알아서 나눠 저장해요.",
   action,
   onClose,
   onSaved,
@@ -162,7 +162,7 @@ export function SaveLinkCard({
         <button
           type="button"
           onClick={onClose}
-          aria-label="링크 저장 닫기"
+          aria-label="저장 닫기"
           className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:focus-ring"
         >
           <svg
@@ -186,7 +186,7 @@ export function SaveLinkCard({
             id="save-card-title"
             className="mb-0.5 text-lg font-bold md:text-xl"
           >
-            링크 저장
+            저장
           </h2>
           {/* 안내 한 줄은 일반 보조 글자색(2026-12-04: 초록 굵은 글씨가 AI스럽다는 사용자 의견) */}
           {note && (

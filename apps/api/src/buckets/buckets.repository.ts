@@ -120,10 +120,14 @@ export class BucketsRepository {
     return row ? toBucket(row) : null;
   }
 
-  // FEAT-018 AC-05. 메모가 있는 링크 수(휴지통 제외)
+  // FEAT-018 AC-05. 공유 페이지에 보일 메모 수(휴지통·링크가 아닌 항목 제외)
   noteCount(bucketId: string): Promise<number> {
     return this.prisma.bucketItem.count({
-      where: { bucketId, note: { not: null }, bookmark: { deletedAt: null } },
+      where: {
+        bucketId,
+        note: { not: null },
+        bookmark: { deletedAt: null, kind: "link" },
+      },
     });
   }
 

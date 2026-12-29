@@ -13,6 +13,11 @@ export interface UpdateBookmarkDto {
    */
   title?: string | null;
   /**
+   * 메모 본문(메모만). 보내지 않으면 그대로
+   * @maxLength 20000
+   */
+  body?: string;
+  /**
    * 링크의 카테고리(FEAT-008). null이면 미분류. 보내지 않으면 그대로
    * @nullable
    */

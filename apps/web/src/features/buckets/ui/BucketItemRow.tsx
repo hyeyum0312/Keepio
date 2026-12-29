@@ -3,7 +3,13 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { BookmarkResponse } from "@keepio/api-client";
-import { BookmarkThumb, LinkIcon } from "@/features/bookmarks";
+import {
+  BookmarkThumb,
+  EntryLink,
+  entrySubtitle,
+  LinkIcon,
+  thumbProps,
+} from "@/features/bookmarks";
 import { type MenuItem, MenuButton } from "./MenuButton";
 
 // BKT-02 버킷 안 링크 한 줄(목록형) 또는 카드(카드형). 줄 모양은 내 링크와 같다(썸네일 안 체크박스·제목·주소·분류 줄).
@@ -17,6 +23,7 @@ export function BucketItemRow({
   selected,
   selectAlways,
   onToggle,
+  onOpen,
   menu,
   memo,
 }: {
@@ -29,6 +36,8 @@ export function BucketItemRow({
   selected: boolean;
   selectAlways: boolean;
   onToggle: (checked: boolean) => void;
+  // 메모·이미지 제목을 누르면 수정 모달(FEAT-014 AC-07)
+  onOpen: () => void;
   menu: MenuItem[];
   memo: React.ReactNode;
 }) {
@@ -62,9 +71,7 @@ export function BucketItemRow({
 
   const thumb = (
     <BookmarkThumb
-      pageUrl={b.url}
-      faviconUrl={b.faviconUrl}
-      thumbnail={b.thumbnail}
+      {...thumbProps(b)}
       variant={view === "list" ? "row" : "card"}
       select={{
         checked: selected,
@@ -77,16 +84,15 @@ export function BucketItemRow({
 
   const text = (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <a
-        href={b.url}
-        target="_blank"
-        rel="noopener noreferrer"
+      <EntryLink
+        bookmark={b}
+        onOpen={onOpen}
         className="block min-w-0 truncate text-base font-bold hover:underline focus-visible:focus-ring max-md:text-sm"
       >
         {b.displayTitle}
-      </a>
+      </EntryLink>
       <p className="truncate text-sm text-muted-foreground max-md:text-xs">
-        {host(b.url)}
+        {entrySubtitle(b)}
       </p>
       {(b.category || b.tags.length > 0) && (
         <ul
@@ -178,8 +184,4 @@ export function BucketItemRow({
       {more}
     </li>
   );
-}
-
-function host(url: string) {
-  return URL.parse(url)?.host ?? url;
 }

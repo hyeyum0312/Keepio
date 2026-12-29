@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import {
   BookmarkThumb,
+  EntryLink,
+  entrySubtitle,
+  LinkEditModal,
+  thumbProps,
   LinkIcon,
   ServerMessageError,
 } from "@/features/bookmarks";
@@ -44,11 +48,13 @@ export function BucketCompare({
   );
   const [picking, setPicking] = useState(false);
   const [slide, setSlide] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const all = items.data ?? [];
   const position = new Map(all.map((item, i) => [item.bookmark.id, i]));
   // 버킷에 없거나 휴지통인 링크는 무시하고, 버킷 순서대로 놓는다(AC-20·22)
   const columns = all.filter((item) => chosen.includes(item.bookmark.id));
+  const opened = columns.find((item) => item.bookmark.id === openId)?.bookmark;
   const tooFew = items.isSuccess && columns.length < COMPARE_MIN;
 
   useEffect(() => {
@@ -158,6 +164,7 @@ export function BucketCompare({
           <CompareColumn
             key={item.bookmark.id}
             item={item}
+            onOpen={() => setOpenId(item.bookmark.id)}
             order={(position.get(item.bookmark.id) ?? 0) + 1}
             onClose={() => setIds(chosen.filter((x) => x !== item.bookmark.id))}
             onTop={() => void toTop(item.bookmark.id)}
@@ -185,9 +192,7 @@ export function BucketCompare({
                         className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left hover:bg-muted focus-visible:focus-ring"
                       >
                         <BookmarkThumb
-                          pageUrl={item.bookmark.url}
-                          faviconUrl={item.bookmark.faviconUrl}
-                          thumbnail={item.bookmark.thumbnail}
+                          {...thumbProps(item.bookmark)}
                           variant="mini"
                         />
                         <span className="min-w-0 truncate text-sm font-semibold">
@@ -221,6 +226,17 @@ export function BucketCompare({
           </div>
         )}
       </div>
+      {opened && (
+        <LinkEditModal
+          key={opened.id}
+          bookmark={opened}
+          sharedNotice
+          onClose={(saved) => {
+            setOpenId(null);
+            if (saved) void actions.invalidate({ links: true });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -229,6 +245,7 @@ function CompareColumn({
   item,
   order,
   onClose,
+  onOpen,
   onTop,
   onRemove,
   onSaveNote,
@@ -236,6 +253,8 @@ function CompareColumn({
   item: BucketItemResponse;
   order: number;
   onClose: () => void;
+  // 메모·이미지의 [열기](FEAT-014 AC-07)
+  onOpen: () => void;
   onTop: () => void;
   onRemove: () => void;
   onSaveNote: (note: string) => Promise<string | null>;
@@ -260,12 +279,7 @@ function CompareColumn({
         </button>
       </div>
       <div className="mx-3 overflow-hidden rounded-[14px]">
-        <BookmarkThumb
-          pageUrl={b.url}
-          faviconUrl={b.faviconUrl}
-          thumbnail={b.thumbnail}
-          variant="card"
-        />
+        <BookmarkThumb {...thumbProps(b)} variant="card" />
       </div>
       <div className="flex flex-1 flex-col gap-3.5 px-4 pt-4">
         <div>
@@ -273,7 +287,7 @@ function CompareColumn({
             {b.displayTitle}
           </p>
           <p className="mt-1 truncate text-[13px] text-muted-foreground">
-            {URL.parse(b.url)?.host ?? b.url}
+            {entrySubtitle(b)}
           </p>
         </div>
         <ul aria-label="분류" className="flex min-h-7 flex-wrap gap-1.5">
@@ -289,6 +303,12 @@ function CompareColumn({
             </li>
           ))}
         </ul>
+        {/* 메모 항목은 본문 앞부분을 함께 견준다(BKT-03, FEAT-014) */}
+        {b.bodyPreview && (
+          <p className="line-clamp-10 rounded-xl bg-memo-paper p-3 text-[13px] leading-5 break-words whitespace-pre-wrap">
+            {b.bodyPreview}
+          </p>
+        )}
         <CompareNote
           key={b.id}
           title={b.displayTitle}
@@ -297,14 +317,13 @@ function CompareColumn({
         />
       </div>
       <div className="mt-4 flex gap-1.5 border-t border-border-subtle p-4">
-        <a
-          href={b.url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <EntryLink
+          bookmark={b}
+          onOpen={onOpen}
           className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-muted text-[13px] font-semibold focus-visible:focus-ring"
         >
-          열기 <LinkIcon name="external" size={14} />
-        </a>
+          열기 {b.url !== null && <LinkIcon name="external" size={14} />}
+        </EntryLink>
         <button
           type="button"
           onClick={onTop}

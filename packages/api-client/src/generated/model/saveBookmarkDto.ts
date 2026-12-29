@@ -4,9 +4,18 @@
  * keepio API
  * OpenAPI spec version: 0.1.0
  */
+import type { SaveBookmarkDtoKind } from "./saveBookmarkDtoKind";
 
 export interface SaveBookmarkDto {
-  url: string;
+  /** link: url 필수 · memo: body 필수 · image: 만든 뒤 썸네일 업로드로 이미지를 올린다 */
+  kind?: SaveBookmarkDtoKind;
+  /** kind가 link일 때 필수 */
+  url?: string;
+  /**
+   * 메모 본문. kind가 memo일 때만
+   * @maxLength 20000
+   */
+  body?: string;
   /** @maxLength 500 */
   title?: string;
   tags?: string[];

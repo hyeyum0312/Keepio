@@ -1,7 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { BookmarkThumb, useBookmarkPages } from "@/features/bookmarks";
+import {
+  BookmarkThumb,
+  entrySubtitle,
+  thumbProps,
+  useBookmarkPages,
+} from "@/features/bookmarks";
 import { useToast } from "@/shared/ui/Toast";
 import { useBucketActions } from "../model/useBuckets";
 
@@ -39,9 +44,12 @@ export function AddLinksPanel({
   const needle = query.trim().toLocaleLowerCase("ko");
   const items = needle
     ? loaded.filter((b) =>
-        [b.displayTitle, b.url, ...b.tags.map((t) => t.name)].some((text) =>
-          text.toLocaleLowerCase("ko").includes(needle),
-        ),
+        [
+          b.displayTitle,
+          b.url ?? "",
+          b.bodyPreview ?? "",
+          ...b.tags.map((t) => t.name),
+        ].some((text) => text.toLocaleLowerCase("ko").includes(needle)),
       )
     : loaded;
 
@@ -140,12 +148,7 @@ export function AddLinksPanel({
                   }
                   className="size-5 shrink-0 accent-primary"
                 />
-                <BookmarkThumb
-                  pageUrl={b.url}
-                  faviconUrl={b.faviconUrl}
-                  thumbnail={b.thumbnail}
-                  variant="mini"
-                />
+                <BookmarkThumb {...thumbProps(b)} variant="mini" />
                 <span className="min-w-0 flex-1">
                   <span
                     className={`block truncate text-sm font-semibold ${inBucket ? "text-muted-foreground" : ""}`}
@@ -153,7 +156,7 @@ export function AddLinksPanel({
                     {b.displayTitle}
                   </span>
                   <span className="block truncate text-[13px] text-muted-foreground">
-                    {URL.parse(b.url)?.host ?? b.url}
+                    {entrySubtitle(b)}
                     {inBucket && " · 이미 들어 있음"}
                   </span>
                 </span>

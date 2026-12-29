@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiErrorResponse } from "../../common/api-error.js";
+import { BOOKMARK_KINDS, type BookmarkKind } from "./save-bookmark.dto.js";
 
 // FEAT-008 AC-16. 목록 줄에 카테고리 이름을 보여 주려고 이름까지 함께 준다
 export class BookmarkCategoryResponse {
@@ -58,11 +59,34 @@ export class BookmarkResponse {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
-  @ApiProperty({ description: "사용자가 저장한 원래 URL" })
-  url!: string;
+  // FEAT-014
+  @ApiProperty({ enum: BOOKMARK_KINDS, description: "항목 종류" })
+  kind!: BookmarkKind;
 
-  @ApiProperty()
-  normalizedUrl!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "사용자가 저장한 원래 URL. 링크가 아니면 null",
+  })
+  url!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  normalizedUrl!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      "메모 본문 앞 300자. 메모가 아니면 null. 전체는 GET /api/bookmarks/{id}",
+  })
+  bodyPreview!: string | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "메모 본문 글자 수. 메모가 아니면 null",
+  })
+  bodyLength!: number | null;
 
   @ApiProperty({ format: "date-time" })
   createdAt!: string;
@@ -78,7 +102,8 @@ export class BookmarkResponse {
   title!: string | null;
 
   @ApiProperty({
-    description: "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인",
+    description:
+      "보여 줄 제목: 넣은 제목 → 페이지 제목(og:title) → 도메인. 메모는 넣은 제목 → 본문 첫 줄",
   })
   displayTitle!: string;
 
@@ -87,11 +112,11 @@ export class BookmarkResponse {
   favorite!: boolean;
 
   @ApiProperty({
-    enum: ["user", "page", "site"],
+    enum: ["user", "page", "site", "body"],
     description:
-      "displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음)",
+      "displayTitle의 출처: user(넣은 제목) · page(페이지 제목) · site(사이트 이름 — 제목을 못 받음) · body(메모 본문 첫 줄)",
   })
-  titleSource!: "user" | "page" | "site";
+  titleSource!: "user" | "page" | "site" | "body";
 
   @ApiProperty({
     type: String,
@@ -128,6 +153,16 @@ export class BookmarkResponse {
       "링크 페이지가 알려 준 사이트 아이콘 주소(apple-touch-icon → icon). 없으면 null이고 화면은 사이트 주소/favicon.ico를 불러 본다. 보여 줄 썸네일이 없을 때 아트워크 위에 올린다",
   })
   faviconUrl!: string | null;
+}
+
+// FEAT-014 AC-08. 수정 모달이 메모 본문 전체를 받는다(목록에는 싣지 않는다)
+export class BookmarkDetailResponse extends BookmarkResponse {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "메모 본문 전체. 메모가 아니면 null",
+  })
+  body!: string | null;
 }
 
 export class BookmarkListResponse {

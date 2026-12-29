@@ -12,6 +12,9 @@ const SAVED = {
   id: "id-1",
   url: "https://example.com/1",
   normalizedUrl: "https://example.com/1",
+  kind: "link",
+  bodyPreview: null,
+  bodyLength: null,
   createdAt: new Date().toISOString(),
   deletedAt: null,
   title: null,
@@ -47,7 +50,7 @@ function setup(post: () => Response) {
 }
 
 async function saveUrl(value: string) {
-  await userEvent.type(screen.getByLabelText("링크 주소"), value);
+  await userEvent.type(screen.getByLabelText("저장할 링크나 글"), value);
   await userEvent.click(screen.getByRole("button", { name: "저장" }));
 }
 

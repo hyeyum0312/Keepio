@@ -26,7 +26,12 @@ const SHOWN = [
   "직접 올린 썸네일",
   "버킷에서 정한 순서",
 ];
-const HIDDEN = ["내 이메일과 계정 정보", "카테고리, 태그"];
+const HIDDEN = [
+  "내 이메일과 계정 정보",
+  "카테고리, 태그",
+  // FEAT-014 AC-10
+  "링크가 아닌 메모·이미지",
+];
 const COPY_FAILED_MESSAGE = "주소를 길게 눌러 복사해 주세요.";
 
 // BKT-02-M2 공유 페이지 만들기·관리(FEAT-018 AC-01~06, FEAT-020). 시작하면 같은 모달이 관리 상태로 바뀐다.
@@ -173,7 +178,7 @@ export function ShareModal({
               id={`${id}-notes`}
               checked={showNotes}
               onChange={(next) => void toggleNotes(next)}
-              hint={`링크마다 적은 메모 ${noteCount}개가 함께 보여요.`}
+              hint={`링크마다 적은 버킷 메모 ${noteCount}개가 함께 보여요.`}
             />
           )}
           <p className="text-[13px] text-muted-foreground">

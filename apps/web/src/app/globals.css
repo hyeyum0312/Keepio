@@ -28,6 +28,8 @@
   --field-muted: #f2f3f6;
   /* 저장 칸 밑줄(홈 v3 시안 초록, 2026-12-01) */
   --save-line: #3f7a2e;
+  /* 메모 썸네일의 종이색 면(FEAT-014) */
+  --memo-paper: #faf6ea;
   /* 링크 저장 버튼(2026-12-04 사용자 요청: 초록). 로고 초록 #3F7A2E + 흰 글자(대비 5.2:1) */
   --save-action: #3f7a2e;
   --save-action-foreground: #ffffff;
@@ -120,6 +122,7 @@
   --muted: #2a2f40;
   --field-muted: #2a2f40;
   --save-line: #b4e1a5;
+  --memo-paper: #33312b;
   /* 다크: 연한 초록 + 어두운 글자(대비 12:1) */
   --save-action: #b4e1a5;
   --save-action-foreground: #141722;
@@ -178,6 +181,7 @@
     --muted: #2a2f40;
     --field-muted: #2a2f40;
     --save-line: #b4e1a5;
+    --memo-paper: #33312b;
     /* 다크: 연한 초록 + 어두운 글자(대비 12:1) */
     --save-action: #b4e1a5;
     --save-action-foreground: #141722;
@@ -236,6 +240,7 @@
   --color-muted: var(--muted);
   --color-field-muted: var(--field-muted);
   --color-save-line: var(--save-line);
+  --color-memo-paper: var(--memo-paper);
   --color-save-action: var(--save-action);
   --color-toast: var(--toast);
   --color-toast-foreground: var(--toast-foreground);
