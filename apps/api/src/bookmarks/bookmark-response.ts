@@ -45,7 +45,7 @@ export function toBookmarkResponse(
 }
 
 // FEAT-011 AC-04. 표시 제목을 무엇으로 만들었는지(사이트 이름이면 화면이 "제목 넣기"를 보여 준다)
-function titleSource(
+export function titleSource(
   bookmark: BookmarkRecord,
 ): BookmarkResponse["titleSource"] {
   if (bookmark.title) return "user";

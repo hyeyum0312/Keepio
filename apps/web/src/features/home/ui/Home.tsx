@@ -18,6 +18,7 @@ import {
   useCreateCategoryAndApply,
   useSetCategoryPinned,
 } from "@/features/categories";
+import { AiOrganize } from "@/features/ai-organize";
 import { NewBucket, useBucketList } from "@/features/buckets";
 import {
   displayAddress,
@@ -83,6 +84,7 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
   const loaded = pages.data?.pages.flatMap((p) => p.items) ?? [];
   // 최근 추가한 메모·이미지를 눌러 연 수정 모달(FEAT-014 AC-07)
   const invalidate = useInvalidateBookmarkLists();
+  const [organizeRound, setOrganizeRound] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = loaded.find((b) => b.id === openId);
   const items: TriageLink[] = loaded.map((b) => ({
@@ -176,8 +178,8 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
             <TriageRow link={SAMPLE_TRIAGE} createCategory onSkip={() => {}} />
           ) : queue.current ? (
             <TriageRow
-              // 링크가 바뀌면 줄 상태(고른 카테고리·만들기 입력)를 새로 시작한다
-              key={queue.current.id}
+              // 링크가 바뀌거나 AI로 한꺼번에 정리하면 줄 상태(고른 카테고리·만들기 입력)를 새로 시작한다
+              key={`${queue.current.id}-${organizeRound}`}
               createCategory
               link={queue.current}
               categories={categories.data?.items ?? []}
@@ -204,6 +206,16 @@ export function Home({ openSave = false }: { openSave?: boolean }) {
           ) : triageBusy ? (
             <TriageStatus pages={pages} />
           ) : null
+        }
+        triageAction={
+          sorting ? (
+            <AiOrganize
+              onChanged={(ids) => {
+                queue.release(ids);
+                setOrganizeRound((n) => n + 1);
+              }}
+            />
+          ) : undefined
         }
         triageCount={exactCount}
         triageTitle={

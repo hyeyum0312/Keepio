@@ -31,6 +31,18 @@ describe("useTriageQueue (FEAT-009)", () => {
     expect(result.current.current).toBe(c);
   });
 
+  it("release: 보던 링크가 한꺼번에 정리됐으면 맨 앞으로, 아니면 그대로 둔다 (FEAT-021 AC-14)", () => {
+    const { result, rerender } = renderHook(
+      ({ items }) => useTriageQueue(items),
+      { initialProps: { items: [a, b, c] } },
+    );
+    rerender({ items: [c, a, b] });
+    act(() => result.current.release(["b"]));
+    expect(result.current.current).toBe(a);
+    act(() => result.current.release(["a", "b"]));
+    expect(result.current.current).toBe(c);
+  });
+
   it("show: 저장한 링크로 바로 바꾸고, 목록에 아직 없으면 들어올 때 바꾼다. 건너뛴 링크도 다시 보여 준다 (AC-13)", () => {
     const { result, rerender } = renderHook(
       ({ items }) => useTriageQueue(items),

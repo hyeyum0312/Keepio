@@ -30,7 +30,16 @@ describe("loadEnv", () => {
       storageDir: ".storage",
       linkPreviewUserAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      anthropicApiKey: undefined,
+      aiFake: false,
     });
+  });
+
+  it("FEAT-021 AC-13: 가짜 AI는 개발에서만 켤 수 있다", () => {
+    expect(loadEnv({ ...VALID, AI_FAKE: "true" }).aiFake).toBe(true);
+    expect(() => loadEnv({ ...PRODUCTION, AI_FAKE: "true" })).toThrow(
+      "AI_FAKE must not be set in production",
+    );
   });
 
   it("FEAT-010: 썸네일 보관 폴더와 미리보기 User-Agent를 바꿀 수 있다", () => {

@@ -22,6 +22,7 @@ model User {
   emailVerifiedAt    DateTime?           @map("email_verified_at") @db.Timestamptz(3)
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   bookmarks          Bookmark[]
+  aiUsages           AiUsage[]
   passwordCredential PasswordCredential?
   refreshTokens      RefreshToken[]
   emailTokens        EmailToken[]
@@ -308,4 +309,16 @@ model Publication {
   bucket      Bucket   @relation(fields: [bucketId], references: [id], onDelete: Cascade)
 
   @@map("publications")
+}
+
+// FEAT-021. AI 정리를 하루에 몇 번 썼는지(한국 시간 날짜). 제안 내용은 저장하지 않는다. 30일 지나면 지운다
+model AiUsage {
+  userId String   @map("user_id") @db.Uuid
+  day    DateTime @db.Date
+  count  Int
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("ai_usages")
 }

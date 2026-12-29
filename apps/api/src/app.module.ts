@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
 import { AccountModule } from "./account/account.module.js";
+import { AiOrganizeModule } from "./ai-organize/ai-organize.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { BookmarksModule } from "./bookmarks/bookmarks.module.js";
 import { BucketsModule } from "./buckets/buckets.module.js";
@@ -21,6 +22,7 @@ import { PrismaModule } from "./prisma/prisma.module.js";
     BucketsModule,
     PublicationsModule,
     AccountModule,
+    AiOrganizeModule,
   ],
 })
 export class AppModule {}

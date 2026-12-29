@@ -16,7 +16,9 @@
     "KAKAO_CLIENT_SECRET",
     "API_ORIGIN",
     "STORAGE_DIR",
-    "LINK_PREVIEW_USER_AGENT"
+    "LINK_PREVIEW_USER_AGENT",
+    "ANTHROPIC_API_KEY",
+    "AI_FAKE"
   ],
   "tasks": {
     "build": {

@@ -30,4 +30,4 @@
 | FEAT-018 | [공유 페이지: 버킷을 링크 하나로 공유하기](bucket-publish.md) | Implemented |
 | FEAT-019 | [약관·개인정보처리방침과 회원 탈퇴](legal-withdrawal.md)      | Implemented |
 | FEAT-020 | [공유 관리: 정보 수정·보기 방식](share-manage.md)             | Implemented |
-| FEAT-021 | [AI로 한 번에 정리: 카테고리 제안](ai-organize.md)            | Draft       |
+| FEAT-021 | [AI로 한 번에 정리: 카테고리 제안](ai-organize.md)            | Implemented |

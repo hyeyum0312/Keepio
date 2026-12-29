@@ -28,6 +28,10 @@ export type Env = {
   storageDir: string;
   // FEAT-010 링크 미리보기(og:image) 요청의 User-Agent
   linkPreviewUserAgent: string;
+  // FEAT-021 AI 정리. 키가 없으면 기능이 꺼진다
+  anthropicApiKey?: string;
+  // 실제 AI를 부르지 않는 가짜 제안(개발·테스트 전용)
+  aiFake: boolean;
 };
 
 const DEFAULT_STORAGE_DIR = ".storage";
@@ -134,6 +138,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const linkPreviewUserAgent =
     source.LINK_PREVIEW_USER_AGENT || DEFAULT_LINK_PREVIEW_USER_AGENT;
 
+  const anthropicApiKey = source.ANTHROPIC_API_KEY || undefined;
+  const aiFake = source.AI_FAKE === "true";
+  if (isProduction && aiFake) {
+    problems.push("AI_FAKE must not be set in production");
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid environment:\n- ${problems.join("\n- ")}`);
   }
@@ -151,6 +161,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     apiOrigin: apiOrigin?.replace(/\/$/, ""),
     storageDir,
     linkPreviewUserAgent,
+    anthropicApiKey,
+    aiFake,
   };
 }
 

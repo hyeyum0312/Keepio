@@ -29,6 +29,7 @@
 | buckets              | id, workspace_id, title(40자), description(200자, NULL 허용), cover_art(0~7, NULL = 자동), created_at, updated_at. mcp_enabled(기본 false)는 MCP 기능 때 추가(ADR-023)                                                                                                                                                                               |
 | bucket_items         | bucket_id, bookmark_id, position(버킷 안 직접 순서), note(버킷 메모 500자, NULL 허용), created_at, updated_at (ADR-023)                                                                                                                                                                                                                              |
 | publications         | id, bucket_id(UNIQUE), slug(10자, UNIQUE), is_active, show_notes(기본 false), layout(card·list, 기본 card — FEAT-020), published_at, created_at, updated_at (ADR-025)                                                                                                                                                                                |
+| ai_usages            | user_id, day(한국 시간 날짜), count — PK(user_id, day), 30일 보관(FEAT-021)                                                                                                                                                                                                                                                                          |
 | api_tokens           | id, user_id, name, token_hash, scope(read), last_used_at, revoked_at, created_at                                                                                                                                                                                                                                                                     |
 | plan_limits          | plan_id, resource_type, limit_value                                                                                                                                                                                                                                                                                                                  |
 | usage_counters       | user_id, resource_type, period, used                                                                                                                                                                                                                                                                                                                 |
@@ -91,6 +92,10 @@
 | POST             | /api/bookmarks/:id/restore         | 복구                                                              |
 | DELETE           | /api/bookmarks/trash               | 휴지통 비우기(영구 삭제, ADR-022)                                 |
 | POST             | /api/bookmarks/bulk                | 일괄 분류/연결                                                    |
+| GET              | /api/ai-organize                   | AI 정리 켜짐·오늘 남은 횟수(FEAT-021)                             |
+| POST             | /api/ai-organize/suggestions       | 미분류 카테고리 제안(바꾸지 않음)                                 |
+| POST             | /api/ai-organize/apply             | 고른 것 적용(아직 미분류인 것만)                                  |
+| POST             | /api/ai-organize/undo              | 적용한 것 되돌리기                                                |
 | POST             | /api/bookmarks/:id/classify        | AI 분류 요청                                                      |
 | GET/POST         | /api/categories                    | 카테고리 조회/생성                                                |
 | PATCH/DELETE     | /api/categories/:id                | 수정/삭제                                                         |

@@ -27,6 +27,9 @@ export function useTriageQueue<T extends { id: string }>(items: T[]) {
     // 이번 방문에 아직 건너뛰지 않은 링크(정리할 링크 수를 셀 때 쓴다)
     remainingItems: remaining,
     skip: (id: string) => setSkipped((prev) => new Set(prev).add(id)),
+    // 여러 개가 한꺼번에 바뀌었을 때(AI로 한 번에 정리, FEAT-021 AC-14) 보던 링크도 바뀌었으면 자리를 놓아 맨 앞부터 다시 본다
+    release: (ids: string[]) =>
+      setShownId((prev) => (prev && ids.includes(prev) ? null : prev)),
     show: (id: string) => {
       // 이번 방문에 건너뛴 링크라도 다시 저장(복구)했으면 보여 준다
       setSkipped((prev) => {

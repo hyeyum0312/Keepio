@@ -10,6 +10,7 @@ function Section({
   sample = false,
   intro,
   seeAllHref,
+  action,
   boxed = false,
   children,
 }: {
@@ -23,6 +24,8 @@ function Section({
   intro?: string;
   // "전체 보기"가 갈 곳. 없으면 준비 중
   seeAllHref?: string;
+  // 제목 줄의 버튼(AI로 한 번에 정리). 좁은 화면에서는 제목 아래 줄로 내려간다
+  action?: React.ReactNode;
   // 내용(목록)만 흰 카드 + 그림자로 감싼다. 제목은 카드 밖(최근 추가한 링크와 같은 구조, 2026-12-04 사용자 요청).
   // 카드 높이는 내용만큼(즐겨찾기는 3줄까지 보이고 안에서 스크롤, 2026-12-04 사용자 요청. 이전에는 옆 칸 높이까지 늘였다)
   boxed?: boolean;
@@ -32,7 +35,7 @@ function Section({
     <section aria-labelledby={id} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 px-6 md:px-0">
         {/* 제목 줄 끝에 "전체 보기"(세 섹션 공통) */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
           <h2 id={id} className="flex items-center gap-2 text-base font-bold">
             {title}
             {sample ? (
@@ -47,6 +50,11 @@ function Section({
               )
             )}
           </h2>
+          {action && (
+            <div className="order-last w-full empty:hidden md:order-none md:ml-auto md:w-auto">
+              {action}
+            </div>
+          )}
           <SeeAll section={title} href={seeAllHref} />
         </div>
         {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
@@ -102,6 +110,7 @@ export function HomeView({
   triage,
   triageCount,
   triageTitle = "최근 추가한 링크",
+  triageAction,
   favorites,
   favoriteCount,
   buckets,
@@ -118,6 +127,8 @@ export function HomeView({
   triageCount?: number;
   // 미분류가 남아 있으면 "정리할 링크", 다 정리했으면 "최근 추가한 링크"(FEAT-009 AC-17)
   triageTitle?: string;
+  // FEAT-021 AI로 한 번에 정리
+  triageAction?: React.ReactNode;
   favorites?: React.ReactNode;
   favoriteCount?: number;
   buckets: BucketTile[];
@@ -154,6 +165,7 @@ export function HomeView({
               // 2026-11-21: 전체 보기는 내 링크로
               seeAllHref="/links"
               count={triageCount}
+              action={triageAction}
               sample={sample}
             >
               {triage}

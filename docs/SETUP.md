@@ -141,6 +141,8 @@ npm run dev:api                       # api (다른 터미널에서 npm run dev:
 | `TRUST_PROXY_HOPS`                        | 믿을 앞단 프록시 수(요청 제한의 IP 판별). 프록시 뒤에서만 1 이상                        | `0`                                  |
 | `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET` | Google 로그인(웹 애플리케이션 클라이언트). 둘 다 있어야 켜짐                            | (비움)                               |
 | `KAKAO_CLIENT_ID`·`KAKAO_CLIENT_SECRET`   | Kakao 로그인(REST API 키·Client Secret, OIDC 활성화). 둘 다 있어야 켜짐                 | (비움)                               |
+| `ANTHROPIC_API_KEY`                       | AI로 한 번에 정리(FEAT-021). 비우면 꺼짐, 넣으면 쓴 만큼 요금                           | (비움)                               |
+| `AI_FAKE`                                 | `true`면 실제 AI 대신 가짜 제안(요금 없음). 운영에서는 서버가 시작하지 않음             | (비움)                               |
 | `API_ORIGIN`                              | 소셜 로그인 콜백 주소의 기준. 운영에서 소셜 로그인을 켜면 필수                          | `http://localhost:7711`(비우면 자동) |
 
 `.env.example`의 비밀번호는 로컬 컨테이너 전용이다. 실제 비밀값은 `.env`에도 커밋하지 않고, 운영은 배포 환경의 환경 변수로 넣는다.
