@@ -23,7 +23,7 @@ Git은 실제 diff의 원본, `docs/HISTORY.md`는 커밋별 **이유·영향·�
 
 - 커밋 전 `scripts/check-history.py`로 기존 본문 보존과 신규 항목 추가를 검사한다.
 - `git diff --cached`를 기준으로 확인하므로 HISTORY를 스테이징해야 한다.
-- 로컬 hook은 우회 가능하므로 CI에서 같은 검사를 수행해야 한다. CI에서는 `scripts/check-history.py BASE_REF`로 PR base와 비교하며, 사용 전 fetch 깊이와 브랜치 참조를 확인한다.
+- 로컬 hook은 우회 가능하므로 CI에서 같은 검사를 수행해야 한다. CI에서는 `scripts/check-history.py BASE_REF`로 push 직전 커밋(PR이면 base)과 비교하며, 사용 전 fetch 깊이와 브랜치 참조를 확인한다.
 - 테스트/빌드의 실제 통과 여부는 별도 CI가 검증한다. HISTORY 검사는 회귀 테스트를 대체하지 않는다.
 - 작업 트리의 첫 커밋/파일 최초 생성은 스크립트에서 별도 처리한다.
 

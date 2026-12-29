@@ -1,37 +1,31 @@
-# Branching / PR Rules
+# Branching Rules
 
-> 프로젝트 규칙. 결정 근거는 `docs/decisions/ADR-007-branch-strategy.md`.
+> 프로젝트 규칙. 결정 근거는 `docs/decisions/ADR-028-direct-push-to-dev.md`(dev 직접 push), `ADR-007-branch-strategy.md`(브랜치 구분).
 
 ## 브랜치
 
-| 브랜치                                          | 역할                                    | 변경 방법                           |
-| ----------------------------------------------- | --------------------------------------- | ----------------------------------- |
-| `dev` (기본)                                    | 개발 통합. 배포 단계에서 자동 배포      | 작업 브랜치 PR (squash merge)       |
-| `stg`                                           | QA                                      | `dev` → `stg` PR (merge commit)     |
-| `prod`                                          | 운영                                    | `stg` → `prod` PR (merge commit)    |
-| `feature/*` `fix/*` `chore/*` `docs/*` `test/*` | 작업 단위. `dev`에서 따고 merge 후 삭제 | 자유                                |
-| `hotfix/*`                                      | 운영 긴급 수정. `prod`에서 딴다         | `hotfix/*` → `prod` PR, 이후 역반영 |
+| 브랜치       | 역할                                   | 변경 방법                           |
+| ------------ | -------------------------------------- | ----------------------------------- |
+| `dev` (기본) | 개발. push하면 테스트 배포에 자동 반영 | 직접 커밋·push                      |
+| `stg`        | QA                                     | `dev` → `stg` PR (merge commit)     |
+| `prod`       | 운영                                   | `stg` → `prod` PR (merge commit)    |
+| `hotfix/*`   | 운영 긴급 수정. `prod`에서 딴다        | `hotfix/*` → `prod` PR, 이후 역반영 |
 
 ## 규칙
 
-1. `dev`·`stg`·`prod`에는 직접 커밋·push하지 않는다. PR로만 바꾼다(GitHub 보호 규칙, pre-commit이 강제).
-2. PR merge 조건은 CI(`verify`) 통과. 혼자 개발하므로 리뷰 승인은 요구하지 않는다.
-3. 승격 PR(`dev`→`stg`, `stg`→`prod`)에는 새 커밋을 넣지 않는다. QA를 통과한 코드와 운영 코드가 같아야 한다. 수정이 필요하면 작업 브랜치 → `dev`부터 다시 올린다.
-4. 긴급 수정: `prod`에서 `hotfix/*`를 따서 `prod`로 PR → merge 후 `prod`→`stg`, `stg`→`dev` PR로 역반영한다. 역반영을 빠뜨리지 않는다.
-5. 허용 경로만 CI를 통과한다: 작업 브랜치→`dev`, `dev`→`stg`, `stg`→`prod`, `hotfix/*`→`prod`, 역반영 `prod`→`stg`·`stg`→`dev`.
-6. merge 방식: 작업 브랜치→`dev`는 squash(PR 1개 = 커밋 1개). 승격·역반영은 merge commit(squash하면 브랜치 이력이 갈라진다).
-7. 브랜치 이름은 kebab-case 영어: `feature/bookmark-save`, `fix/health-timeout`.
-8. HISTORY 항목은 작업 브랜치 커밋에서 작성한다. 승격 PR은 그대로 가져가므로 새로 쓰지 않는다. 역반영 충돌 시 hotfix 항목을 마커 바로 아래에 둔다.
-9. 작업 브랜치가 `dev`와 HISTORY에서 충돌하면 `dev`를 merge하지 않고 `dev` 위로 rebase한다(merge 커밋은 pre-commit HISTORY 검사를 통과하지 못한다). 자기 항목을 맨 위에 두고 `git push --force-with-lease`로 작업 브랜치만 갱신한다.
-10. PR은 목적 단위로 묶는다: 기능 하나, 또는 한 번에 요청받은 정리 묶음 = 작업 브랜치 하나 = PR 하나. 작은 수정마다 PR을 열지 않고, 열린 PR이 같은 목적이면 그 브랜치에 커밋을 더한다. 동시에 여는 PR은 가능한 한 하나로 유지한다(HISTORY 충돌 방지). ADR-010.
+1. 작업은 `dev`에 바로 커밋하고 push한다. 작업 브랜치와 PR은 만들지 않는다.
+2. push하면 CI(`verify`)가 전체 검사를 한다. push를 막지는 못하므로, 실패하면 다음 작업보다 먼저 고치거나 해당 커밋을 revert한다.
+3. push 전에 관련 테스트·타입·린트를 실행한다. 마이그레이션이 있으면 push와 함께 테스트 배포 DB에 적용되므로 통합 테스트까지 확인한다. 실행하지 못한 검증은 push 전에 사용자에게 알린다.
+4. 커밋은 목적 단위로 나누고, 커밋마다 HISTORY 항목을 쓴다. 되돌릴 때는 `git revert`를 쓰고 `dev`에 강제 push하지 않는다.
+5. 두 컴퓨터를 오갈 때는 시작 전에 `git pull --ff-only`를 한다. 갈라졌으면 push 안 한 커밋을 `git pull --rebase`로 위에 올리고, HISTORY가 충돌하면 자기 항목을 맨 위에 둔다.
+6. `stg`·`prod`는 PR로만 바꾼다. 승격 PR에는 새 커밋을 넣지 않는다. 수정이 필요하면 `dev`부터 다시 올린다.
+7. 긴급 수정: `prod`에서 `hotfix/*`를 따서 `prod`로 PR → merge 후 `prod`→`stg`, `stg`→`dev` PR로 역반영한다.
+8. CI를 통과하는 PR 경로: `dev`→`stg`, `stg`→`prod`, `hotfix/*`→`prod`, 역반영 `prod`→`stg`·`stg`→`dev`, Dependabot→`dev`. 승격·역반영은 merge commit으로 한다.
 
 ## AI 에이전트
 
-- 작업 브랜치에서만 커밋한다. 지시받은 작업이면 브랜치 생성·커밋·push·PR 생성까지 묻지 않고 한 번에 한다. 사용자는 CI 통과를 보고 merge만 한다.
-- PR merge는 사용자가 한다. AI는 merge하지 않는다. `stg`·`prod` 승격·hotfix PR은 사용자가 지시할 때만 연다.
+- 커밋은 AI가, push와 PR merge는 사용자가 한다. `stg`·`prod` 승격·hotfix PR은 사용자가 지시할 때만 연다.
 - 커밋 메시지·PR 제목·본문에 AI 작성자 표시(`Co-Authored-By: Claude`, `Generated with Claude Code` 등)를 넣지 않는다. GitHub 기여자 그래프에 AI가 올라간다. `.githooks/commit-msg`와 CI가 `scripts/check-ai-attribution.sh`로 막는다.
-- 검증용 PR(실패를 확인하는 PR 등)은 별도 브랜치·커밋으로 연다. 같은 커밋에 실패한 `verify`가 붙으면 실제 PR의 필수 체크가 막힌다.
-- PR 본문: 목적, 변경 요약, 설계 결정과 근거, 실제 실행한 검증, 측정(해당 시), 위험·롤백. 형식은 `.github/pull_request_template.md`를 따른다. HISTORY 항목과 내용이 같으면 요약해서 링크한다.
 
 ## 환경
 

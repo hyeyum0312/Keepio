@@ -1,8 +1,11 @@
 # 최종 품질 게이트. 로컬 hook은 우회 가능하므로 이 workflow가 기준이다(AGENTS.md).
 name: CI
-# PR은 바뀐 패키지만 검사하고(scripts/ci-scope.sh), 주 1회·수동 실행은 전체 검사한다.
-# dev·stg·prod는 보호 브랜치라 PR로만 바뀌므로 push에서는 다시 돌리지 않는다(ADR-007).
+# dev는 PR 없이 바로 push하고, push마다 전체 검사한다(ADR-028). 앞 실행이 취소되거나 실패해도
+# 마지막 실행 하나로 dev 전체 상태를 알 수 있게 범위를 줄이지 않는다.
+# PR(승격·Dependabot)은 바뀐 패키지만(scripts/ci-scope.sh), 주 1회·수동 실행은 전체 검사한다.
 on:
+  push:
+    branches: [dev]
   pull_request:
     branches: [dev, stg, prod]
   schedule:
@@ -64,6 +67,17 @@ jobs:
         # Dependabot PR은 HISTORY 항목 없이 테스트·빌드로만 판단한다(docs/standards/HISTORY.md 6)
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'dependabot/')
         run: python3 scripts/check-history.py origin/${{ github.base_ref }}
+      - name: HISTORY 보존 검사 (dev push)
+        # Dependabot PR을 merge한 커밋은 HISTORY 항목이 없다(docs/standards/HISTORY.md 6)
+        if: github.event_name == 'push' && !startsWith(github.event.head_commit.author.name, 'dependabot')
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/check-history.py "$BEFORE"
+      - name: AI 작성자 표시 검사 (dev push)
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/check-ai-attribution.sh --revs "$BEFORE..HEAD"
       - name: AI 작성자 표시 검사 (PR)
         if: github.event_name == 'pull_request'
         env:

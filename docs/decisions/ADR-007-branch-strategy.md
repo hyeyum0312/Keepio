@@ -1,6 +1,6 @@
 # ADR-007: dev·stg·prod 브랜치와 PR 기반 승격
 
-- Status: accepted (2026-10-29)
+- Status: accepted (2026-10-29). 일부 대체(2026-12-29, ADR-028): `dev`는 PR 없이 직접 push
 - Context / problem: main 직접 push 구조라 CI가 실패해도 코드가 들어갔다(브랜치 보호 없음). 출시 후에는 개발·QA·운영을 분리해야 한다. 혼자 개발하지만 실무 흐름을 따르고 싶다(사용자 결정).
 - Options:
   1. main 단일 브랜치 + 태그 배포(trunk-based). 단순하지만 QA 환경 분리를 별도 장치로 해야 한다.

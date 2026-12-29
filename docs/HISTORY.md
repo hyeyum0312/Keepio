@@ -5,6 +5,15 @@
 
 <!-- 새 기록은 이 주석 바로 아래, 기존 기록 위에 추가한다. -->
 
+## 2026-12-29 | chore(ci): dev에 PR 없이 직접 push하기 (ADR-028)
+
+- Feature: N/A, ADR-028
+- 목적: 혼자 개발해 볼 사람이 없는 PR 과정을 없앤다(사용자 결정 2026-12-29).
+- 변경: pre-commit이 `dev` 커밋을 허용. CI가 `dev` push마다 전체 검사(HISTORY·AI 작성자 표시 검사 포함). BRANCHING·AGENTS·QUALITY·SETUP·finish 스킬을 새 방식으로 고침. ADR-010 대체, ADR-007 일부 대체.
+- 영향: 앱 코드·DB 변경 없음. CI 실패가 push를 막지 못한다. `stg`·`prod`는 PR 승격 유지. 비용 영향 없음(공개 저장소).
+- 검증: `prettier --check`·`check-history.py`·`check-ai-attribution.sh` PASS, 워크플로 YAML 구문 확인. CI의 push 실행은 첫 push에서 확인. `npm run verify`는 미실행(앱 코드 변경 없음).
+- 주의/롤백: GitHub ruleset "dev (ADR-007)"의 PR 필수·`verify` 필수를 꺼야 push된다(`stg`·`prod` ruleset은 그대로). 이 커밋 revert.
+
 ## 2026-12-22 | feat: 공유 관리에서 정보 수정·보기 방식·직접 올린 썸네일 공개 (FEAT-020)
 
 - Feature: FEAT-020, ADR-027
