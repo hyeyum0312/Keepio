@@ -2,7 +2,7 @@
 
 - 경로: `/buckets/[id]` · 플랫폼: 웹·앱
 - 관련: FEAT-016 / ADR-018(링크 원본 하나·버킷은 참조·발행은 라이브) / ADR-023(순서·버킷 메모는 연결 행) / ADR-014(워크스페이스 소유, MCP) / LINK-01(같은 링크 줄·선택 막대) / OPEN-QUESTIONS D-18·D-29
-- 시안: [BKT-02 v5 PC](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-v5-pc), [모바일](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-m), [AI에서 활용 모달(설계만)](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-MCP-modal-pc). 이전 사이드바 틀 시안([BKT02-pc](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-pc))은 참고용.
+- 시안: [BKT-02 v5 PC](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-v5-pc), [모바일](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-m), [AI에서 활용 모달](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-MCP-bucket). 이전 사이드바 틀 시안([BKT02-pc](https://claude.ai/artifact/TVK97VZWLdiXH6GdM6PiBx#artboard-BKT02-pc))은 참고용.
 - 마지막 확인: 2026-12-07 (브랜치 `codex/category-style-instagram-title`, FEAT-016 구현)
 
 ## 목적
@@ -14,7 +14,7 @@
 - [구현] 버킷 목록(BKT-01) 카드, 홈 버킷 카드, 내 링크 분류 줄의 버킷 알약, "버킷에 추가" 토스트 [버킷 보기] → 여기.
 - [구현] 머리 위 "← 버킷" → BKT-01. 선택 막대 [비교]·머리 [비교하기] → BKT-03.
 - [구현] [공유 페이지 만들기]·[공유 관리] → BKT-02-M2(FEAT-018).
-- [예정] [AI에서 활용] → MCP 모달. 구현 전까지 버튼을 그리지 않는다.
+- [예정] [AI에서 활용](FEAT-022) → BKT-02-M1 모달: "AI에게 이 버킷 보여 주기" 스위치 · AI가 보는 것과 못 보는 것 · 연결이 없으면 [AI 연결하러 가기] → MCP-01, 있으면 예시 질문과 [복사]. 켠 버킷은 이름 옆 "AI 켜짐". 구현 전까지 버튼을 그리지 않는다.
 
 ## 구성 (위 → 아래)
 
@@ -97,6 +97,6 @@
 
 ## 예정 작업
 
-| 항목                              | FEAT | 막힌 이유                    |
-| --------------------------------- | ---- | ---------------------------- |
-| AI에서 활용(MCP) 모달·버킷별 허용 | MCP  | 설계만(BKT-02-M1), 서버 없음 |
+| 항목                           | FEAT     | 막힌 이유      |
+| ------------------------------ | -------- | -------------- |
+| AI에서 활용 모달·버킷마다 켜기 | FEAT-022 | 명세 승인 대기 |

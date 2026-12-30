@@ -43,5 +43,6 @@
 | INFO-01   | [이용약관](INFO-01-terms.md)                          |
 | INFO-02   | [개인정보처리방침](INFO-02-privacy.md)                |
 | SET-01    | [설정](SET-01-settings.md)                            |
+| MCP-01    | [AI 연결](MCP-01-ai-connect.md)                       |
 
 새 문서는 [TEMPLATE.md](TEMPLATE.md)로 시작한다.
